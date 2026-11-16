@@ -189,6 +189,32 @@ it('skips docs without a usable key or title and tolerates odd fields', function
         ->and($candidates[2]->totalUnits)->toBe(288);
 });
 
+it('caps genres at twenty unique subjects and truncates each to sixty characters', function () {
+    $longPrefix = str_repeat('ñ', 60);
+    $subjects = [
+        str_repeat('ñ', 80),
+        $longPrefix.' con cola',
+        $longPrefix,
+    ];
+
+    foreach (range(1, 24) as $index) {
+        $subjects[] = 'Tema '.$index.' '.str_repeat('x', 80);
+    }
+
+    Http::fake(['openlibrary.org/search.json*' => Http::response(['docs' => [
+        ['key' => '/works/OL999W', 'title' => 'Muchos temas', 'subject' => $subjects],
+    ]], 200)]);
+
+    $genres = (new OpenLibrarySource)->search(MediaType::Book, 'temas')[0]->genres;
+
+    expect($genres)->toHaveCount(20)
+        ->and($genres[0])->toBe($longPrefix)
+        ->and(mb_strlen($genres[0]))->toBe(60)
+        ->and($genres[1])->toBe(mb_substr($subjects[3], 0, 60))
+        ->and(array_values(array_unique($genres)))->toBe($genres)
+        ->and(array_filter($genres, static fn (string $genre): bool => mb_strlen($genre) > 60))->toBe([]);
+});
+
 it('lets transport failures bubble to the manager', function () {
     Http::fake(fn () => throw new ConnectionException('open library is down'));
 

@@ -35,6 +35,15 @@ final class OpenLibrarySource implements MediaProvider
 
     private const WORKS_PREFIX = '/works/';
 
+    /**
+     * Guards matching the import validation: at most 20 genres, 60 characters
+     * each. Open Library subjects are free-form and often far longer, so they
+     * are trimmed here instead of failing validation on the way in.
+     */
+    private const GENRE_LIMIT = 20;
+
+    private const GENRE_MAX_LENGTH = 60;
+
     public function source(): MediaSource
     {
         return MediaSource::OpenLibrary;
@@ -260,6 +269,11 @@ final class OpenLibrarySource implements MediaProvider
     }
 
     /**
+     * Subjects become genres in source order, de-duplicated and clamped to the
+     * import limits (20 unique subjects, 60 characters each). Truncation runs
+     * before de-duplication so two long subjects sharing a 60-character prefix
+     * cannot slip through as duplicates.
+     *
      * @param  array<string, mixed>  $doc
      * @return array<int, string>
      */
@@ -276,12 +290,24 @@ final class OpenLibrarySource implements MediaProvider
         foreach ($raw as $subject) {
             $genre = $this->stringValue($subject);
 
-            if ($genre !== null) {
-                $genres[] = $genre;
+            if ($genre === null) {
+                continue;
+            }
+
+            $genre = trim(mb_substr($genre, 0, self::GENRE_MAX_LENGTH));
+
+            if ($genre === '' || in_array($genre, $genres, true)) {
+                continue;
+            }
+
+            $genres[] = $genre;
+
+            if (count($genres) === self::GENRE_LIMIT) {
+                break;
             }
         }
 
-        return array_values(array_unique($genres));
+        return $genres;
     }
 
     private function stringValue(mixed $value): ?string
