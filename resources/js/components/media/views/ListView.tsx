@@ -4,10 +4,13 @@ import type { MediaEntrySummary } from '@/types/media';
 import { CoverImage } from '../MediaPoster';
 import {
     cardAriaLabel,
+    cardEntrance,
     formatMeta,
     formatProgress,
     formatRatingValue,
     progressAriaLabel,
+    progressFillMotion,
+    staggerStyle,
 } from '../shared';
 import StatusBadge from '../StatusBadge';
 
@@ -48,8 +51,12 @@ export default function ListView({
             </div>
 
             <ul role="list" className="space-y-2">
-                {entries.map((entry) => (
-                    <li key={entry.id}>
+                {entries.map((entry, index) => (
+                    <li
+                        key={entry.id}
+                        className={cardEntrance}
+                        style={staggerStyle(index)}
+                    >
                         <button
                             type="button"
                             onClick={() => onSelect(entry.id)}
@@ -105,7 +112,7 @@ export default function ListView({
                                     aria-valuenow={entry.progress_percent}
                                     aria-valuemin={0}
                                     aria-valuemax={100}
-                                    className="h-1"
+                                    className={cn('h-1', progressFillMotion)}
                                 />
                                 <p className="truncate text-[10px] font-bold text-muted-foreground">
                                     {formatProgress(entry) || '—'}

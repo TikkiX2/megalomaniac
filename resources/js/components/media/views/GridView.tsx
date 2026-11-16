@@ -1,5 +1,6 @@
 import type { MediaEntrySummary } from '@/types/media';
 import MediaPoster from '../MediaPoster';
+import { cardEntrance, staggerStyle } from '../shared';
 
 interface GridViewProps {
     entries: MediaEntrySummary[];
@@ -15,13 +16,18 @@ export default function GridView({
 }: GridViewProps) {
     return (
         <div className="grid animate-in grid-cols-2 gap-3 duration-300 fade-in-0 motion-reduce:animate-none sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6">
-            {entries.map((entry) => (
-                <MediaPoster
+            {entries.map((entry, index) => (
+                <div
                     key={entry.id}
-                    entry={entry}
-                    onSelect={onSelect}
-                    selected={selectedId === entry.id}
-                />
+                    className={cardEntrance}
+                    style={staggerStyle(index)}
+                >
+                    <MediaPoster
+                        entry={entry}
+                        onSelect={onSelect}
+                        selected={selectedId === entry.id}
+                    />
+                </div>
             ))}
         </div>
     );

@@ -1,6 +1,6 @@
 import type { MediaEntrySummary } from '@/types/media';
 import MediaPoster from '../MediaPoster';
-import { formatMeta } from '../shared';
+import { cardEntrance, formatMeta, staggerStyle } from '../shared';
 
 interface ShelfViewProps {
     entries: MediaEntrySummary[];
@@ -19,10 +19,11 @@ export default function ShelfView({
 }: ShelfViewProps) {
     return (
         <div className="-mx-1 flex animate-in snap-x snap-mandatory [scrollbar-width:thin] gap-5 overflow-x-auto px-1 pt-1 pb-6 duration-300 fade-in-0 motion-reduce:animate-none">
-            {entries.map((entry) => (
+            {entries.map((entry, index) => (
                 <div
                     key={entry.id}
-                    className="w-36 shrink-0 snap-start sm:w-44"
+                    className={`w-36 shrink-0 snap-start sm:w-44 ${cardEntrance}`}
+                    style={staggerStyle(index)}
                 >
                     <MediaPoster
                         entry={entry}

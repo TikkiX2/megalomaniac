@@ -1,5 +1,7 @@
+import { cn } from '@/lib/utils';
 import type { MediaEntrySummary, MediaStatusValue } from '@/types/media';
 import MediaTile from '../MediaTile';
+import { cardEntrance, staggerStyle } from '../shared';
 
 interface ConsoleViewProps {
     entries: MediaEntrySummary[];
@@ -68,13 +70,21 @@ export default function ConsoleView({
                     </div>
 
                     <div className="-mx-1 flex snap-x snap-mandatory [scrollbar-width:thin] gap-3 overflow-x-auto px-1 pt-1 pb-2">
-                        {group.entries.map((entry) => (
-                            <MediaTile
+                        {group.entries.map((entry, index) => (
+                            <div
                                 key={entry.id}
-                                entry={entry}
-                                onSelect={onSelect}
-                                selected={selectedId === entry.id}
-                            />
+                                className={cn(
+                                    cardEntrance,
+                                    'shrink-0 snap-start',
+                                )}
+                                style={staggerStyle(index)}
+                            >
+                                <MediaTile
+                                    entry={entry}
+                                    onSelect={onSelect}
+                                    selected={selectedId === entry.id}
+                                />
+                            </div>
                         ))}
                     </div>
                 </section>

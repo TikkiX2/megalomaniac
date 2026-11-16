@@ -9,6 +9,7 @@ import {
     formatProgress,
     formatRatingValue,
     progressAriaLabel,
+    progressFillMotion,
     typeIcon,
 } from './shared';
 import StatusBadge from './StatusBadge';
@@ -96,7 +97,7 @@ export default function MediaTile({
                             aria-valuenow={entry.progress_percent}
                             aria-valuemin={0}
                             aria-valuemax={100}
-                            className="h-1"
+                            className={cn('h-1', progressFillMotion)}
                         />
                         <p className="text-[10px] font-bold text-muted-foreground">
                             {formatProgress(entry)}

@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { cn } from '@/lib/utils';
 import media from '@/routes/media';
-import { clampProgress } from './shared';
+import { clampProgress, progressFillMotion } from './shared';
 
 interface ProgressControlProps {
     entryId: number;
@@ -103,7 +104,7 @@ export default function ProgressControl({
                 aria-valuenow={percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                className="h-1.5 bg-secondary"
+                className={cn('h-1.5 bg-secondary', progressFillMotion)}
             />
             {error !== null && (
                 <p role="alert" className="text-xs font-bold text-destructive">

@@ -72,3 +72,67 @@ it('renders the multimedia library page with the pinned props', function () {
                 && is_string($option['label'])
                 && $option['label'] !== '')));
 });
+
+/**
+ * A minimal Yoopta document, matching the shape the editor persists.
+ *
+ * @return array<string, mixed>
+ */
+function mediaPagesReview(string $text): array
+{
+    return [
+        'block-1' => [
+            'id' => 'block-1',
+            'type' => 'Paragraph',
+            'value' => [['children' => [['text' => $text]]]],
+        ],
+    ];
+}
+
+it('renders a null hero when nothing is in progress', function () {
+    $user = User::factory()->create();
+
+    MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'status' => MediaStatus::Pending,
+    ]);
+
+    $this->actingAs($user)->get('/multimedia')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('media/Index', false)
+            ->where('hero', null));
+});
+
+it('pins the hero to the most recently updated in-progress entry', function () {
+    $user = User::factory()->create();
+
+    MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'title' => 'Anterior',
+        'status' => MediaStatus::InProgress,
+        'updated_at' => now()->subDay(),
+    ]);
+
+    MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'type' => MediaType::Anime,
+        'title' => 'Frieren',
+        'status' => MediaStatus::InProgress,
+        'progress_current' => 3,
+        'progress_total' => 12,
+        'progress_unit' => ProgressUnit::Episodes,
+        'review' => mediaPagesReview('Una aventura tranquila y enorme.'),
+        'rating' => 9,
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($user)->get('/multimedia')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('media/Index', false)
+            ->where('hero.title', 'Frieren')
+            ->where('hero.status', MediaStatus::InProgress->value)
+            ->where('hero.review_excerpt', 'Una aventura tranquila y enorme.')
+            ->where('hero', fn ($summary): bool => $summary->keys()->all() === mediaPagesSummaryKeys()));
+});

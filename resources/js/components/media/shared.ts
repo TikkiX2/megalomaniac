@@ -11,6 +11,7 @@ import {
     Tv,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type {
     MediaCandidate,
     MediaEntrySummary,
@@ -24,6 +25,30 @@ import type {
 export const MEDIA_VIEW_STORAGE_KEY = 'media-view';
 
 export const DEFAULT_MEDIA_VIEW: MediaViewMode = 'console';
+
+/** Cards after this index skip the stagger, so a big library never waits. */
+const STAGGER_LIMIT = 12;
+
+/**
+ * Entrance of one card. `fill-mode-both` keeps the card hidden while its
+ * delay runs; without it every tile would paint first and then jump.
+ */
+export const cardEntrance =
+    'animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-both duration-300 motion-reduce:animate-none';
+
+/** Stagger offset of a card, capped at {@link STAGGER_LIMIT} cards. */
+export function staggerStyle(index: number): CSSProperties | undefined {
+    return index < STAGGER_LIMIT
+        ? { animationDelay: `${index * 35}ms` }
+        : undefined;
+}
+
+/**
+ * Smooth fill of the progress bar. The Radix indicator animates with
+ * `transform`, so nothing here touches width and no layout is animated.
+ */
+export const progressFillMotion =
+    '[&>div]:transition-transform [&>div]:duration-700 [&>div]:ease-out motion-reduce:[&>div]:transition-none';
 
 /** Rating scale of the detail sheet: 0 to 10 in half steps. */
 export const RATING_MIN = 0;

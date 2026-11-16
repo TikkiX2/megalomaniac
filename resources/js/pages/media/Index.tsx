@@ -1,29 +1,19 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowRight, LibraryBig, Plus, Star, X } from 'lucide-react';
+import { LibraryBig, Plus, SearchX, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AddMediaDialog from '@/components/media/AddMediaDialog';
 import MediaDetailSheet from '@/components/media/MediaDetailSheet';
-import { CoverImage } from '@/components/media/MediaPoster';
+import MediaHero from '@/components/media/MediaHero';
 import MediaTabs from '@/components/media/MediaTabs';
 import MediaToolbar from '@/components/media/MediaToolbar';
-import {
-    cardAriaLabel,
-    formatMeta,
-    formatProgress,
-    progressAriaLabel,
-    readStoredView,
-    storeView,
-} from '@/components/media/shared';
-import StatusBadge from '@/components/media/StatusBadge';
+import { readStoredView, storeView } from '@/components/media/shared';
 import ConsoleView from '@/components/media/views/ConsoleView';
 import GridView from '@/components/media/views/GridView';
 import ListView from '@/components/media/views/ListView';
 import ShelfView from '@/components/media/views/ShelfView';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import media from '@/routes/media';
 import type {
-    MediaEntrySummary,
     MediaFilters,
     MediaIndexProps,
     MediaStatusValue,
@@ -233,9 +223,9 @@ export default function Index({
                 {hero !== null &&
                     entries.length > 0 &&
                     !hasActiveFilters(filters) && (
-                        <HeroBand
-                            entry={hero}
-                            onSelect={setSelectedId}
+                        <MediaHero
+                            hero={hero}
+                            onOpen={setSelectedId}
                             selected={selectedId === hero.id}
                         />
                     )}
@@ -300,115 +290,50 @@ export default function Index({
     );
 }
 
-interface HeroBandProps {
-    entry: MediaEntrySummary;
-    onSelect: (id: number) => void;
-    selected: boolean;
-}
-
-/**
- * "Keep going" band. It is a single button like every other card, so the hero
- * opens the same detail panel as the rest of the library.
- */
-function HeroBand({ entry, onSelect, selected }: HeroBandProps) {
-    return (
-        <button
-            type="button"
-            onClick={() => onSelect(entry.id)}
-            aria-label={`Continuar: ${cardAriaLabel(entry)}`}
-            className={`group relative block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-lg shadow-black/40 transition-colors outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none ${
-                selected
-                    ? 'border-primary ring-2 ring-primary/30'
-                    : 'border-border'
-            }`}
-        >
-            <div aria-hidden className="absolute inset-0 opacity-45">
-                <CoverImage entry={entry} />
-            </div>
-            <div
-                aria-hidden
-                className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/10"
-            />
-
-            <div className="relative flex flex-col gap-3 p-5 sm:p-6 md:max-w-xl">
-                <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-[0.25em] text-primary uppercase">
-                    Continuar
-                    <ArrowRight aria-hidden className="h-3 w-3" />
-                </span>
-
-                <div className="space-y-1">
-                    <h2 className="line-clamp-1 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-                        {entry.title}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                        {formatMeta(entry)}
-                    </p>
-                </div>
-
-                <div className="max-w-sm space-y-1.5">
-                    <Progress
-                        value={entry.progress_percent}
-                        aria-label={progressAriaLabel(entry)}
-                        aria-valuenow={entry.progress_percent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-1.5 bg-background/70"
-                    />
-                    <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground">
-                        <span>{formatProgress(entry) || 'Sin progreso'}</span>
-                        <span>{entry.progress_percent}%</span>
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge
-                        status={entry.status}
-                        label={entry.status_label}
-                    />
-                    {entry.favorite && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
-                            <Star
-                                aria-hidden
-                                className="h-3 w-3 fill-primary text-primary"
-                            />
-                            Favorita
-                        </span>
-                    )}
-                </div>
-            </div>
-        </button>
-    );
-}
-
 interface EmptyStateProps {
     hasFilters: boolean;
     onReset: () => void;
     onAdd: () => void;
 }
 
+/**
+ * Two different dead ends, two different answers: an empty library invites the
+ * first entry, a filtered miss offers a way back to the whole shelf.
+ */
 function EmptyState({ hasFilters, onReset, onAdd }: EmptyStateProps) {
+    const Icon = hasFilters ? SearchX : LibraryBig;
+
     return (
         <div className="animate-in rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center fade-in-0 motion-reduce:animate-none">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
-                <LibraryBig aria-hidden className="h-6 w-6" />
+                <Icon aria-hidden className="h-6 w-6" />
             </div>
             <h2 className="text-lg font-bold text-foreground">
                 {hasFilters
-                    ? 'Nada coincide con los filtros'
+                    ? 'Ninguna obra coincide'
                     : 'Tu biblioteca está vacía'}
             </h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                 {hasFilters
-                    ? 'Prueba con otro tipo, otro estado o una búsqueda distinta.'
-                    : 'Añade tu primera película, libro, manga, álbum o juego para empezar.'}
+                    ? 'La búsqueda o los filtros activos no dejan nada en pantalla. Vuelve a la biblioteca completa para seguir explorando.'
+                    : 'Añade tu primera película, libro, manga, álbum o juego y empieza a llevar su progreso, su nota y tu reseña.'}
             </p>
-            <div className="mt-5 flex justify-center gap-2">
+            <div className="mt-5 flex justify-center">
                 {hasFilters ? (
-                    <Button type="button" variant="outline" onClick={onReset}>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onReset}
+                        className="border-border bg-card focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                         Limpiar filtros
                     </Button>
                 ) : (
-                    <Button type="button" onClick={onAdd}>
+                    <Button
+                        type="button"
+                        onClick={onAdd}
+                        className="focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                         <Plus aria-hidden className="h-4 w-4" />
                         Añadir obra
                     </Button>
