@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { ArrowRight, LibraryBig, Plus, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import MediaDetailSheet from '@/components/media/MediaDetailSheet';
 import { CoverImage } from '@/components/media/MediaPoster';
 import MediaTabs from '@/components/media/MediaTabs';
 import MediaToolbar from '@/components/media/MediaToolbar';
@@ -148,6 +149,17 @@ export default function Index({
 
     const hasFilters = hasActiveFilters(filters) || search.trim() !== '';
 
+    // Every entry action redirects back to the index, so Inertia refreshes
+    // `entries`, `counts` and `hero` on its own; the sheet refetches its own
+    // detail. Only creating a work needs the page to react (Task 14).
+    const handleSheetChanged = useCallback(() => {
+        // Intentionally empty: the props refresh is the state update.
+    }, []);
+
+    const handleSheetClose = useCallback(() => {
+        setSelectedId(null);
+    }, []);
+
     const viewProps = {
         entries,
         onSelect: setSelectedId,
@@ -235,7 +247,15 @@ export default function Index({
                     </div>
                 )}
 
-                {/* Task 13 mounts the detail sheet here, driven by `selectedId`. */}
+                {/* Detail sheet: any card (or the hero) sets `selectedId`. */}
+                <MediaDetailSheet
+                    open={selectedId !== null}
+                    entryId={selectedId}
+                    statuses={options.statuses}
+                    onClose={handleSheetClose}
+                    onChanged={handleSheetChanged}
+                />
+
                 {/* Task 14 mounts the add dialog here, driven by `addOpen`. */}
             </div>
         </>

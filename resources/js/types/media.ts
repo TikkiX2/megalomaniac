@@ -6,6 +6,8 @@
  * changes.
  */
 
+import type { YooptaValue } from './personal';
+
 export type MediaTypeValue =
     'movie' | 'album' | 'book' | 'manga' | 'anime' | 'game';
 
@@ -41,6 +43,23 @@ export interface MediaEntrySummary {
     external_source: MediaSourceValue;
     external_source_label: string;
     updated_at: string | null;
+}
+
+/**
+ * Detail endpoint payload: the summary block plus the heavy fields the list
+ * never needs (full Yoopta review, synopsis, genres, source metadata).
+ */
+export interface MediaEntryDetail extends MediaEntrySummary {
+    review: YooptaValue;
+    original_title: string | null;
+    synopsis: string | null;
+    genres: string[] | null;
+    metadata: Record<string, unknown> | null;
+    external_id: string | null;
+    external_url: string | null;
+    started_at: string | null;
+    finished_at: string | null;
+    created_at: string | null;
 }
 
 export interface MediaOption<T extends string = string> {

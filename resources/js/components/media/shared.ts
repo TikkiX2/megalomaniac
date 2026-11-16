@@ -23,6 +23,30 @@ export const MEDIA_VIEW_STORAGE_KEY = 'media-view';
 
 export const DEFAULT_MEDIA_VIEW: MediaViewMode = 'console';
 
+/** Rating scale of the detail sheet: 0 to 10 in half steps. */
+export const RATING_MIN = 0;
+export const RATING_MAX = 10;
+export const RATING_STEP = 0.5;
+
+/** `8.5 / 10`, or the explicit "not rated" copy. */
+export function formatRating(value: number | null): string {
+    return value === null ? 'Sin puntuar' : `${value.toFixed(1)} / 10`;
+}
+
+/**
+ * Progress is clamped on the client for instant feedback, but the server
+ * remains the authority: it clamps again and derives started/finished dates.
+ */
+export function clampProgress(value: number, total: number | null): number {
+    const floor = Math.max(0, Math.trunc(value));
+
+    if (total === null || total <= 0) {
+        return floor;
+    }
+
+    return Math.min(floor, total);
+}
+
 export interface MediaViewModeOption {
     value: MediaViewMode;
     label: string;
@@ -103,6 +127,21 @@ export function formatMeta(entry: MediaEntrySummary): string {
     return [entry.year ?? null, entry.creator ?? null]
         .filter((part): part is string | number => part !== null && part !== '')
         .join(' · ');
+}
+
+/** `15 nov 2026`: short label for the started/finished dates. */
+export function formatDateLabel(value: string): string {
+    const [year, month, day] = value.split('-').map(Number);
+
+    if (!year || !month || !day) {
+        return value;
+    }
+
+    return new Date(year, month - 1, day).toLocaleDateString('es-AR', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
 }
 
 export function progressAriaLabel(entry: MediaEntrySummary): string {
