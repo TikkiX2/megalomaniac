@@ -1,6 +1,7 @@
 <?php
 
 use App\Inspiration\InspirationServiceProvider;
+use App\Media\MediaServiceProvider;
 use App\Providers\AiChatServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -14,4 +15,5 @@ return [
     InspirationServiceProvider::class,
     IntegrationServiceProvider::class,
     McpServiceProvider::class,
+    MediaServiceProvider::class,
 ];
