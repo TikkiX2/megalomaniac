@@ -78,7 +78,7 @@ it('queries the release group endpoint with the configured user agent', function
 
         return $request->method() === 'GET'
             && str_starts_with($request->url(), 'https://musicbrainz.org/ws/2/release-group/?')
-            && ($params['query'] ?? null) === 'releasegroup:"random access memories"'
+            && ($params['query'] ?? null) === 'releasegroup:"random access memories" AND primarytype:album'
             && ($params['fmt'] ?? null) === 'json'
             && ($params['limit'] ?? null) === '10'
             && $request->hasHeader('User-Agent', 'MegalomaniacMedia/1.0 (+uso personal)');
@@ -93,8 +93,52 @@ it('escapes quotes so the lucene phrase stays closed', function () {
     Http::assertSent(function (Request $request): bool {
         $params = musicBrainzQueryParams($request);
 
-        return ($params['query'] ?? null) === 'releasegroup:"say \\"hello\\" \\\\"';
+        return ($params['query'] ?? null) === 'releasegroup:"say \\"hello\\" \\\\" AND primarytype:album';
     });
+});
+
+it('skips singles and eps but keeps rows without a primary type', function () {
+    Http::fake(['musicbrainz.org/ws/2/release-group/*' => Http::response(['release-groups' => [
+        [
+            'id' => 'album-1',
+            'title' => 'Random Access Memories',
+            'first-release-date' => '2013-05-17',
+            'primary-type' => 'Album',
+            'artist-credit' => [['name' => 'Daft Punk']],
+        ],
+        [
+            'id' => 'single-1',
+            'title' => 'Get Lucky',
+            'first-release-date' => '2013-04-19',
+            'primary-type' => 'Single',
+            'artist-credit' => [['name' => 'Daft Punk']],
+        ],
+        [
+            'id' => 'ep-1',
+            'title' => 'Alive 1997',
+            'first-release-date' => '2001-10-01',
+            'primary-type' => 'ep',
+            'artist-credit' => [['name' => 'Daft Punk']],
+        ],
+        [
+            'id' => 'untyped-1',
+            'title' => 'Sin tipo primario',
+            'first-release-date' => '1997-01-01',
+            'primary-type' => null,
+            'artist-credit' => [['name' => 'Daft Punk']],
+        ],
+        [
+            'id' => 'untyped-2',
+            'title' => 'Sin clave',
+            'first-release-date' => '1998-01-01',
+            'artist-credit' => [['name' => 'Daft Punk']],
+        ],
+    ]], 200)]);
+
+    $candidates = (new MusicBrainzSource)->search(MediaType::Album, 'daft punk');
+
+    expect(array_map(static fn ($candidate): string => $candidate->externalId, $candidates))
+        ->toBe(['album-1', 'untyped-1', 'untyped-2']);
 });
 
 it('returns no candidates for a blank query without hitting the network', function () {

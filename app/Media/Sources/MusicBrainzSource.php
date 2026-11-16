@@ -50,7 +50,7 @@ final class MusicBrainzSource implements MediaProvider
         }
 
         $payload = $this->client()->get(self::BASE_URL.'/', [
-            'query' => 'releasegroup:"'.$this->escape($query).'"',
+            'query' => 'releasegroup:"'.$this->escape($query).'" AND primarytype:album',
             'fmt' => 'json',
             'limit' => 10,
         ])->json();
@@ -62,7 +62,11 @@ final class MusicBrainzSource implements MediaProvider
         $candidates = [];
 
         foreach ($groups as $group) {
-            $candidate = is_array($group) ? $this->candidate($group) : null;
+            if (! is_array($group) || ! $this->isAlbum($group)) {
+                continue;
+            }
+
+            $candidate = $this->candidate($group);
 
             if ($candidate !== null) {
                 $candidates[] = $candidate;
@@ -136,6 +140,21 @@ final class MusicBrainzSource implements MediaProvider
         $year = substr(trim($releaseDate), 0, 4);
 
         return strlen($year) === 4 && ctype_digit($year) ? (int) $year : null;
+    }
+
+    /**
+     * The search query already asks for albums, but MusicBrainz can still
+     * return the odd single or EP, so non-album primary types are dropped
+     * defensively. Rows without a primary type are kept: the search response
+     * normally includes it, and a missing value is not proof of a mismatch.
+     *
+     * @param  array<string, mixed>  $group
+     */
+    private function isAlbum(array $group): bool
+    {
+        $primaryType = $this->stringValue($group['primary-type'] ?? null);
+
+        return $primaryType === null || mb_strtolower($primaryType) === 'album';
     }
 
     /**
