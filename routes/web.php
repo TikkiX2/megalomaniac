@@ -68,6 +68,7 @@ require __DIR__.'/storage.php';
 require __DIR__.'/health.php';
 require __DIR__.'/inspiration.php';
 require __DIR__.'/journal.php';
+require __DIR__.'/media.php';
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // AI Chat
