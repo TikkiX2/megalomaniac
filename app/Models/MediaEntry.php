@@ -22,7 +22,7 @@ class MediaEntry extends Model
     protected $fillable = [
         'user_id', 'type', 'title', 'original_title', 'year', 'creator',
         'synopsis', 'cover_url', 'genres', 'external_source', 'external_id',
-        'metadata', 'status', 'rating', 'review', 'review_text', 'favorite',
+        'metadata', 'status', 'rating', 'review', 'favorite',
         'progress_current', 'progress_total', 'progress_unit', 'started_at',
         'finished_at',
     ];

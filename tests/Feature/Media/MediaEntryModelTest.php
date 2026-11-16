@@ -41,6 +41,21 @@ it('recomputes the review text when the review changes', function () {
     expect($entry->fresh()->review_text)->toBe('Otra vez');
 });
 
+it('clears the derived review text when the review is emptied', function () {
+    $entry = MediaEntry::factory()->create([
+        'review' => ['block-1' => ['id' => 'block-1', 'type' => 'Paragraph', 'value' => [['children' => [['text' => 'Buenísima']]]]]],
+    ]);
+
+    expect($entry->review_text)->toBe('Buenísima');
+
+    $entry->update(['review' => null]);
+
+    $fresh = $entry->fresh();
+
+    expect($fresh->review_text)->toBeNull()
+        ->and($fresh->reviewExcerpt())->toBeNull();
+});
+
 it('rejects duplicate external ids for the same user', function () {
     $user = User::factory()->create();
     MediaEntry::factory()->create(['user_id' => $user->id, 'external_source' => MediaSource::Tmdb, 'external_id' => '603']);
