@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { ArrowRight, LibraryBig, Plus, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import AddMediaDialog from '@/components/media/AddMediaDialog';
 import MediaDetailSheet from '@/components/media/MediaDetailSheet';
 import { CoverImage } from '@/components/media/MediaPoster';
 import MediaTabs from '@/components/media/MediaTabs';
@@ -62,6 +63,9 @@ export default function Index({
     const [search, setSearch] = useState(filters.q);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [addOpen, setAddOpen] = useState(false);
+    // Remounts the dialog on every open, so each session starts from a clean
+    // search without an effect that resets state after the fact.
+    const [addSession, setAddSession] = useState(0);
 
     // The last query this page sent. When `filters.q` changes to anything
     // else, the change came from back/forward navigation and the input has to
@@ -71,6 +75,10 @@ export default function Index({
     // Latest merged filters, so two quick chip clicks build on each other
     // instead of on a stale render.
     const filtersRef = useRef<MediaFilters>(filters);
+
+    // Filters visible when the add dialog opened. The store redirects to the
+    // bare index, so they have to be restored by hand afterwards.
+    const filtersBeforeAdd = useRef<MediaFilters | null>(null);
 
     useEffect(() => {
         filtersRef.current = filters;
@@ -153,6 +161,23 @@ export default function Index({
         setSelectedId(null);
     }, []);
 
+    const openAdd = useCallback(() => {
+        filtersBeforeAdd.current = filtersRef.current;
+        setAddSession((session) => session + 1);
+        setAddOpen(true);
+    }, []);
+
+    // After a successful store the dialog closes and the filters the user was
+    // looking at are re-applied; the redirect alone would drop them.
+    const handleAdded = useCallback(() => {
+        const snapshot = filtersBeforeAdd.current;
+        filtersBeforeAdd.current = null;
+
+        if (snapshot !== null && hasActiveFilters(snapshot)) {
+            navigate(snapshot);
+        }
+    }, [navigate]);
+
     const viewProps = {
         entries,
         onSelect: setSelectedId,
@@ -181,7 +206,7 @@ export default function Index({
 
                     <Button
                         type="button"
-                        onClick={() => setAddOpen(true)}
+                        onClick={openAdd}
                         aria-haspopup="dialog"
                         aria-expanded={addOpen}
                         className="self-start shadow-[0_0_18px_rgba(239,68,68,0.3)] hover:bg-primary/90 sm:self-auto"
@@ -224,7 +249,7 @@ export default function Index({
                     <EmptyState
                         hasFilters={hasFilters}
                         onReset={resetFilters}
-                        onAdd={() => setAddOpen(true)}
+                        onAdd={openAdd}
                     />
                 ) : (
                     <div>
@@ -248,7 +273,15 @@ export default function Index({
                     onClose={handleSheetClose}
                 />
 
-                {/* Task 14 mounts the add dialog here, driven by `addOpen`. */}
+                {/* Add dialog: remote search with a manual fallback. */}
+                <AddMediaDialog
+                    key={addSession}
+                    open={addOpen}
+                    types={options.types}
+                    defaultType={filters.type ?? 'movie'}
+                    onOpenChange={setAddOpen}
+                    onStored={handleAdded}
+                />
             </div>
         </>
     );

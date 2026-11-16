@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type {
+    MediaCandidate,
     MediaEntrySummary,
+    MediaSourceValue,
     MediaStatusValue,
     MediaTypeValue,
     MediaViewMode,
@@ -80,6 +82,36 @@ export const typeIcon: Record<MediaTypeValue, LucideIcon> = {
     game: Gamepad2,
 };
 
+/** Human labels of `MediaSource`, matching `MediaSource::label()`. */
+export const sourceLabel: Record<MediaSourceValue, string> = {
+    tmdb: 'TMDB',
+    musicbrainz: 'MusicBrainz',
+    openlibrary: 'OpenLibrary',
+    anilist: 'AniList',
+    igdb: 'IGDB',
+    manual: 'Manual',
+};
+
+/** Provider searched for each type; mirrors `MediaType::primarySource()`. */
+export const typePrimarySource: Record<MediaTypeValue, MediaSourceValue> = {
+    movie: 'tmdb',
+    album: 'musicbrainz',
+    book: 'openlibrary',
+    manga: 'anilist',
+    anime: 'anilist',
+    game: 'igdb',
+};
+
+/** Short copy for the add dialog: which source answers for the chosen type. */
+export const typeSourceHint: Record<MediaTypeValue, string> = {
+    movie: `Las películas se buscan en ${sourceLabel.tmdb}.`,
+    album: `Los álbumes se buscan en ${sourceLabel.musicbrainz}.`,
+    book: `Los libros se buscan en ${sourceLabel.openlibrary}.`,
+    manga: `El manga se busca en ${sourceLabel.anilist}.`,
+    anime: `El anime se busca en ${sourceLabel.anilist}.`,
+    game: `Los juegos se buscan en ${sourceLabel.igdb}.`,
+};
+
 /**
  * Tailwind classes per cover-less entry. Only Ember tokens, so a missing
  * remote poster still looks like part of the library.
@@ -134,10 +166,17 @@ export function formatProgress(entry: MediaEntrySummary): string {
 }
 
 /** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
-export function formatMeta(entry: MediaEntrySummary): string {
-    return [entry.year ?? null, entry.creator ?? null]
+export function formatCandidateMeta(
+    candidate: Pick<MediaCandidate, 'year' | 'creator'>,
+): string {
+    return [candidate.year ?? null, candidate.creator ?? null]
         .filter((part): part is string | number => part !== null && part !== '')
         .join(' · ');
+}
+
+/** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
+export function formatMeta(entry: MediaEntrySummary): string {
+    return formatCandidateMeta(entry);
 }
 
 /** `15 nov 2026`: short label for the started/finished dates. */

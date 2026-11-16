@@ -62,6 +62,35 @@ export interface MediaEntryDetail extends MediaEntrySummary {
     created_at: string | null;
 }
 
+/**
+ * One remote search hit. Mirrors `MediaCandidate::toArray()`.
+ *
+ * A candidate is not a library entry yet: the server re-fetches the source on
+ * store and fills whatever the dialog leaves out, so every descriptive field
+ * is nullable except the identity (`source` + `external_id`).
+ */
+export interface MediaCandidate {
+    type: MediaTypeValue;
+    source: MediaSourceValue;
+    external_id: string;
+    title: string;
+    original_title: string | null;
+    year: number | null;
+    creator: string | null;
+    synopsis: string | null;
+    cover_url: string | null;
+    genres: string[];
+    total_units: number | null;
+    progress_unit: MediaProgressUnit;
+    metadata: Record<string, unknown>;
+}
+
+/** Payload of `GET /multimedia/buscar`. */
+export interface MediaSearchResponse {
+    candidates: MediaCandidate[];
+    failed_sources: string[];
+}
+
 export interface MediaOption<T extends string = string> {
     value: T;
     label: string;
