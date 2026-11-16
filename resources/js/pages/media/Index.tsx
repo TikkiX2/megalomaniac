@@ -77,11 +77,12 @@ export default function Index({
     // instead of on a stale render.
     const filtersRef = useRef<MediaFilters>(filters);
 
-    // Flash banners can be dismissed; the key changes when a new message
-    // arrives, so the next one shows up again without an effect.
+    // Flash banners can be dismissed; the key pairs the message with the
+    // library total, so dismissing "Obra añadida." never hides the banner of
+    // the next successful add (even with identical copy).
     const [dismissedFlash, setDismissedFlash] = useState<string | null>(null);
     const flashMessage = flash?.success ?? flash?.error ?? null;
-    const flashKey = `${flash?.success ?? ''}|${flash?.error ?? ''}`;
+    const flashKey = `${flash?.success ?? ''}|${flash?.error ?? ''}|${counts.total}`;
     const showFlash = flashMessage !== null && dismissedFlash !== flashKey;
 
     useEffect(() => {

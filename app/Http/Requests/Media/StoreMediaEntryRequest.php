@@ -41,7 +41,7 @@ class StoreMediaEntryRequest extends FormRequest
             // The index URL the dialog was opened from, so a store can return
             // to the same filters. Only this area is accepted: an absolute URL
             // here would be an open redirect.
-            'return_to' => ['nullable', 'string', 'max:2048', 'regex:/^\/multimedia(\?.*)?$/'],
+            'return_to' => ['nullable', 'string', 'max:2048', 'regex:/^\/multimedia\/?(\?[^\r\n]*)?$/'],
             'title' => ['required', 'string', 'max:255'],
             'original_title' => ['nullable', 'string', 'max:255'],
             'year' => ['nullable', 'integer', 'between:1,2100'],

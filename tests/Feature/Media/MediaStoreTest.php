@@ -333,6 +333,14 @@ it('redirects to the filtered library when return_to is present', function () {
     expect(MediaEntry::query()->count())->toBe(1);
 });
 
+it('accepts a trailing slash in return_to', function () {
+    $this->actingAs(User::factory()->create())->post('/multimedia', mediaStorePayload([
+        'return_to' => '/multimedia/?type=anime',
+    ]))->assertRedirect('/multimedia/?type=anime');
+
+    expect(MediaEntry::query()->count())->toBe(1);
+});
+
 it('rejects a return_to outside the multimedia area', function (string $returnTo) {
     $this->actingAs(User::factory()->create())
         ->postJson('/multimedia', mediaStorePayload(['return_to' => $returnTo]))
