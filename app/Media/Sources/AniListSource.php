@@ -43,9 +43,9 @@ final class AniListSource implements MediaProvider
         studios(isMain: true) { nodes { name } }
         GRAPHQL;
 
-    private const SEARCH_QUERY = 'query ($search: String, $type: MediaType) { Page(perPage: %d) { media(search: $search, type: $type) { %s } } }';
+    private const SEARCH_QUERY = 'query ($search: String, $type: MediaType) { Page(perPage: %d) { media(search: $search, type: $type, isAdult: false) { %s } } }';
 
-    private const LOOKUP_QUERY = 'query ($id: Int, $type: MediaType) { Media(id: $id, type: $type) { %s } }';
+    private const LOOKUP_QUERY = 'query ($id: Int, $type: MediaType) { Media(id: $id, type: $type, isAdult: false) { %s } }';
 
     public function source(): MediaSource
     {

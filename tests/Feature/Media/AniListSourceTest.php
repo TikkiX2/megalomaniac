@@ -132,7 +132,7 @@ it('posts a page of ten graphql results with search and type variables', functio
             && $request->url() === 'https://graphql.anilist.co'
             && $request->isJson()
             && str_contains($query, 'Page(perPage: 10)')
-            && str_contains($query, 'media(search: $search, type: $type)')
+            && str_contains($query, 'media(search: $search, type: $type, isAdult: false)')
             && str_contains($query, 'description(asHtml: false)')
             && str_contains($query, 'studios(isMain: true)')
             && str_contains($query, 'coverImage { large }')
@@ -188,7 +188,7 @@ it('looks up a work by id with the matching anilist type', function () {
     });
 
     expect($bodies)->toHaveCount(2)
-        ->and($bodies[0]['query'] ?? '')->toContain('Media(id: $id, type: $type)')
+        ->and($bodies[0]['query'] ?? '')->toContain('Media(id: $id, type: $type, isAdult: false)')
         ->and($bodies[0]['variables'])->toBe(['id' => 16498, 'type' => 'ANIME'])
         ->and($bodies[1]['variables'])->toBe(['id' => 30013, 'type' => 'MANGA']);
 });
@@ -211,30 +211,26 @@ it('only supports anime and manga', function () {
     Http::assertNothingSent();
 });
 
-it('returns an empty list for malformed search payloads', function () {
-    Http::fake(['graphql.anilist.co' => Http::response(['data' => 'nope'], 200)]);
-    expect((new AniListSource)->search(MediaType::Anime, 'dune'))->toBe([]);
+it('returns an empty list for malformed search payloads', function (mixed $body, int $status) {
+    Http::fake(['graphql.anilist.co' => Http::response($body, $status)]);
 
-    Http::fake(['graphql.anilist.co' => Http::response(['data' => ['Page' => ['media' => 'nope']]], 200)]);
     expect((new AniListSource)->search(MediaType::Anime, 'dune'))->toBe([]);
+})->with([
+    'data is not an object' => [['data' => 'nope'], 200],
+    'page media is not a list' => [['data' => ['Page' => ['media' => 'nope']]], 200],
+    'graphql error body with 429' => [['errors' => [['message' => 'Too Many Requests']]], 429],
+    'non-json body' => ['nope', 200],
+]);
 
-    Http::fake(['graphql.anilist.co' => Http::response(['errors' => [['message' => 'Too Many Requests']]], 429)]);
-    expect((new AniListSource)->search(MediaType::Anime, 'dune'))->toBe([]);
+it('returns null for malformed lookup payloads', function (mixed $body) {
+    Http::fake(['graphql.anilist.co' => Http::response($body, 200)]);
 
-    Http::fake(['graphql.anilist.co' => Http::response('nope', 200)]);
-    expect((new AniListSource)->search(MediaType::Anime, 'dune'))->toBe([]);
-});
-
-it('returns null for malformed lookup payloads', function () {
-    Http::fake(['graphql.anilist.co' => Http::response(['data' => ['Media' => 'nope']], 200)]);
     expect((new AniListSource)->lookup(MediaType::Anime, '16498'))->toBeNull();
-
-    Http::fake(['graphql.anilist.co' => Http::response(['data' => ['Media' => ['id' => 16498]]], 200)]);
-    expect((new AniListSource)->lookup(MediaType::Anime, '16498'))->toBeNull();
-
-    Http::fake(['graphql.anilist.co' => Http::response('nope', 200)]);
-    expect((new AniListSource)->lookup(MediaType::Anime, '16498'))->toBeNull();
-});
+})->with([
+    'media is not an object' => [['data' => ['Media' => 'nope']]],
+    'media has no title' => [['data' => ['Media' => ['id' => 16498]]]],
+    'non-json body' => ['nope'],
+]);
 
 it('skips rows without a usable id or title and tolerates odd fields', function () {
     Http::fake(['graphql.anilist.co' => Http::response(['data' => ['Page' => ['media' => [
