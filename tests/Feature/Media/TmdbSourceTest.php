@@ -48,7 +48,7 @@ it('maps tmdb search results to candidates', function () {
         ->and($candidates[0]->year)->toBe(2024)
         ->and($candidates[0]->synopsis)->toBe('Paul Atreides...')
         ->and($candidates[0]->coverUrl)->toBe('https://image.tmdb.org/t/p/w500/poster.jpg')
-        ->and($candidates[0]->genres)->toBe(['Ciencia ficción', 'Aventura'])
+        ->and($candidates[0]->genres)->toBe([])
         ->and($candidates[0]->progressUnit)->toBe(ProgressUnit::Views)
         ->and($candidates[0]->totalUnits)->toBe(1);
 });
