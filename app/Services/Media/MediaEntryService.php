@@ -10,6 +10,7 @@ use App\Media\Enums\MediaType;
 use App\Media\Enums\ProgressUnit;
 use App\Models\MediaEntry;
 use App\Models\User;
+use Illuminate\Support\Arr;
 
 /**
  * Owns the write rules of a library entry so the controller stays a thin
@@ -70,6 +71,115 @@ class MediaEntryService
         $entry->save();
 
         return $entry;
+    }
+
+    /**
+     * Applies a partial edit.
+     *
+     * Identity fields are not part of the validated payload, so only the
+     * present keys are copied. Derived dates follow the requested status and
+     * progress is re-clamped when the total shrinks below the current value.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function update(MediaEntry $entry, array $data): MediaEntry
+    {
+        $entry->fill(Arr::only($data, [
+            'title', 'original_title', 'year', 'creator', 'synopsis', 'cover_url',
+            'genres', 'rating', 'review', 'favorite',
+        ]));
+
+        if (array_key_exists('progress_unit', $data)) {
+            $unit = $data['progress_unit'];
+            $entry->progress_unit = $unit instanceof ProgressUnit
+                ? $unit
+                : ProgressUnit::from((string) $unit);
+        }
+
+        if (array_key_exists('status', $data)) {
+            $this->applyStatus($entry, $data['status']);
+        }
+
+        if (array_key_exists('progress_total', $data)) {
+            $entry->progress_total = $data['progress_total'] === null ? null : (int) $data['progress_total'];
+        }
+
+        if (array_key_exists('progress_current', $data)) {
+            $entry->progress_current = max(0, (int) $data['progress_current']);
+        }
+
+        if (array_key_exists('progress_total', $data) || array_key_exists('progress_current', $data)) {
+            $entry->progress_current = $this->clampProgress($entry->progress_current, $entry->progress_total);
+        }
+
+        $entry->save();
+
+        return $entry;
+    }
+
+    /**
+     * Sets the current progress and derives the status from it.
+     *
+     * A null or zero total can never mean "finished": it only tracks a
+     * position, so anything above zero stays in progress.
+     */
+    public function setProgress(MediaEntry $entry, int $current): MediaEntry
+    {
+        $total = $entry->progress_total;
+
+        $entry->progress_current = $total !== null && $total > 0
+            ? max(0, min($current, $total))
+            : max(0, $current);
+
+        if ($entry->progress_current === 0) {
+            $entry->status = MediaStatus::Pending;
+            $entry->started_at = null;
+            $entry->finished_at = null;
+        } elseif ($total !== null && $total > 0 && $entry->progress_current >= $total) {
+            $entry->status = MediaStatus::Completed;
+            $entry->started_at ??= today();
+            $entry->finished_at ??= today();
+        } else {
+            $entry->status = MediaStatus::InProgress;
+            $entry->started_at ??= today();
+            $entry->finished_at = null;
+        }
+
+        $entry->save();
+
+        return $entry;
+    }
+
+    public function delete(MediaEntry $entry): void
+    {
+        $entry->delete();
+    }
+
+    private function applyStatus(MediaEntry $entry, mixed $status): void
+    {
+        $status = $status instanceof MediaStatus ? $status : MediaStatus::from((string) $status);
+        $entry->status = $status;
+
+        if ($status === MediaStatus::Completed) {
+            $entry->finished_at ??= today();
+        } elseif ($status === MediaStatus::Pending) {
+            $entry->started_at = null;
+            $entry->finished_at = null;
+        } elseif ($status === MediaStatus::InProgress) {
+            $entry->started_at ??= today();
+        } else {
+            // Dropped keeps the start date: the user did watch/read part of it.
+            $entry->finished_at = null;
+        }
+    }
+
+    private function clampProgress(int $current, ?int $total): int
+    {
+        if ($total === null) {
+            return max(0, $current);
+        }
+
+        return max(0, min($current, $total));
     }
 
     private function status(mixed $status): MediaStatus

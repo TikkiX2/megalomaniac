@@ -6,14 +6,19 @@ namespace App\Http\Controllers\Media;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\StoreMediaEntryRequest;
+use App\Http\Requests\Media\UpdateMediaEntryRequest;
+use App\Http\Requests\Media\UpdateMediaProgressRequest;
+use App\Http\Resources\MediaEntryResource;
 use App\Media\Enums\MediaSource;
 use App\Media\Enums\MediaType;
 use App\Media\MediaSourceManager;
+use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * Write actions for the multimedia library.
+ * Entry actions for the multimedia library: detail, create, partial update,
+ * progress and delete.
  *
  * Imported candidates are refreshed from their source when it answers, but a
  * failed or missing provider never blocks the save: the submitted payload is
@@ -28,6 +33,32 @@ class MediaEntryController extends Controller
         $service->create($request->user(), $data);
 
         return redirect()->route('media.index')->with('success', 'Obra añadida.');
+    }
+
+    public function show(MediaEntry $mediaEntry): MediaEntryResource
+    {
+        return new MediaEntryResource($mediaEntry);
+    }
+
+    public function update(UpdateMediaEntryRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
+    {
+        $service->update($mediaEntry, $request->validated());
+
+        return back()->with('success', 'Obra actualizada.');
+    }
+
+    public function progress(UpdateMediaProgressRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
+    {
+        $service->setProgress($mediaEntry, (int) $request->validated('current'));
+
+        return back()->with('success', 'Progreso actualizado.');
+    }
+
+    public function destroy(MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
+    {
+        $service->delete($mediaEntry);
+
+        return redirect()->route('media.index')->with('success', 'Obra eliminada.');
     }
 
     /**

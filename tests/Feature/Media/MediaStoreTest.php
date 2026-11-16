@@ -9,18 +9,9 @@ use App\Models\MediaEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Route;
 use Tests\Support\FakeMediaProvider;
 
 uses(RefreshDatabase::class);
-
-beforeEach(function (): void {
-    // Task 11 owns GET /multimedia and its Inertia page. The store action
-    // already redirects there, so stand the named route in until it lands.
-    // Routes added after boot are not in the name lookup, hence the refresh.
-    Route::get('/multimedia', fn (): string => '')->name('media.index');
-    Route::getRoutes()->refreshNameLookups();
-});
 
 /**
  * @param  array<string, mixed>  $overrides
