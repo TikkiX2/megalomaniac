@@ -96,8 +96,9 @@ class StoreMediaEntryRequest extends FormRequest
 
     /**
      * A remote id is only meaningful together with the source that owns it:
-     * `type=book` cannot carry a TMDB id, and the same work cannot be imported
-     * twice for the same user.
+     * `type=book` cannot carry a TMDB id, an external source must bring an id,
+     * a manual row must not pretend to have one, and the same work cannot be
+     * imported twice for the same user.
      *
      * @return array<int, callable>
      */
@@ -108,18 +109,27 @@ class StoreMediaEntryRequest extends FormRequest
                 $type = MediaType::tryFrom((string) $this->input('type'));
                 $source = MediaSource::tryFrom((string) $this->input('external_source'));
 
-                if ($type === null || $source === null || $source === MediaSource::Manual) {
+                if ($type === null || $source === null) {
                     return;
                 }
 
                 $externalId = $this->input('external_id');
+                $hasExternalId = is_string($externalId) && $externalId !== '';
 
-                if (! is_string($externalId) || $externalId === '') {
+                if ($source === MediaSource::Manual) {
+                    if ($hasExternalId) {
+                        $validator->errors()->add('external_id', 'Una obra manual no puede tener un identificador externo.');
+                    }
+
                     return;
                 }
 
                 if ($source !== $type->primarySource()) {
                     $validator->errors()->add('external_source', 'La fuente no corresponde al tipo de obra.');
+                }
+
+                if (! $hasExternalId) {
+                    $validator->errors()->add('external_id', 'Una fuente externa necesita un identificador.');
 
                     return;
                 }

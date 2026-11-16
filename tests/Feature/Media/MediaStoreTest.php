@@ -237,6 +237,36 @@ it('allows two manual rows with the same title', function () {
         ->and($entries->every(fn (MediaEntry $entry): bool => $entry->external_id === null))->toBeTrue();
 });
 
+it('rejects a manual entry that carries an external id', function () {
+    $user = User::factory()->create();
+    MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'external_source' => MediaSource::Manual,
+        'external_id' => 'abc',
+        'title' => 'Dune',
+    ]);
+
+    $this->actingAs($user)->postJson('/multimedia', mediaStorePayload([
+        'title' => 'Dune',
+        'external_id' => 'abc',
+    ]))->assertStatus(422)
+        ->assertJsonValidationErrors('external_id');
+
+    expect(MediaEntry::query()->forUser($user)->count())->toBe(1);
+});
+
+it('accepts a manual entry without an external id', function () {
+    $this->actingAs(User::factory()->create())->post('/multimedia', mediaStorePayload([
+        'title' => 'Dune',
+        'external_id' => null,
+    ]))->assertRedirect(route('media.index'));
+
+    $entry = MediaEntry::query()->sole();
+
+    expect($entry->external_source)->toBe(MediaSource::Manual)
+        ->and($entry->external_id)->toBeNull();
+});
+
 it('rejects a source that does not belong to the media type', function () {
     $this->actingAs(User::factory()->create())->postJson('/multimedia', mediaStorePayload([
         'type' => 'book',
@@ -244,6 +274,28 @@ it('rejects a source that does not belong to the media type', function () {
         'external_id' => '603',
     ]))->assertStatus(422)
         ->assertJsonValidationErrors('external_source');
+
+    expect(MediaEntry::query()->count())->toBe(0);
+});
+
+it('rejects a mismatched source even without an external id', function () {
+    $this->actingAs(User::factory()->create())->postJson('/multimedia', mediaStorePayload([
+        'type' => 'book',
+        'external_source' => 'tmdb',
+        'external_id' => null,
+    ]))->assertStatus(422)
+        ->assertJsonValidationErrors('external_source');
+
+    expect(MediaEntry::query()->count())->toBe(0);
+});
+
+it('requires an external id when the source is remote', function () {
+    $this->actingAs(User::factory()->create())->postJson('/multimedia', mediaStorePayload([
+        'type' => 'movie',
+        'external_source' => 'tmdb',
+        'external_id' => null,
+    ]))->assertStatus(422)
+        ->assertJsonValidationErrors('external_id');
 
     expect(MediaEntry::query()->count())->toBe(0);
 });
