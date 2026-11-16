@@ -31,6 +31,8 @@ export default function ProgressControl({
     onChanged,
 }: ProgressControlProps) {
     const [posting, setPosting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [resetToken, setResetToken] = useState(0);
 
     const send = (value: number) => {
         if (posting) {
@@ -44,6 +46,7 @@ export default function ProgressControl({
         }
 
         setPosting(true);
+        setError(null);
 
         router.post(
             media.progress(entryId).url,
@@ -51,7 +54,18 @@ export default function ProgressControl({
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => onChanged(),
+                onSuccess: () => {
+                    setError(null);
+                    onChanged();
+                },
+                onError: () => {
+                    // The field is keyed by `resetToken`, so a failure snaps
+                    // it back to the last value the server confirmed.
+                    setError(
+                        'No se pudo actualizar el progreso. Inténtalo de nuevo.',
+                    );
+                    setResetToken((token) => token + 1);
+                },
                 onFinish: () => setPosting(false),
             },
         );
@@ -74,9 +88,8 @@ export default function ProgressControl({
                     {percent}%
                 </span>
             </div>
-
             <ProgressField
-                key={`${entryId}-${current}`}
+                key={`${entryId}-${current}-${resetToken}`}
                 entryId={entryId}
                 current={current}
                 total={total}
@@ -84,7 +97,6 @@ export default function ProgressControl({
                 posting={posting}
                 onSend={send}
             />
-
             <Progress
                 value={percent}
                 aria-label={`Progreso de la obra: ${percent}%`}
@@ -93,6 +105,11 @@ export default function ProgressControl({
                 aria-valuemax={100}
                 className="h-1.5 bg-secondary"
             />
+            {error !== null && (
+                <p role="alert" className="text-xs font-bold text-destructive">
+                    {error}
+                </p>
+            )}{' '}
         </section>
     );
 }

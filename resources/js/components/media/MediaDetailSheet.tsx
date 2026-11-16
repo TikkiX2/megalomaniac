@@ -1,39 +1,21 @@
 import { router } from '@inertiajs/react';
-import {
-    ExternalLink,
-    Heart,
-    Loader2,
-    RefreshCw,
-    Star,
-    Trash2,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Loader2, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import RichTextEditor from '@/components/freelance/YooptaEditor';
-import { CoverImage } from '@/components/media/MediaPoster';
-import { formatDateLabel } from '@/components/media/shared';
-import StatusBadge from '@/components/media/StatusBadge';
+import MediaDeleteDialog from '@/components/media/MediaDeleteDialog';
+import MediaDetailFields from '@/components/media/MediaDetailFields';
+import MediaDetailFooter from '@/components/media/MediaDetailFooter';
+import MediaDetailSummary from '@/components/media/MediaDetailSummary';
 import { yooptaToText } from '@/components/tasks/yoopta';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Sheet,
     SheetContent,
     SheetDescription,
-    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import type {
@@ -50,7 +32,6 @@ interface MediaDetailSheetProps {
     entryId: number | null;
     statuses: MediaOption<MediaStatusValue>[];
     onClose: () => void;
-    onChanged: () => void;
 }
 
 /**
@@ -65,7 +46,6 @@ export default function MediaDetailSheet({
     entryId,
     statuses,
     onClose,
-    onChanged,
 }: MediaDetailSheetProps) {
     return (
         <Sheet
@@ -90,7 +70,6 @@ export default function MediaDetailSheet({
                         entryId={entryId}
                         statuses={statuses}
                         onClose={onClose}
-                        onChanged={onChanged}
                     />
                 )}
             </SheetContent>
@@ -102,7 +81,6 @@ interface MediaDetailPaneProps {
     entryId: number;
     statuses: MediaOption<MediaStatusValue>[];
     onClose: () => void;
-    onChanged: () => void;
 }
 
 /** Editable copy of the detail payload; `null` until the fetch resolves. */
@@ -170,28 +148,46 @@ function draftFromEntry(entry: MediaEntryDetail): MediaDraft {
 }
 
 /**
- * Loaded body of the sheet. It mounts per entry (and unmounts when the sheet
- * closes), so the fetch effect starts from clean state on every open.
+ * Background refresh after a write.
+ *
+ * `detail` is replaced wholesale, so progress counters, unit labels and the
+ * derived dates always come from the server. The editable draft only takes
+ * the fields the server owns among its inputs (`status`): the review, rating,
+ * favorite, title, creator and synopsis stay exactly as the user left them,
+ * otherwise a progress bump would silently throw away a typed review.
  */
-function MediaDetailPane({
-    entryId,
-    statuses,
-    onClose,
-    onChanged,
-}: MediaDetailPaneProps) {
+function mergeServerFields(
+    draft: MediaDraft,
+    entry: MediaEntryDetail,
+): MediaDraft {
+    return { ...draft, status: entry.status };
+}
+
+/**
+ * Loaded body of the sheet. It mounts per entry (and unmounts when the sheet
+ * closes), so the draft is seeded once per entry and never re-seeded by a
+ * background refresh.
+ */
+function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     const [detail, setDetail] = useState<MediaEntryDetail | null>(null);
     const [draft, setDraft] = useState<MediaDraft | null>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [refreshing, setRefreshing] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [refreshError, setRefreshError] = useState<string | null>(null);
     const [reloadToken, setReloadToken] = useState(0);
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
+    const [titleError, setTitleError] = useState<string | null>(null);
 
-    // Each token bump refetches the detail after a write. The "already
-    // loading" state keeps the body visible instead of flashing a skeleton.
+    // Distinguishes the first load from a background refresh: only the first
+    // one may replace the body with the error panel.
+    const loadedRef = useRef(false);
+
     useEffect(() => {
         const controller = new AbortController();
 
@@ -212,22 +208,37 @@ function MediaDetailPane({
                     return;
                 }
 
+                loadedRef.current = true;
                 setDetail(payload.data);
-                setDraft(draftFromEntry(payload.data));
-                setError(null);
+                setDraft((current) =>
+                    current === null
+                        ? draftFromEntry(payload.data)
+                        : mergeServerFields(current, payload.data),
+                );
+                setLoadError(null);
+                setRefreshError(null);
             })
             .catch(() => {
                 if (controller.signal.aborted) {
                     return;
                 }
 
-                setError(
+                if (loadedRef.current) {
+                    setRefreshError(
+                        'No se pudo actualizar la ficha. Los datos en pantalla siguen siendo válidos.',
+                    );
+
+                    return;
+                }
+
+                setLoadError(
                     'No se pudo cargar la obra. Revisa la conexión e inténtalo de nuevo.',
                 );
             })
             .finally(() => {
                 if (!controller.signal.aborted) {
                     setLoading(false);
+                    setRefreshing(false);
                 }
             });
 
@@ -245,9 +256,18 @@ function MediaDetailPane({
         return () => window.clearTimeout(timer);
     }, [notice]);
 
+    /** Background reload after a write: keeps the body on screen. */
     const refresh = () => {
+        setRefreshing(true);
+        setRefreshError(null);
         setReloadToken((token) => token + 1);
-        onChanged();
+    };
+
+    const retry = () => {
+        setLoadError(null);
+        setRefreshError(null);
+        setLoading(true);
+        setReloadToken((token) => token + 1);
     };
 
     const patchDraft = (patch: Partial<MediaDraft>) => {
@@ -255,17 +275,22 @@ function MediaDetailPane({
             current === null ? current : { ...current, ...patch },
         );
         setFormError(null);
+
+        if (patch.title !== undefined) {
+            setTitleError(null);
+        }
     };
 
     const save = () => {
-        if (draft === null || saving) {
+        if (draft === null || saving || refreshing) {
             return;
         }
 
         const title = draft.title.trim();
 
         if (title === '') {
-            setFormError('El título no puede quedar vacío.');
+            setTitleError('El título no puede quedar vacío.');
+            document.getElementById('media-detail-title')?.focus();
 
             return;
         }
@@ -288,6 +313,7 @@ function MediaDetailPane({
 
         setSaving(true);
         setFormError(null);
+        setTitleError(null);
 
         router.patch(media.update(entryId).url, payload, {
             preserveScroll: true,
@@ -309,6 +335,7 @@ function MediaDetailPane({
         }
 
         setDeleting(true);
+        setDeleteError(null);
 
         router.delete(media.destroy(entryId).url, {
             preserveScroll: true,
@@ -318,13 +345,25 @@ function MediaDetailPane({
                 setConfirmOpen(false);
                 onClose();
             },
+            onError: () => {
+                // The confirmation stays open so the user can retry or back
+                // out without losing the context of what is being deleted.
+                setDeleteError(
+                    'No se pudo eliminar la obra. Inténtalo de nuevo.',
+                );
+            },
             onFinish: () => setDeleting(false),
         });
     };
 
+    const openConfirm = () => {
+        setDeleteError(null);
+        setConfirmOpen(true);
+    };
+
     const title = detail?.title ?? 'Detalle de la obra';
     const meta =
-        error !== null
+        loadError !== null
             ? 'No se pudo cargar la ficha.'
             : detail === null
               ? 'Cargando los datos de la biblioteca…'
@@ -337,7 +376,10 @@ function MediaDetailPane({
                     .join(' · ');
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div
+            className="flex min-h-0 flex-1 flex-col"
+            aria-busy={saving || refreshing}
+        >
             <SheetHeader className="shrink-0 gap-1 border-b border-border px-4 py-4 pr-12">
                 <SheetTitle className="line-clamp-2 text-lg leading-tight font-extrabold">
                     {title}
@@ -348,7 +390,7 @@ function MediaDetailPane({
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
                 {loading && detail === null ? (
                     <DetailSkeleton />
-                ) : error !== null ? (
+                ) : loadError !== null && detail === null ? (
                     <div
                         role="alert"
                         className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
@@ -356,150 +398,42 @@ function MediaDetailPane({
                         <p className="font-bold text-foreground">
                             No pudimos cargar la obra
                         </p>
-                        <p className="mt-1 text-muted-foreground">{error}</p>
+                        <p className="mt-1 text-muted-foreground">
+                            {loadError}
+                        </p>
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setReloadToken((token) => token + 1)}
+                            onClick={retry}
+                            disabled={loading}
                             className="mt-3 border-border bg-card"
                         >
-                            <RefreshCw aria-hidden className="h-3.5 w-3.5" />
+                            {loading ? (
+                                <Loader2
+                                    aria-hidden
+                                    className="h-3.5 w-3.5 animate-spin"
+                                />
+                            ) : (
+                                <RefreshCw
+                                    aria-hidden
+                                    className="h-3.5 w-3.5"
+                                />
+                            )}
                             Reintentar
                         </Button>
                     </div>
                 ) : detail !== null && draft !== null ? (
                     <div className="space-y-6">
-                        <div className="flex items-start gap-4">
-                            <div className="group relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-black/30">
-                                <CoverImage entry={detail} />
-                            </div>
+                        <MediaDetailSummary detail={detail} />
 
-                            <div className="min-w-0 flex-1 space-y-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <StatusBadge
-                                        status={detail.status}
-                                        label={detail.status_label}
-                                    />
-                                    {detail.favorite && (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
-                                            <Heart
-                                                aria-hidden
-                                                className="h-3 w-3 fill-primary text-primary"
-                                            />
-                                            Favorita
-                                        </span>
-                                    )}
-                                </div>
-
-                                {detail.genres !== null &&
-                                    detail.genres.length > 0 && (
-                                        <p className="text-xs text-muted-foreground">
-                                            {detail.genres.join(' · ')}
-                                        </p>
-                                    )}
-
-                                {detail.external_url !== null && (
-                                    <a
-                                        href={detail.external_url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        aria-label={`Abrir la ficha en ${detail.external_source_label} (se abre en una pestaña nueva)`}
-                                        className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-black tracking-widest text-muted-foreground uppercase transition-colors outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                                    >
-                                        {detail.external_source_label}
-                                        <ExternalLink
-                                            aria-hidden
-                                            className="h-3 w-3"
-                                        />
-                                    </a>
-                                )}
-
-                                {detail.started_at !== null && (
-                                    <p className="text-[11px] text-muted-foreground">
-                                        Empezada el{' '}
-                                        {formatDateLabel(detail.started_at)}
-                                        {detail.finished_at === null
-                                            ? ''
-                                            : ` · Terminada el ${formatDateLabel(detail.finished_at)}`}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        <section
-                            className="space-y-3"
-                            aria-labelledby="media-details-label"
-                        >
-                            <h3
-                                id="media-details-label"
-                                className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
-                            >
-                                Ficha
-                            </h3>
-
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="media-detail-title"
-                                    className="text-xs text-muted-foreground"
-                                >
-                                    Título
-                                </Label>
-                                <Input
-                                    id="media-detail-title"
-                                    value={draft.title}
-                                    maxLength={255}
-                                    onChange={(event) =>
-                                        patchDraft({
-                                            title: event.target.value,
-                                        })
-                                    }
-                                    aria-required
-                                    className="border-border bg-card"
-                                />
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="media-detail-creator"
-                                    className="text-xs text-muted-foreground"
-                                >
-                                    Autoría
-                                </Label>
-                                <Input
-                                    id="media-detail-creator"
-                                    value={draft.creator}
-                                    maxLength={255}
-                                    onChange={(event) =>
-                                        patchDraft({
-                                            creator: event.target.value,
-                                        })
-                                    }
-                                    className="border-border bg-card"
-                                />
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="media-detail-synopsis"
-                                    className="text-xs text-muted-foreground"
-                                >
-                                    Sinopsis
-                                </Label>
-                                <Textarea
-                                    id="media-detail-synopsis"
-                                    value={draft.synopsis}
-                                    rows={4}
-                                    maxLength={20000}
-                                    onChange={(event) =>
-                                        patchDraft({
-                                            synopsis: event.target.value,
-                                        })
-                                    }
-                                    className="min-h-24 border-border bg-card"
-                                />
-                            </div>
-                        </section>
+                        <MediaDetailFields
+                            title={draft.title}
+                            creator={draft.creator}
+                            synopsis={draft.synopsis}
+                            titleError={titleError}
+                            onChange={patchDraft}
+                        />
 
                         <section
                             className="space-y-2"
@@ -556,7 +490,7 @@ function MediaDetailPane({
                         <RatingInput
                             value={draft.rating}
                             onChange={(rating) => patchDraft({ rating })}
-                            disabled={saving}
+                            disabled={saving || refreshing}
                         />
 
                         <section
@@ -570,6 +504,7 @@ function MediaDetailPane({
                                 Reseña
                             </span>
                             <RichTextEditor
+                                key={entryId}
                                 value={draft.review}
                                 onChange={(review) => patchDraft({ review })}
                                 className="min-h-32 border-border bg-card text-sm"
@@ -605,7 +540,7 @@ function MediaDetailPane({
                             <Button
                                 type="button"
                                 variant="ghost"
-                                onClick={() => setConfirmOpen(true)}
+                                onClick={openConfirm}
                                 className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                                 <Trash2 aria-hidden className="h-4 w-4" />
@@ -616,88 +551,26 @@ function MediaDetailPane({
                 ) : null}
             </div>
 
-            <SheetFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border bg-card/60 px-4 py-3">
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="min-w-0 flex-1 text-xs font-bold text-primary"
-                >
-                    {saving ? (
-                        <Skeleton className="h-3 w-24" />
-                    ) : formError !== null ? (
-                        <span className="text-destructive">{formError}</span>
-                    ) : (
-                        notice
-                    )}
-                </div>
+            <MediaDetailFooter
+                saving={saving}
+                refreshing={refreshing}
+                loading={loading}
+                ready={detail !== null && draft !== null}
+                formError={formError}
+                refreshError={refreshError}
+                notice={notice}
+                onClose={onClose}
+                onSave={save}
+            />
 
-                <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={onClose}
-                        disabled={saving}
-                    >
-                        Cancelar
-                    </Button>
-                    <Button
-                        type="button"
-                        onClick={save}
-                        disabled={
-                            saving ||
-                            detail === null ||
-                            draft === null ||
-                            loading
-                        }
-                        className="shadow-[0_0_18px_rgba(239,68,68,0.25)]"
-                    >
-                        {saving && (
-                            <Loader2
-                                aria-hidden
-                                className="h-4 w-4 animate-spin"
-                            />
-                        )}
-                        Guardar cambios
-                    </Button>
-                </div>
-            </SheetFooter>
-
-            <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                <DialogContent className="border-border bg-card sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Eliminar obra</DialogTitle>
-                        <DialogDescription>
-                            Se eliminará «{detail?.title}» de tu biblioteca
-                            junto con su reseña y su progreso. Esta acción no se
-                            puede deshacer.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setConfirmOpen(false)}
-                            disabled={deleting}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={destroy}
-                            disabled={deleting}
-                        >
-                            {deleting && (
-                                <Loader2
-                                    aria-hidden
-                                    className="h-4 w-4 animate-spin"
-                                />
-                            )}
-                            Eliminar
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <MediaDeleteDialog
+                open={confirmOpen}
+                title={detail?.title ?? null}
+                deleting={deleting}
+                error={deleteError}
+                onOpenChange={setConfirmOpen}
+                onConfirm={destroy}
+            />
         </div>
     );
 }

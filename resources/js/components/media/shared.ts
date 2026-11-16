@@ -28,9 +28,20 @@ export const RATING_MIN = 0;
 export const RATING_MAX = 10;
 export const RATING_STEP = 0.5;
 
-/** `8.5 / 10`, or the explicit "not rated" copy. */
+/**
+ * `8,5` / `9`: Spanish decimal comma, no forced decimal for whole ratings.
+ * `Intl` also keeps the minus sign and other locales out of the payload.
+ */
+export function formatRatingValue(value: number): string {
+    return value.toLocaleString('es-AR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
+    });
+}
+
+/** `8,5 / 10`, or the explicit "not rated" copy. */
 export function formatRating(value: number | null): string {
-    return value === null ? 'Sin puntuar' : `${value.toFixed(1)} / 10`;
+    return value === null ? 'Sin puntuar' : `${formatRatingValue(value)} / 10`;
 }
 
 /**
@@ -170,7 +181,7 @@ function spokenProgress(entry: MediaEntrySummary): string {
  *
  * `aria-label` replaces the whole subtree for assistive technology, so the
  * progress and rating that the card paints have to travel inside the label.
- * Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9.2 de 10`.
+ * Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de 10`.
  */
 export function cardAriaLabel(entry: MediaEntrySummary): string {
     const parts = [`${entry.title} — ${entry.type_label}`, entry.status_label];
@@ -185,7 +196,7 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
     }
 
     if (entry.rating !== null) {
-        parts.push(`${entry.rating.toFixed(1)} de 10`);
+        parts.push(`${formatRatingValue(entry.rating)} de 10`);
     }
 
     return parts.join(', ');

@@ -149,13 +149,6 @@ export default function Index({
 
     const hasFilters = hasActiveFilters(filters) || search.trim() !== '';
 
-    // Every entry action redirects back to the index, so Inertia refreshes
-    // `entries`, `counts` and `hero` on its own; the sheet refetches its own
-    // detail. Only creating a work needs the page to react (Task 14).
-    const handleSheetChanged = useCallback(() => {
-        // Intentionally empty: the props refresh is the state update.
-    }, []);
-
     const handleSheetClose = useCallback(() => {
         setSelectedId(null);
     }, []);
@@ -253,7 +246,6 @@ export default function Index({
                     entryId={selectedId}
                     statuses={options.statuses}
                     onClose={handleSheetClose}
-                    onChanged={handleSheetChanged}
                 />
 
                 {/* Task 14 mounts the add dialog here, driven by `addOpen`. */}

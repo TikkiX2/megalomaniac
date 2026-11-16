@@ -7,6 +7,7 @@ import {
     cardAriaLabel,
     formatMeta,
     formatProgress,
+    formatRatingValue,
     progressAriaLabel,
     typeIcon,
 } from './shared';
@@ -82,7 +83,7 @@ export default function MediaTile({
                                 aria-hidden
                                 className="h-3 w-3 fill-primary text-primary"
                             />
-                            {entry.rating.toFixed(1)}
+                            {formatRatingValue(entry.rating)}
                         </span>
                     )}
                 </div>

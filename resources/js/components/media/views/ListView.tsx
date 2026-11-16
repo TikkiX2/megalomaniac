@@ -6,6 +6,7 @@ import {
     cardAriaLabel,
     formatMeta,
     formatProgress,
+    formatRatingValue,
     progressAriaLabel,
 } from '../shared';
 import StatusBadge from '../StatusBadge';
@@ -114,7 +115,7 @@ export default function ListView({
                             <span className="hidden text-xs font-bold text-foreground md:block">
                                 {entry.rating === null
                                     ? '—'
-                                    : entry.rating.toFixed(1)}
+                                    : formatRatingValue(entry.rating)}
                             </span>
 
                             <span className="hidden truncate text-xs text-muted-foreground md:block">
