@@ -1,0 +1,53 @@
+import type { MediaEntrySummary } from '@/types/media';
+import MediaPoster from '../MediaPoster';
+import { cardEntrance, formatMeta, staggerStyle } from '../shared';
+
+interface ShelfViewProps {
+    entries: MediaEntrySummary[];
+    onSelect: (id: number) => void;
+    selectedId: number | null;
+}
+
+/**
+ * Physical shelf: big posters in a single rail, each one with its caption and
+ * a soft reflection under the artwork.
+ */
+export default function ShelfView({
+    entries,
+    onSelect,
+    selectedId,
+}: ShelfViewProps) {
+    return (
+        <div className="-mx-1 flex animate-in snap-x snap-mandatory [scrollbar-width:thin] gap-5 overflow-x-auto px-1 pt-1 pb-6 duration-300 fade-in-0 motion-reduce:animate-none">
+            {entries.map((entry, index) => (
+                <div
+                    key={entry.id}
+                    className={`w-36 shrink-0 snap-start sm:w-44 ${cardEntrance}`}
+                    style={staggerStyle(index)}
+                >
+                    <MediaPoster
+                        entry={entry}
+                        onSelect={onSelect}
+                        selected={selectedId === entry.id}
+                        caption={false}
+                        className="border-border/80 shadow-[0_20px_35px_-18px_rgba(239,68,68,0.55)]"
+                    />
+
+                    <div
+                        aria-hidden
+                        className="mx-3 h-8 rounded-b-full bg-gradient-to-b from-primary/20 to-transparent blur-md"
+                    />
+
+                    <div className="space-y-0.5 px-0.5">
+                        <p className="line-clamp-1 text-sm font-bold text-foreground">
+                            {entry.title}
+                        </p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                            {formatMeta(entry)}
+                        </p>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}

@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources;
+
+use App\Media\Enums\MediaSource;
+use App\Models\MediaEntry;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Library entry payload.
+ *
+ * The index props and the detail endpoint share the same summary block; the
+ * detail response only adds the heavy fields (full review, synopsis, metadata).
+ */
+class MediaEntryResource extends JsonResource
+{
+    /**
+     * The list shape consumed by every library view.
+     *
+     * @return array<string, mixed>
+     */
+    public static function summary(MediaEntry $entry): array
+    {
+        return [
+            'id' => $entry->id,
+            'type' => $entry->type->value,
+            'type_label' => $entry->type->label(),
+            'title' => $entry->title,
+            'year' => $entry->year,
+            'creator' => $entry->creator,
+            'cover_url' => $entry->cover_url,
+            'status' => $entry->status->value,
+            'status_label' => $entry->status->label(),
+            'rating' => $entry->rating === null ? null : (float) $entry->rating,
+            'progress_current' => $entry->progress_current,
+            'progress_total' => $entry->progress_total,
+            'progress_unit' => $entry->progress_unit?->value,
+            'unit_label' => $entry->progress_unit?->label(),
+            'progress_percent' => $entry->progressPercent(),
+            'favorite' => $entry->favorite,
+            'review_excerpt' => $entry->reviewExcerpt(),
+            'external_source' => $entry->external_source->value,
+            'external_source_label' => $entry->external_source->label(),
+            'updated_at' => $entry->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var MediaEntry $entry */
+        $entry = $this->resource;
+
+        return [
+            ...self::summary($entry),
+            'review' => $entry->review,
+            'original_title' => $entry->original_title,
+            'synopsis' => $entry->synopsis,
+            'genres' => $entry->genres,
+            'metadata' => $entry->metadata,
+            'external_id' => $entry->external_id,
+            'external_url' => self::externalUrl($entry),
+            'started_at' => $entry->started_at?->toDateString(),
+            'finished_at' => $entry->finished_at?->toDateString(),
+            'created_at' => $entry->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * IGDB has no per-row URL column, so the slug stored in metadata is the
+     * only stable target; every other source derives it from the external id.
+     */
+    private static function externalUrl(MediaEntry $entry): ?string
+    {
+        if ($entry->external_source === MediaSource::Igdb) {
+            $slug = $entry->metadata['slug'] ?? null;
+
+            return is_string($slug) && $slug !== '' ? 'https://www.igdb.com/games/'.$slug : null;
+        }
+
+        return $entry->external_source->externalUrl($entry->type, $entry->external_id);
+    }
+}

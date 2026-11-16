@@ -1,0 +1,331 @@
+import {
+    BookMarked,
+    BookOpen,
+    Clapperboard,
+    Disc3,
+    Gamepad2,
+    LayoutGrid,
+    LibraryBig,
+    List,
+    MonitorPlay,
+    Tv,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import type {
+    MediaCandidate,
+    MediaEntrySummary,
+    MediaSourceValue,
+    MediaStatusValue,
+    MediaTypeValue,
+    MediaViewMode,
+} from '@/types/media';
+
+/** `localStorage` slot that keeps the last view mode between visits. */
+export const MEDIA_VIEW_STORAGE_KEY = 'media-view';
+
+export const DEFAULT_MEDIA_VIEW: MediaViewMode = 'console';
+
+/** Cards after this index skip the stagger, so a big library never waits. */
+const STAGGER_LIMIT = 12;
+
+/**
+ * Entrance of one card. `fill-mode-both` keeps the card hidden while its
+ * delay runs; without it every tile would paint first and then jump.
+ */
+export const cardEntrance =
+    'animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-both duration-300 motion-reduce:animate-none';
+
+/** Stagger offset of a card, capped at {@link STAGGER_LIMIT} cards. */
+export function staggerStyle(index: number): CSSProperties | undefined {
+    return index < STAGGER_LIMIT
+        ? { animationDelay: `${index * 35}ms` }
+        : undefined;
+}
+
+/**
+ * Smooth fill of the progress bar. The Radix indicator animates with
+ * `transform`, so nothing here touches width and no layout is animated.
+ */
+export const progressFillMotion =
+    '[&>div]:transition-transform [&>div]:duration-700 [&>div]:ease-out motion-reduce:[&>div]:transition-none';
+
+/** Rating scale of the detail sheet: 0 to 10 in half steps. */
+export const RATING_MIN = 0;
+export const RATING_MAX = 10;
+export const RATING_STEP = 0.5;
+
+/**
+ * `8,5` / `9`: Spanish decimal comma, no forced decimal for whole ratings.
+ * `Intl` also keeps the minus sign and other locales out of the payload.
+ */
+export function formatRatingValue(value: number): string {
+    return value.toLocaleString('es-AR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
+    });
+}
+
+/** `8,5 / 10`, or the explicit "not rated" copy. */
+export function formatRating(value: number | null): string {
+    return value === null ? 'Sin puntuar' : `${formatRatingValue(value)} / 10`;
+}
+
+/**
+ * Progress is clamped on the client for instant feedback, but the server
+ * remains the authority: it clamps again and derives started/finished dates.
+ */
+export function clampProgress(value: number, total: number | null): number {
+    const floor = Math.max(0, Math.trunc(value));
+
+    if (total === null || total <= 0) {
+        return floor;
+    }
+
+    return Math.min(floor, total);
+}
+
+export interface MediaViewModeOption {
+    value: MediaViewMode;
+    label: string;
+    icon: LucideIcon;
+}
+
+export const viewModes: MediaViewModeOption[] = [
+    { value: 'console', label: 'Consola', icon: MonitorPlay },
+    { value: 'grid', label: 'Cuadrícula', icon: LayoutGrid },
+    { value: 'shelf', label: 'Estantería', icon: LibraryBig },
+    { value: 'list', label: 'Lista', icon: List },
+];
+
+export const typeIcon: Record<MediaTypeValue, LucideIcon> = {
+    movie: Clapperboard,
+    album: Disc3,
+    book: BookOpen,
+    manga: BookMarked,
+    anime: Tv,
+    game: Gamepad2,
+};
+
+/** Human labels of `MediaSource`, matching `MediaSource::label()`. */
+export const sourceLabel: Record<MediaSourceValue, string> = {
+    tmdb: 'TMDB',
+    musicbrainz: 'MusicBrainz',
+    openlibrary: 'OpenLibrary',
+    anilist: 'AniList',
+    igdb: 'IGDB',
+    manual: 'Manual',
+};
+
+/** Provider searched for each type; mirrors `MediaType::primarySource()`. */
+export const typePrimarySource: Record<MediaTypeValue, MediaSourceValue> = {
+    movie: 'tmdb',
+    album: 'musicbrainz',
+    book: 'openlibrary',
+    manga: 'anilist',
+    anime: 'anilist',
+    game: 'igdb',
+};
+
+/** Short copy for the add dialog: which source answers for the chosen type. */
+export const typeSourceHint: Record<MediaTypeValue, string> = {
+    movie: `Las películas se buscan en ${sourceLabel.tmdb}.`,
+    album: `Los álbumes se buscan en ${sourceLabel.musicbrainz}.`,
+    book: `Los libros se buscan en ${sourceLabel.openlibrary}.`,
+    manga: `El manga se busca en ${sourceLabel.anilist}.`,
+    anime: `El anime se busca en ${sourceLabel.anilist}.`,
+    game: `Los juegos se buscan en ${sourceLabel.igdb}.`,
+};
+
+/**
+ * Tailwind classes per cover-less entry. Only Ember tokens, so a missing
+ * remote poster still looks like part of the library.
+ */
+const coverGradients: Record<MediaTypeValue, string> = {
+    movie: 'from-primary/40 via-secondary to-background',
+    album: 'from-secondary via-primary/25 to-background',
+    book: 'from-muted via-secondary to-background',
+    manga: 'from-primary/30 via-card to-background',
+    anime: 'from-primary/25 via-muted to-background',
+    game: 'from-primary/35 via-background to-secondary',
+};
+
+export function coverFallback(entry: MediaEntrySummary): string {
+    return `bg-gradient-to-br ${coverGradients[entry.type]}`;
+}
+
+/**
+ * Chip/badge tone per status: the active work carries the Ember accent, the
+ * finished one keeps an outline, the pending/dropped ones stay quiet.
+ */
+export function statusTone(status: MediaStatusValue): string {
+    switch (status) {
+        case 'in_progress':
+            return 'border-primary/50 bg-primary/20 text-primary';
+        case 'completed':
+            return 'border-primary/30 bg-primary/10 text-foreground';
+        case 'dropped':
+            return 'border-border bg-muted/60 text-muted-foreground';
+        case 'pending':
+        default:
+            return 'border-border bg-secondary text-muted-foreground';
+    }
+}
+
+/** `12 / 24 episodios`, or just the counter when the total is unknown. */
+export function formatProgress(entry: MediaEntrySummary): string {
+    const unit = entry.unit_label ?? '';
+    const total = entry.progress_total;
+
+    if (total === null || total <= 0) {
+        if (entry.progress_current <= 0 || unit === '') {
+            return entry.progress_current > 0
+                ? String(entry.progress_current)
+                : '';
+        }
+
+        return `${entry.progress_current} ${unit}`;
+    }
+
+    return `${entry.progress_current} / ${total} ${unit}`.trim();
+}
+
+/** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
+export function formatCandidateMeta(
+    candidate: Pick<MediaCandidate, 'year' | 'creator'>,
+): string {
+    return [candidate.year ?? null, candidate.creator ?? null]
+        .filter((part): part is string | number => part !== null && part !== '')
+        .join(' · ');
+}
+
+/** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
+export function formatMeta(entry: MediaEntrySummary): string {
+    return formatCandidateMeta(entry);
+}
+
+/** `15 nov 2026`: short label for the started/finished dates. */
+export function formatDateLabel(value: string): string {
+    const [year, month, day] = value.split('-').map(Number);
+
+    if (!year || !month || !day) {
+        return value;
+    }
+
+    return new Date(year, month - 1, day).toLocaleDateString('es-AR', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+}
+
+export function progressAriaLabel(entry: MediaEntrySummary): string {
+    return `Progreso de ${entry.title}: ${entry.progress_percent}%`;
+}
+
+/** `19 de 28 episodios`: the same counter as `formatProgress`, spoken form. */
+function spokenProgress(entry: MediaEntrySummary): string {
+    const unit =
+        entry.unit_label === null || entry.unit_label === ''
+            ? ''
+            : ` ${entry.unit_label}`;
+    const total = entry.progress_total;
+
+    if (total === null || total <= 0) {
+        return entry.progress_current > 0
+            ? `${entry.progress_current}${unit}`
+            : '';
+    }
+
+    return `${entry.progress_current} de ${total}${unit}`;
+}
+
+/**
+ * Accessible name of a library card.
+ *
+ * `aria-label` replaces the whole subtree for assistive technology, so the
+ * progress and rating that the card paints have to travel inside the label.
+ * Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de 10`.
+ */
+export function cardAriaLabel(entry: MediaEntrySummary): string {
+    const parts = [`${entry.title} — ${entry.type_label}`, entry.status_label];
+    const progress = spokenProgress(entry);
+
+    if (progress !== '') {
+        parts.push(progress);
+
+        if (entry.progress_percent > 0) {
+            parts.push(`${entry.progress_percent}%`);
+        }
+    }
+
+    if (entry.rating !== null) {
+        parts.push(`${formatRatingValue(entry.rating)} de 10`);
+    }
+
+    return parts.join(', ');
+}
+
+/** Characters of the hero review quoted in its accessible name. */
+export const HERO_REVIEW_LABEL_LIMIT = 120;
+
+/**
+ * Hero excerpt for the accessible name: one line, at most ~120 characters.
+ *
+ * The hero is a single button, so its `aria-label` replaces the whole subtree
+ * and the visible review panel would otherwise be unreachable for assistive
+ * technology. Returns `null` when there is nothing to quote.
+ */
+export function heroReviewLabel(
+    excerpt: string | null,
+    limit = HERO_REVIEW_LABEL_LIMIT,
+): string | null {
+    const text = excerpt?.replace(/\s+/g, ' ').trim() ?? '';
+
+    if (text === '') {
+        return null;
+    }
+
+    if (text.length <= limit) {
+        return text;
+    }
+
+    const cut = text.slice(0, limit);
+    const lastSpace = cut.lastIndexOf(' ');
+    const head = lastSpace > limit / 2 ? cut.slice(0, lastSpace) : cut;
+
+    return `${head.trimEnd()}…`;
+}
+
+/**
+ * Reads the persisted view mode. Storage can be unavailable (private mode,
+ * disabled cookies), so every access is guarded and falls back to the
+ * console layout.
+ */
+export function readStoredView(): MediaViewMode {
+    if (typeof window === 'undefined') {
+        return DEFAULT_MEDIA_VIEW;
+    }
+
+    try {
+        const stored = window.localStorage.getItem(MEDIA_VIEW_STORAGE_KEY);
+
+        return viewModes.some((mode) => mode.value === stored)
+            ? (stored as MediaViewMode)
+            : DEFAULT_MEDIA_VIEW;
+    } catch {
+        return DEFAULT_MEDIA_VIEW;
+    }
+}
+
+export function storeView(view: MediaViewMode): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    try {
+        window.localStorage.setItem(MEDIA_VIEW_STORAGE_KEY, view);
+    } catch {
+        // A blocked storage must never break the view switch.
+    }
+}

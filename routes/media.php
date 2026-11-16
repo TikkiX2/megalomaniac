@@ -1,0 +1,29 @@
+<?php
+
+use App\Http\Controllers\Media\MediaEntryController;
+use App\Http\Controllers\Media\MediaLibraryController;
+use App\Http\Controllers\Media\MediaSearchController;
+use App\Models\MediaEntry;
+use Illuminate\Support\Facades\Route;
+
+// Every `{mediaEntry}` route is scoped to the authenticated user: a foreign id
+// answers 404 instead of leaking the existence of another library.
+Route::bind('mediaEntry', fn (string $value) => MediaEntry::query()
+    ->where('user_id', request()->user()?->id)
+    ->whereKey($value)
+    ->firstOrFail());
+
+Route::middleware(['auth', 'verified'])->prefix('multimedia')->name('media.')->group(function (): void {
+    // Keep `buscar` above every `{mediaEntry}` route so search is never
+    // captured as an entry id.
+    Route::get('buscar', [MediaSearchController::class, '__invoke'])->middleware('throttle:30,1')->name('search');
+
+    Route::get('/', [MediaLibraryController::class, 'index'])->name('index');
+
+    Route::post('/', [MediaEntryController::class, 'store'])->name('store');
+
+    Route::get('{mediaEntry}', [MediaEntryController::class, 'show'])->name('show');
+    Route::patch('{mediaEntry}', [MediaEntryController::class, 'update'])->name('update');
+    Route::delete('{mediaEntry}', [MediaEntryController::class, 'destroy'])->name('destroy');
+    Route::post('{mediaEntry}/progreso', [MediaEntryController::class, 'progress'])->name('progress');
+});

@@ -1,0 +1,638 @@
+import { router } from '@inertiajs/react';
+import { Loader2, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import RichTextEditor from '@/components/freelance/YooptaEditor';
+import MediaDeleteDialog from '@/components/media/MediaDeleteDialog';
+import MediaDetailFields from '@/components/media/MediaDetailFields';
+import MediaDetailFooter from '@/components/media/MediaDetailFooter';
+import MediaDetailSummary from '@/components/media/MediaDetailSummary';
+import { yooptaToText } from '@/components/tasks/yoopta';
+import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import media from '@/routes/media';
+import type {
+    MediaEntryDetail,
+    MediaOption,
+    MediaStatusValue,
+} from '@/types/media';
+import type { YooptaValue } from '@/types/personal';
+import ProgressControl from './ProgressControl';
+import RatingInput from './RatingInput';
+
+interface MediaDetailSheetProps {
+    open: boolean;
+    entryId: number | null;
+    statuses: MediaOption<MediaStatusValue>[];
+    onClose: () => void;
+}
+
+/**
+ * Detail sheet of a library entry.
+ *
+ * The sheet fetches its own detail on open so the index payload stays light;
+ * every write goes through Inertia (`patch`/`post`/`delete`) and the page
+ * props refresh from the redirect. Only deleting closes the sheet.
+ */
+export default function MediaDetailSheet({
+    open,
+    entryId,
+    statuses,
+    onClose,
+}: MediaDetailSheetProps) {
+    return (
+        <Sheet
+            open={open}
+            onOpenChange={(next) => {
+                if (!next) {
+                    onClose();
+                }
+            }}
+        >
+            <SheetContent
+                side="right"
+                className="w-full gap-0 border-border bg-background p-0 sm:max-w-xl"
+            >
+                {entryId === null ? (
+                    <SheetTitle className="sr-only">
+                        Detalle de la obra
+                    </SheetTitle>
+                ) : (
+                    <MediaDetailPane
+                        key={entryId}
+                        entryId={entryId}
+                        statuses={statuses}
+                        onClose={onClose}
+                    />
+                )}
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+interface MediaDetailPaneProps {
+    entryId: number;
+    statuses: MediaOption<MediaStatusValue>[];
+    onClose: () => void;
+}
+
+/** Editable copy of the detail payload; `null` until the fetch resolves. */
+interface MediaDraft {
+    title: string;
+    creator: string;
+    synopsis: string;
+    status: MediaStatusValue;
+    /** Total of the progress bar in its string form; `''` means no total. */
+    progressTotal: string;
+    rating: number | null;
+    favorite: boolean;
+    review: YooptaValue;
+}
+
+/**
+ * JSON-safe form value. Inertia serializes the payload with `FormData`, and
+ * the Yoopta block map carries `unknown` values the request type rejects.
+ */
+type FormValue =
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | FormValue[]
+    | { [key: string]: FormValue };
+
+function toFormValue(value: unknown): FormValue {
+    if (value === null || value === undefined) {
+        return null;
+    }
+
+    if (
+        typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean'
+    ) {
+        return value;
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(toFormValue);
+    }
+
+    if (typeof value === 'object') {
+        return Object.fromEntries(
+            Object.entries(value as Record<string, unknown>).map(
+                ([key, entry]) => [key, toFormValue(entry)],
+            ),
+        );
+    }
+
+    return null;
+}
+
+function draftFromEntry(entry: MediaEntryDetail): MediaDraft {
+    return {
+        title: entry.title,
+        creator: entry.creator ?? '',
+        synopsis: entry.synopsis ?? '',
+        status: entry.status,
+        progressTotal:
+            entry.progress_total === null ? '' : String(entry.progress_total),
+        rating: entry.rating,
+        favorite: entry.favorite,
+        review: entry.review,
+    };
+}
+
+/**
+ * Parses the total of the draft. An empty (or unparsable) field means the
+ * entry has no total, which the API accepts as `null`.
+ */
+function totalFromDraft(value: string): number | null {
+    if (value.trim() === '') {
+        return null;
+    }
+
+    const parsed = Number.parseInt(value, 10);
+
+    return Number.isNaN(parsed) ? null : parsed;
+}
+
+/**
+ * Background refresh after a write.
+ *
+ * `detail` is replaced wholesale, so progress counters, unit labels and the
+ * derived dates always come from the server. The editable draft only takes
+ * the fields the server owns among its inputs (`status`): the review, rating,
+ * favorite, title, creator, synopsis and progress total stay exactly as the
+ * user left them, otherwise a progress bump would silently throw away a typed
+ * review or an unsaved total.
+ */
+function mergeServerFields(
+    draft: MediaDraft,
+    entry: MediaEntryDetail,
+): MediaDraft {
+    return { ...draft, status: entry.status };
+}
+
+/**
+ * Loaded body of the sheet. It mounts per entry (and unmounts when the sheet
+ * closes), so the draft is seeded once per entry and never re-seeded by a
+ * background refresh.
+ */
+function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
+    const [detail, setDetail] = useState<MediaEntryDetail | null>(null);
+    const [draft, setDraft] = useState<MediaDraft | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [refreshError, setRefreshError] = useState<string | null>(null);
+    const [reloadToken, setReloadToken] = useState(0);
+    const [saving, setSaving] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [formError, setFormError] = useState<string | null>(null);
+    const [titleError, setTitleError] = useState<string | null>(null);
+
+    // Distinguishes the first load from a background refresh: only the first
+    // one may replace the body with the error panel.
+    const loadedRef = useRef(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        fetch(media.show(entryId).url, {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+            signal: controller.signal,
+        })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+
+                return response.json() as Promise<{ data: MediaEntryDetail }>;
+            })
+            .then((payload) => {
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                loadedRef.current = true;
+                setDetail(payload.data);
+                setDraft((current) =>
+                    current === null
+                        ? draftFromEntry(payload.data)
+                        : mergeServerFields(current, payload.data),
+                );
+                setLoadError(null);
+                setRefreshError(null);
+            })
+            .catch(() => {
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                if (loadedRef.current) {
+                    setRefreshError(
+                        'No se pudo actualizar la ficha. Los datos en pantalla siguen siendo válidos.',
+                    );
+
+                    return;
+                }
+
+                setLoadError(
+                    'No se pudo cargar la obra. Revisa la conexión e inténtalo de nuevo.',
+                );
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                    setRefreshing(false);
+                }
+            });
+
+        return () => controller.abort();
+    }, [entryId, reloadToken]);
+
+    // A saved notice clears itself; the sheet is long-lived while open.
+    useEffect(() => {
+        if (notice === null) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => setNotice(null), 4000);
+
+        return () => window.clearTimeout(timer);
+    }, [notice]);
+
+    /** Background reload after a write: keeps the body on screen. */
+    const refresh = () => {
+        setRefreshing(true);
+        setRefreshError(null);
+        setReloadToken((token) => token + 1);
+    };
+
+    const retry = () => {
+        setLoadError(null);
+        setRefreshError(null);
+        setLoading(true);
+        setReloadToken((token) => token + 1);
+    };
+
+    const patchDraft = (patch: Partial<MediaDraft>) => {
+        setDraft((current) =>
+            current === null ? current : { ...current, ...patch },
+        );
+        setFormError(null);
+
+        if (patch.title !== undefined) {
+            setTitleError(null);
+        }
+    };
+
+    const save = () => {
+        if (draft === null || saving || refreshing) {
+            return;
+        }
+
+        const title = draft.title.trim();
+
+        if (title === '') {
+            setTitleError('El título no puede quedar vacío.');
+            document.getElementById('media-detail-title')?.focus();
+
+            return;
+        }
+
+        const creator = draft.creator.trim();
+        const synopsis = draft.synopsis.trim();
+
+        const payload: Record<string, FormValue> = {
+            title,
+            creator: creator === '' ? null : creator,
+            synopsis: synopsis === '' ? null : synopsis,
+            status: draft.status,
+            rating: draft.rating,
+            favorite: draft.favorite,
+            progress_total: totalFromDraft(draft.progressTotal),
+            review:
+                yooptaToText(draft.review) === ''
+                    ? null
+                    : toFormValue(draft.review),
+        };
+
+        setSaving(true);
+        setFormError(null);
+        setTitleError(null);
+
+        router.patch(media.update(entryId).url, payload, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                setNotice('Cambios guardados.');
+                refresh();
+            },
+            onError: () => {
+                setFormError('No se pudieron guardar los cambios.');
+            },
+            onFinish: () => setSaving(false),
+        });
+    };
+
+    const destroy = () => {
+        if (deleting) {
+            return;
+        }
+
+        setDeleting(true);
+        setDeleteError(null);
+
+        router.delete(media.destroy(entryId).url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                // The redirect back to the index refreshes the page props;
+                // the sheet only has to disappear.
+                setConfirmOpen(false);
+                onClose();
+            },
+            onError: () => {
+                // The confirmation stays open so the user can retry or back
+                // out without losing the context of what is being deleted.
+                setDeleteError(
+                    'No se pudo eliminar la obra. Inténtalo de nuevo.',
+                );
+            },
+            onFinish: () => setDeleting(false),
+        });
+    };
+
+    const openConfirm = () => {
+        setDeleteError(null);
+        setConfirmOpen(true);
+    };
+
+    const title = detail?.title ?? 'Detalle de la obra';
+    const busy = saving || refreshing;
+    const meta =
+        loadError !== null
+            ? 'No se pudo cargar la ficha.'
+            : detail === null
+              ? 'Cargando los datos de la biblioteca…'
+              : [
+                    detail.type_label,
+                    detail.year === null ? null : String(detail.year),
+                    detail.creator,
+                ]
+                    .filter((part): part is string => part !== null)
+                    .join(' · ');
+
+    return (
+        <div
+            className="flex min-h-0 flex-1 flex-col"
+            aria-busy={saving || refreshing}
+        >
+            <SheetHeader className="shrink-0 gap-1 border-b border-border px-4 py-4 pr-12">
+                <SheetTitle className="line-clamp-2 text-lg leading-tight font-extrabold">
+                    {title}
+                </SheetTitle>
+                <SheetDescription className="text-xs">{meta}</SheetDescription>
+            </SheetHeader>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                {loading && detail === null ? (
+                    <DetailSkeleton />
+                ) : loadError !== null && detail === null ? (
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
+                    >
+                        <p className="font-bold text-foreground">
+                            No pudimos cargar la obra
+                        </p>
+                        <p className="mt-1 text-muted-foreground">
+                            {loadError}
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={retry}
+                            disabled={loading}
+                            className="mt-3 border-border bg-card"
+                        >
+                            {loading ? (
+                                <Loader2
+                                    aria-hidden
+                                    className="h-3.5 w-3.5 animate-spin"
+                                />
+                            ) : (
+                                <RefreshCw
+                                    aria-hidden
+                                    className="h-3.5 w-3.5"
+                                />
+                            )}
+                            Reintentar
+                        </Button>
+                    </div>
+                ) : detail !== null && draft !== null ? (
+                    <div className="space-y-6">
+                        <MediaDetailSummary detail={detail} />
+
+                        <MediaDetailFields
+                            title={draft.title}
+                            creator={draft.creator}
+                            synopsis={draft.synopsis}
+                            titleError={titleError}
+                            disabled={busy}
+                            onChange={patchDraft}
+                        />
+
+                        <section
+                            className="space-y-2"
+                            aria-labelledby="media-status-label"
+                        >
+                            <span
+                                id="media-status-label"
+                                className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
+                            >
+                                Estado
+                            </span>
+                            <div
+                                role="group"
+                                aria-labelledby="media-status-label"
+                                className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-card p-1 sm:grid-cols-4"
+                            >
+                                {statuses.map((option) => {
+                                    const active =
+                                        draft.status === option.value;
+
+                                    return (
+                                        <button
+                                            key={option.value}
+                                            type="button"
+                                            onClick={() =>
+                                                patchDraft({
+                                                    status: option.value,
+                                                })
+                                            }
+                                            aria-pressed={active}
+                                            disabled={busy}
+                                            className={cn(
+                                                'h-8 rounded-md px-2 text-xs font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none',
+                                                active
+                                                    ? 'bg-primary text-primary-foreground'
+                                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                                            )}
+                                        >
+                                            {option.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </section>
+
+                        <ProgressControl
+                            entryId={detail.id}
+                            current={detail.progress_current}
+                            total={totalFromDraft(draft.progressTotal)}
+                            totalValue={draft.progressTotal}
+                            unitLabel={detail.unit_label}
+                            percent={detail.progress_percent}
+                            disabled={busy}
+                            onTotalChange={(progressTotal) =>
+                                patchDraft({ progressTotal })
+                            }
+                            onChanged={refresh}
+                        />
+
+                        <RatingInput
+                            value={draft.rating}
+                            onChange={(rating) => patchDraft({ rating })}
+                            disabled={busy}
+                        />
+
+                        <section
+                            className="space-y-2"
+                            aria-labelledby="media-review-label"
+                        >
+                            <span
+                                id="media-review-label"
+                                className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
+                            >
+                                Reseña
+                            </span>
+                            <RichTextEditor
+                                key={entryId}
+                                value={draft.review}
+                                onChange={(review) => patchDraft({ review })}
+                                readOnly={busy}
+                                className="min-h-32 border-border bg-card text-sm"
+                            />
+                        </section>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                patchDraft({ favorite: !draft.favorite })
+                            }
+                            aria-pressed={draft.favorite}
+                            disabled={busy}
+                            className={cn(
+                                'w-full justify-start border-border bg-card',
+                                draft.favorite &&
+                                    'border-primary/50 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+                            )}
+                        >
+                            <Star
+                                aria-hidden
+                                className={cn(
+                                    'h-4 w-4',
+                                    draft.favorite && 'fill-primary',
+                                )}
+                            />
+                            {draft.favorite
+                                ? 'Está en favoritas'
+                                : 'Marcar como favorita'}
+                        </Button>
+
+                        <div className="border-t border-border pt-3">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={openConfirm}
+                                className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            >
+                                <Trash2 aria-hidden className="h-4 w-4" />
+                                Eliminar obra
+                            </Button>
+                        </div>
+                    </div>
+                ) : null}
+            </div>
+
+            <MediaDetailFooter
+                saving={saving}
+                refreshing={refreshing}
+                loading={loading}
+                ready={detail !== null && draft !== null}
+                formError={formError}
+                refreshError={refreshError}
+                notice={notice}
+                onClose={onClose}
+                onSave={save}
+            />
+
+            <MediaDeleteDialog
+                open={confirmOpen}
+                title={detail?.title ?? null}
+                deleting={deleting}
+                error={deleteError}
+                onOpenChange={setConfirmOpen}
+                onConfirm={destroy}
+            />
+        </div>
+    );
+}
+
+/** Placeholder of the first load: same silhouette as the loaded sheet. */
+function DetailSkeleton() {
+    return (
+        <div aria-busy="true" className="space-y-6">
+            <span role="status" className="sr-only">
+                Cargando la obra…
+            </span>
+
+            <div className="flex items-start gap-4" aria-hidden>
+                <Skeleton className="h-36 w-24 shrink-0 rounded-xl" />
+                <div className="flex-1 space-y-2">
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                    <Skeleton className="h-3 w-40" />
+                    <Skeleton className="h-3 w-28" />
+                </div>
+            </div>
+
+            <div className="space-y-3" aria-hidden>
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-24 w-full" />
+            </div>
+
+            <div className="space-y-2" aria-hidden>
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-9 w-full" />
+            </div>
+        </div>
+    );
+}

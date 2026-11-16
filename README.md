@@ -12,6 +12,7 @@ Fitness + Freelance + Finance — all-in-one dark performance cockpit.
 - **Finance** — dashboard, purchases/incomes/debts/credit-cards/currencies/rates/income-sources/categories/withdrawals/savings-reserves/exchanges + statistics.
 - **Freelance** — clients/projects/tasks/comments/media/quotes (pdf/duplicate/convert) + Notion sync.
 - **Inspiración** — explorador multi-fuente (~35 plataformas: APIs, scrapers y Tier 3 opt-in) con moodboards por proyecto, lightbox y descarga full.
+- **Multimedia** — biblioteca de películas, álbumes, libros, mangas, animes y juegos con reseñas estilo Notion.
 - **Auth** — Fortify login/register/2FA + settings (profile/password/appearance/2FA).
 
 ## Quick start
@@ -27,11 +28,14 @@ vendor/bin/pint --dirty
 ## Estructura
 ```
 app/Http/Controllers/{Gym,Nutrition,Supplement,Grocery,Finance,Freelance,Inspiration}
-app/Models/* (35 modelos)
+app/Http/Controllers/Media  # biblioteca multimedia
+app/Media/{Enums,Sources,Data}  # adapters TMDB, MusicBrainz, Open Library, AniList, IGDB
+app/Models/*  # modelos Eloquent por dominio
 resources/js/pages/{fitness,finance,freelance,inspiration,auth,settings}
+resources/js/pages/media + components/media  # consola, cuadrícula, estantería, lista
 resources/js/layouts/{main-layout,gym-layout,nutrition-layout,grocery-layout,supplement-layout}
 resources/css/app.css  # tokens Ember rojizo (single source)
-routes/web.php + routes/settings.php
+routes/web.php + routes/settings.php + routes/media.php
 html-preview/*           # previews estáticos (deuda)
 ```
 

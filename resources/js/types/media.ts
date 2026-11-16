@@ -1,0 +1,130 @@
+/**
+ * Payloads of the multimedia library.
+ *
+ * These mirror `MediaEntryResource::summary()` and the index props built by
+ * `MediaLibraryController`; keep both sides in sync when the server shape
+ * changes.
+ */
+
+import type { YooptaValue } from './personal';
+
+export type MediaTypeValue =
+    'movie' | 'album' | 'book' | 'manga' | 'anime' | 'game';
+
+export type MediaStatusValue =
+    'pending' | 'in_progress' | 'completed' | 'dropped';
+
+export type MediaProgressUnit =
+    'views' | 'tracks' | 'pages' | 'chapters' | 'episodes' | 'hours';
+
+export type MediaSourceValue =
+    'tmdb' | 'musicbrainz' | 'openlibrary' | 'anilist' | 'igdb' | 'manual';
+
+export type MediaViewMode = 'console' | 'grid' | 'shelf' | 'list';
+
+export interface MediaEntrySummary {
+    id: number;
+    type: MediaTypeValue;
+    type_label: string;
+    title: string;
+    year: number | null;
+    creator: string | null;
+    cover_url: string | null;
+    status: MediaStatusValue;
+    status_label: string;
+    rating: number | null;
+    progress_current: number;
+    progress_total: number | null;
+    progress_unit: MediaProgressUnit | null;
+    unit_label: string | null;
+    progress_percent: number;
+    favorite: boolean;
+    review_excerpt: string | null;
+    external_source: MediaSourceValue;
+    external_source_label: string;
+    updated_at: string | null;
+}
+
+/**
+ * Detail endpoint payload: the summary block plus the heavy fields the list
+ * never needs (full Yoopta review, synopsis, genres, source metadata).
+ */
+export interface MediaEntryDetail extends MediaEntrySummary {
+    review: YooptaValue;
+    original_title: string | null;
+    synopsis: string | null;
+    genres: string[] | null;
+    metadata: Record<string, unknown> | null;
+    external_id: string | null;
+    external_url: string | null;
+    started_at: string | null;
+    finished_at: string | null;
+    created_at: string | null;
+}
+
+/**
+ * One remote search hit. Mirrors `MediaCandidate::toArray()`.
+ *
+ * A candidate is not a library entry yet: the server re-fetches the source on
+ * store and fills whatever the dialog leaves out, so every descriptive field
+ * is nullable except the identity (`source` + `external_id`).
+ */
+export interface MediaCandidate {
+    type: MediaTypeValue;
+    source: MediaSourceValue;
+    external_id: string;
+    title: string;
+    original_title: string | null;
+    year: number | null;
+    creator: string | null;
+    synopsis: string | null;
+    cover_url: string | null;
+    genres: string[];
+    total_units: number | null;
+    progress_unit: MediaProgressUnit;
+    metadata: Record<string, unknown>;
+}
+
+/** Payload of `GET /multimedia/buscar`. */
+export interface MediaSearchResponse {
+    candidates: MediaCandidate[];
+    failed_sources: string[];
+}
+
+export interface MediaOption<T extends string = string> {
+    value: T;
+    label: string;
+}
+
+export interface MediaOptions {
+    types: MediaOption<MediaTypeValue>[];
+    statuses: MediaOption<MediaStatusValue>[];
+}
+
+export interface MediaFilters {
+    q: string;
+    type: MediaTypeValue | null;
+    status: MediaStatusValue | null;
+    favorite: boolean;
+}
+
+export interface MediaCounts {
+    total: number;
+    by_type: Record<MediaTypeValue, number>;
+    by_status: Record<MediaStatusValue, number>;
+}
+
+/** One-shot flash message shared by the Inertia middleware. */
+export interface MediaFlashProps {
+    success?: string | null;
+    error?: string | null;
+}
+
+export interface MediaIndexProps {
+    entries: MediaEntrySummary[];
+    hero: MediaEntrySummary | null;
+    counts: MediaCounts;
+    filters: MediaFilters;
+    options: MediaOptions;
+    flash?: MediaFlashProps;
+}
