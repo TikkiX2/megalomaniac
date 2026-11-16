@@ -233,6 +233,101 @@ it('normalizes cover urls that arrive without a size segment', function () {
         ->and($candidates[0]->coverUrl)->toBe('https://images.igdb.com/igdb/image/upload/t_cover_big/co9.jpg');
 });
 
+it('refreshes a stale cached token once and retries the search', function () {
+    Cache::put('media:igdb:token', 'stale-token', now()->addDay());
+
+    Http::fake([
+        IGDB_TOKEN_URL => Http::response(['access_token' => 'fresh-token'], 200),
+        IGDB_GAMES_URL => Http::sequence()
+            ->push(['message' => 'Unauthorized'], 401)
+            ->push(igdbGameRows(), 200),
+    ]);
+
+    $candidates = (new IgdbSource)->search(MediaType::Game, 'dune');
+
+    expect($candidates)->toHaveCount(1)
+        ->and($candidates[0]->title)->toBe('Dune')
+        ->and(Cache::get('media:igdb:token'))->toBe('fresh-token');
+
+    $games = Http::recorded(fn (Request $request): bool => $request->url() === IGDB_GAMES_URL)->values();
+
+    expect($games)->toHaveCount(2)
+        ->and($games[0][0]->hasHeader('Authorization', 'Bearer stale-token'))->toBeTrue()
+        ->and($games[1][0]->hasHeader('Authorization', 'Bearer fresh-token'))->toBeTrue()
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_TOKEN_URL))->toHaveCount(1);
+});
+
+it('exchanges the token twice when a cached token goes stale between searches', function () {
+    Http::fake([
+        IGDB_TOKEN_URL => Http::sequence()
+            ->push(['access_token' => 'token-one'], 200)
+            ->push(['access_token' => 'token-two'], 200),
+        IGDB_GAMES_URL => Http::sequence()
+            ->push(igdbGameRows(), 200)
+            ->push(['message' => 'Unauthorized'], 401)
+            ->push(igdbGameRows(), 200),
+    ]);
+
+    $source = new IgdbSource;
+
+    expect($source->search(MediaType::Game, 'dune'))->toHaveCount(1)
+        ->and(Cache::get('media:igdb:token'))->toBe('token-one');
+
+    $secondSearch = $source->search(MediaType::Game, 'dune again');
+
+    expect($secondSearch)->toHaveCount(1)
+        ->and($secondSearch[0]->title)->toBe('Dune')
+        ->and(Cache::get('media:igdb:token'))->toBe('token-two')
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_TOKEN_URL))->toHaveCount(2);
+});
+
+it('refreshes the token for an auth error object delivered with a 2xx status', function () {
+    Cache::put('media:igdb:token', 'stale-token', now()->addDay());
+
+    Http::fake([
+        IGDB_TOKEN_URL => Http::response(['access_token' => 'fresh-token'], 200),
+        IGDB_GAMES_URL => Http::sequence()
+            ->push(['message' => 'Invalid authorization token'], 200)
+            ->push(igdbGameRows(), 200),
+    ]);
+
+    expect((new IgdbSource)->search(MediaType::Game, 'dune'))->toHaveCount(1)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_TOKEN_URL))->toHaveCount(1);
+});
+
+it('retries at most once when the refreshed token is also rejected', function () {
+    Cache::put('media:igdb:token', 'stale-token', now()->addDay());
+
+    Http::fake([
+        IGDB_TOKEN_URL => Http::response(['access_token' => 'fresh-token'], 200),
+        IGDB_GAMES_URL => Http::response(['message' => 'Unauthorized'], 401),
+    ]);
+
+    expect((new IgdbSource)->search(MediaType::Game, 'dune'))->toBe([])
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_GAMES_URL))->toHaveCount(2)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_TOKEN_URL))->toHaveCount(1);
+});
+
+it('does not retry a valid empty list or a non-auth failure', function (mixed $body, int $status) {
+    Cache::put('media:igdb:token', 'cached-token', now()->addDay());
+
+    Http::fake([
+        IGDB_TOKEN_URL => Http::response(['access_token' => 'fresh-token'], 200),
+        IGDB_GAMES_URL => Http::response($body, $status),
+    ]);
+
+    expect((new IgdbSource)->search(MediaType::Game, 'dune'))->toBe([])
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_GAMES_URL))->toHaveCount(1)
+        ->and(Http::recorded(fn (Request $request): bool => $request->url() === IGDB_TOKEN_URL))->toHaveCount(0)
+        ->and(Cache::get('media:igdb:token'))->toBe('cached-token');
+})->with([
+    'valid empty list' => [[], 200],
+    'assoc payload without a message' => [['games' => []], 200],
+    'non-json body' => ['nope', 200],
+    'server error object' => [['message' => 'boom'], 500],
+    'rate limited' => [['message' => 'Too Many Requests'], 429],
+]);
+
 it('returns an empty list and caches nothing when the token exchange fails', function () {
     Http::fake([
         IGDB_TOKEN_URL => Http::response(['message' => 'invalid client'], 401),

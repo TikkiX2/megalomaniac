@@ -9,6 +9,7 @@ use App\Media\Data\MediaCandidate;
 use App\Media\Enums\MediaSource;
 use App\Media\Enums\MediaType;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -17,11 +18,13 @@ use Illuminate\Support\Facades\Http;
  *
  * IGDB authenticates with a Twitch application token, so the OAuth token is
  * fetched once and cached under `media:igdb:token` for ~50 days; a missing
- * client id/secret short-circuits before any HTTP call. Queries use IGDB's
- * APICalypse DSL, which is sent as a raw body: the search term is escaped and
- * wrapped in double quotes so free text cannot inject clauses. A malformed
- * payload yields an empty list / null while genuine transport failures bubble
- * up so MediaSourceManager can report IGDB as failed.
+ * client id/secret short-circuits before any HTTP call. A token revoked or
+ * expired before its TTL is detected on the first auth failure, evicted and
+ * re-exchanged once. Queries use IGDB's APICalypse DSL, which is sent as a raw
+ * body: the search term is escaped and wrapped in double quotes so free text
+ * cannot inject clauses. A malformed payload yields an empty list / null while
+ * genuine transport failures bubble up so MediaSourceManager can report IGDB
+ * as failed.
  *
  * Games are counted in hours, which IGDB does not report, so totalUnits stays
  * null and the user fills it in.
@@ -108,6 +111,12 @@ final class IgdbSource implements MediaProvider
      * IGDB answers with a JSON array; anything else (an error object, a string
      * body or an empty payload) is treated as malformed and yields no rows.
      *
+     * A cached token can be revoked or expire before its TTL, so an auth
+     * failure (an unauthorized/forbidden status or an IGDB error object)
+     * invalidates the cache entry and retries exactly once with a freshly
+     * exchanged token. A valid empty list or any other malformed payload is
+     * never retried: the request itself succeeded.
+     *
      * @param  array{client_id: string, client_secret: string}  $credentials
      * @return array<int, mixed>
      */
@@ -119,14 +128,73 @@ final class IgdbSource implements MediaProvider
             return [];
         }
 
-        $payload = $this->client()
+        $response = $this->query($body, $credentials, $token);
+
+        if (! $this->isAuthFailure($response)) {
+            return $this->rows($response);
+        }
+
+        Cache::forget(self::TOKEN_CACHE_KEY);
+
+        $refreshed = $this->token($credentials);
+
+        if ($refreshed === null) {
+            return [];
+        }
+
+        $retried = $this->query($body, $credentials, $refreshed);
+
+        return $this->isAuthFailure($retried) ? [] : $this->rows($retried);
+    }
+
+    /**
+     * One signed APICalypse request against the games endpoint.
+     *
+     * @param  array{client_id: string, client_secret: string}  $credentials
+     */
+    private function query(string $body, array $credentials, string $token): Response
+    {
+        return $this->client()
             ->withHeaders([
                 'Client-ID' => $credentials['client_id'],
                 'Authorization' => 'Bearer '.$token,
             ])
             ->withBody($body, 'text/plain')
-            ->post(self::GAMES_URL)
-            ->json();
+            ->post(self::GAMES_URL);
+    }
+
+    /**
+     * Whether IGDB rejected the request as unauthenticated.
+     *
+     * IGDB usually answers 401 with `{"message": "..."}` but can ship the same
+     * error object with a 2xx status, so a successful non-list payload that
+     * carries a `message` is treated as an auth failure too. Non-auth error
+     * statuses (rate limits, server errors) are left alone: retrying them would
+     * just burn the single retry on an outage.
+     */
+    private function isAuthFailure(Response $response): bool
+    {
+        if (in_array($response->status(), [401, 403], true)) {
+            return true;
+        }
+
+        if (! $response->successful()) {
+            return false;
+        }
+
+        $payload = $response->json();
+
+        return is_array($payload)
+            && ! array_is_list($payload)
+            && $this->stringValue($payload['message'] ?? null) !== null;
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function rows(Response $response): array
+    {
+        $payload = $response->json();
 
         return is_array($payload) && array_is_list($payload) ? $payload : [];
     }
