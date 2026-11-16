@@ -1,5 +1,6 @@
 <?php
 
+use App\Media\Contracts\MediaProvider;
 use App\Media\Enums\MediaSource;
 use App\Media\Enums\MediaType;
 use App\Media\Enums\ProgressUnit;
@@ -52,6 +53,37 @@ it('discards a corrupt cache row and refetches from the provider', function () {
 
     expect($result->candidates)->toHaveCount(2)
         ->and($provider->calls)->toBe(1);
+});
+
+it('treats a legacy empty cache entry as a miss', function () {
+    $provider = new FakeMediaProvider;
+    $manager = new MediaSourceManager([$provider]);
+
+    Cache::put('media:search:tmdb:movie:'.sha1('dune'), [], 60);
+
+    expect($manager->search(MediaType::Movie, 'dune')->candidates)->toHaveCount(2)
+        ->and($provider->calls)->toBe(1);
+});
+
+it('does not cache an empty provider result', function () {
+    $provider = new FakeMediaProvider(empty: true);
+    $manager = new MediaSourceManager([$provider]);
+
+    $manager->search(MediaType::Movie, 'nothing');
+
+    expect(Cache::get('media:search:tmdb:movie:'.sha1('nothing')))->toBeNull();
+
+    expect($manager->search(MediaType::Movie, 'nothing')->candidates)->toBe([])
+        ->and($provider->calls)->toBe(2);
+});
+
+it('resolves the manager from the container before the adapters land', function () {
+    $manager = app(MediaSourceManager::class);
+    $tagged = iterator_to_array(app()->tagged('media.providers'));
+
+    expect($manager)->toBeInstanceOf(MediaSourceManager::class)
+        ->and(app(MediaSourceManager::class))->toBe($manager)
+        ->and($tagged)->each->toBeInstanceOf(MediaProvider::class);
 });
 
 it('isolates provider failures into failed_sources', function () {

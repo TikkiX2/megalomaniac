@@ -21,7 +21,10 @@ class FakeMediaProvider implements MediaProvider
 
     public int $lookupCalls = 0;
 
-    public function __construct(private readonly bool $throws = false) {}
+    public function __construct(
+        private readonly bool $throws = false,
+        private readonly bool $empty = false,
+    ) {}
 
     public function source(): MediaSource
     {
@@ -42,6 +45,10 @@ class FakeMediaProvider implements MediaProvider
 
         if ($this->throws) {
             throw new RuntimeException('Fake provider is down.');
+        }
+
+        if ($this->empty) {
+            return [];
         }
 
         return [

@@ -130,7 +130,9 @@ class MediaSourceManager
 
         $cached = Cache::get($key);
 
-        if (is_array($cached)) {
+        // An empty list is never cached, so a legacy empty entry (written
+        // before this rule) is treated as a miss and refreshed.
+        if (is_array($cached) && $cached !== []) {
             try {
                 return array_values(array_map(
                     static fn (mixed $row): MediaCandidate => MediaCandidate::fromArray((array) $row),
@@ -145,14 +147,18 @@ class MediaSourceManager
 
         $candidates = $provider->search($type, $query);
 
-        Cache::put(
-            $key,
-            array_values(array_map(
-                static fn (MediaCandidate $candidate): array => $candidate->toArray(),
-                $candidates,
-            )),
-            (int) config('media.cache_ttl'),
-        );
+        // Caching an empty result would turn a missing API key into a silent
+        // outage for the whole TTL, so only real hits are written through.
+        if ($candidates !== []) {
+            Cache::put(
+                $key,
+                array_values(array_map(
+                    static fn (MediaCandidate $candidate): array => $candidate->toArray(),
+                    $candidates,
+                )),
+                (int) config('media.cache_ttl'),
+            );
+        }
 
         return array_values($candidates);
     }

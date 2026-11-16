@@ -35,10 +35,27 @@ class MediaServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->tag(self::PROVIDERS, 'media.providers');
+        $this->app->tag(self::providers(), 'media.providers');
 
         $this->app->singleton(MediaSourceManager::class, static fn (Application $app): MediaSourceManager => new MediaSourceManager(
             $app->tagged('media.providers'),
+        ));
+    }
+
+    /**
+     * Adapter classes that exist right now.
+     *
+     * PROVIDERS also lists adapters introduced by later tasks; tagging a class
+     * string before the class exists would make MediaSourceManager unresolvable
+     * from the container, so the tag only receives loadable classes.
+     *
+     * @return array<int, class-string<MediaProvider>>
+     */
+    public static function providers(): array
+    {
+        return array_values(array_filter(
+            self::PROVIDERS,
+            static fn (string $provider): bool => class_exists($provider),
         ));
     }
 }
