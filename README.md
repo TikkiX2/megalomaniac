@@ -28,13 +28,14 @@ vendor/bin/pint --dirty
 ## Estructura
 ```
 app/Http/Controllers/{Gym,Nutrition,Supplement,Grocery,Finance,Freelance,Inspiration}
+app/Http/Controllers/Media  # biblioteca multimedia
 app/Media/{Enums,Sources,Data}  # adapters TMDB, MusicBrainz, Open Library, AniList, IGDB
-app/Models/* (35 modelos)
+app/Models/*  # modelos Eloquent por dominio
 resources/js/pages/{fitness,finance,freelance,inspiration,auth,settings}
 resources/js/pages/media + components/media  # consola, cuadrícula, estantería, lista
 resources/js/layouts/{main-layout,gym-layout,nutrition-layout,grocery-layout,supplement-layout}
 resources/css/app.css  # tokens Ember rojizo (single source)
-routes/web.php + routes/settings.php
+routes/web.php + routes/settings.php + routes/media.php
 html-preview/*           # previews estáticos (deuda)
 ```
 
