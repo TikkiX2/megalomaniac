@@ -93,7 +93,7 @@ Filtros: pestañas por tipo, chips de estado, favoritos y búsqueda en la biblio
 | `IGDB_CLIENT_SECRET` | — | Igual que arriba |
 | `MEDIA_CACHE_TTL` | `21600` | Segundos de caché de búsquedas |
 | `MEDIA_HTTP_TIMEOUT` | `6` | Segundos por request |
-| `MEDIA_USER_AGENT` | `MegalomaniacMedia/1.0 (+uso personal)` | MusicBrainz exige un User-Agent identificable |
+| `MEDIA_USER_AGENT` | `MegalomaniacMedia/1.0 (https://megalomaniac.tikkix2.space)` | MusicBrainz exige un User-Agent identificable con URL/contacto; sin esto responde 503 |
 
 Sin `TMDB_API_KEY` las películas no devuelven resultados; sin las credenciales de IGDB, los juegos tampoco. El resto de fuentes funciona sin claves. La búsqueda manual sigue disponible siempre.
 
