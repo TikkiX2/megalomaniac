@@ -167,6 +167,9 @@ class MediaEntryService
             $entry->finished_at = null;
         } elseif ($status === MediaStatus::InProgress) {
             $entry->started_at ??= today();
+            // A row that was completed and then resumed is not finished: a
+            // stale finish date would also skew the counts and the hero.
+            $entry->finished_at = null;
         } else {
             // Dropped keeps the start date: the user did watch/read part of it.
             $entry->finished_at = null;

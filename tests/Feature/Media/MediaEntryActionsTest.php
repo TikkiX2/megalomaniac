@@ -158,6 +158,44 @@ it('clears both dates when an entry goes back to pending', function () {
         ->and($entry->finished_at)->toBeNull();
 });
 
+it('clears the finish date when a completed entry returns to in progress', function () {
+    $user = User::factory()->create();
+
+    $entry = mediaActionEntry($user, [
+        'status' => MediaStatus::Completed,
+        'started_at' => today()->subDays(4),
+        'finished_at' => today()->subDay(),
+    ]);
+
+    $this->actingAs($user)->patch('/multimedia/'.$entry->id, ['status' => 'in_progress'])
+        ->assertRedirect();
+
+    $entry->refresh();
+
+    expect($entry->status)->toBe(MediaStatus::InProgress)
+        ->and($entry->finished_at)->toBeNull()
+        ->and($entry->started_at?->toDateString())->toBe(today()->subDays(4)->toDateString());
+});
+
+it('starts the date when an entry becomes in progress without one', function () {
+    $user = User::factory()->create();
+
+    $entry = mediaActionEntry($user, [
+        'status' => MediaStatus::Pending,
+        'started_at' => null,
+        'finished_at' => null,
+    ]);
+
+    $this->actingAs($user)->patch('/multimedia/'.$entry->id, ['status' => 'in_progress'])
+        ->assertRedirect();
+
+    $entry->refresh();
+
+    expect($entry->status)->toBe(MediaStatus::InProgress)
+        ->and($entry->started_at?->toDateString())->toBe(today()->toDateString())
+        ->and($entry->finished_at)->toBeNull();
+});
+
 it('clears the rating when null is sent', function () {
     $user = User::factory()->create();
     $entry = mediaActionEntry($user, ['rating' => 7.5]);

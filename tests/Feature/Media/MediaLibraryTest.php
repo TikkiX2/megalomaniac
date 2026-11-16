@@ -179,21 +179,21 @@ it('ignores malformed filter values instead of failing', function () {
 it('uses the most recently updated in progress entry as the hero', function () {
     $user = User::factory()->create();
 
-    mediaLibraryEntry($user, [
-        'title' => 'Vieja',
-        'status' => MediaStatus::InProgress,
-        'updated_at' => now()->subHours(3),
-    ]);
-    $hero = mediaLibraryEntry($user, [
-        'title' => 'Reciente',
-        'status' => MediaStatus::InProgress,
-        'updated_at' => now()->subHour(),
-    ]);
+    // The hero gets the lower id on purpose: the expected pick is the newest
+    // `updated_at`, not the last inserted row.
+    $hero = mediaLibraryEntry($user, ['title' => 'Reciente', 'status' => MediaStatus::InProgress]);
+    $hero->forceFill(['updated_at' => now()->subMinutes(10)])->save();
+
+    $newerId = mediaLibraryEntry($user, ['title' => 'Antigua', 'status' => MediaStatus::InProgress]);
+    $newerId->forceFill(['updated_at' => now()->subHour()])->save();
+
     mediaLibraryEntry($user, [
         'title' => 'Terminada',
         'status' => MediaStatus::Completed,
-        'updated_at' => now(),
+        'finished_at' => today(),
     ]);
+
+    expect($newerId->id)->toBeGreaterThan($hero->id);
 
     $this->actingAs($user)->get('/multimedia')
         ->assertInertia(fn (AssertableInertia $page) => $page
