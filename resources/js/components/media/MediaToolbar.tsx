@@ -1,0 +1,182 @@
+import { Heart, Search, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import type {
+    MediaCounts,
+    MediaFilters,
+    MediaOption,
+    MediaStatusValue,
+    MediaViewMode,
+} from '@/types/media';
+import { viewModes } from './shared';
+
+interface MediaToolbarProps {
+    filters: MediaFilters;
+    statuses: MediaOption<MediaStatusValue>[];
+    counts: MediaCounts;
+    search: string;
+    view: MediaViewMode;
+    onSearchChange: (value: string) => void;
+    onViewChange: (view: MediaViewMode) => void;
+    onStatusChange: (status: MediaStatusValue | null) => void;
+    onFavoriteChange: (favorite: boolean) => void;
+}
+
+/**
+ * Status chips, the debounced search box and the four view buttons.
+ *
+ * The search input is local state owned by the page: this component only
+ * reports every keystroke and the 300 ms debounce lives in the page.
+ */
+export default function MediaToolbar({
+    filters,
+    statuses,
+    counts,
+    search,
+    view,
+    onSearchChange,
+    onViewChange,
+    onStatusChange,
+    onFavoriteChange,
+}: MediaToolbarProps) {
+    return (
+        <div className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative w-full sm:max-w-xs">
+                    <label htmlFor="media-search" className="sr-only">
+                        Buscar en la biblioteca
+                    </label>
+                    <Search
+                        aria-hidden
+                        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        id="media-search"
+                        type="search"
+                        value={search}
+                        onChange={(event) => onSearchChange(event.target.value)}
+                        placeholder="Buscar título, autor o reseña…"
+                        aria-describedby="media-search-hint"
+                        className="h-9 border-border bg-card pr-9 pl-9 text-sm placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
+                    />
+                    <span id="media-search-hint" className="sr-only">
+                        La búsqueda se aplica automáticamente al dejar de
+                        escribir.
+                    </span>
+                    {search !== '' && (
+                        <button
+                            type="button"
+                            onClick={() => onSearchChange('')}
+                            aria-label="Borrar búsqueda"
+                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                        >
+                            <X aria-hidden className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                <div
+                    role="group"
+                    aria-label="Cambiar vista"
+                    className="flex items-center gap-1 self-start rounded-lg border border-border bg-card p-1 sm:self-auto"
+                >
+                    {viewModes.map((mode) => {
+                        const Icon = mode.icon;
+                        const active = view === mode.value;
+
+                        return (
+                            <button
+                                key={mode.value}
+                                type="button"
+                                onClick={() => onViewChange(mode.value)}
+                                aria-pressed={active}
+                                aria-label={`Vista ${mode.label}`}
+                                title={mode.label}
+                                className={cn(
+                                    'inline-flex h-7 w-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
+                                    active
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                                )}
+                            >
+                                <Icon aria-hidden className="h-4 w-4" />
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div
+                role="group"
+                aria-label="Filtrar por estado"
+                className="flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden"
+            >
+                <Chip
+                    active={filters.status === null}
+                    label="Todos"
+                    count={counts.total}
+                    onClick={() => onStatusChange(null)}
+                />
+
+                {statuses.map((status) => (
+                    <Chip
+                        key={status.value}
+                        active={filters.status === status.value}
+                        label={status.label}
+                        count={counts.by_status[status.value] ?? 0}
+                        onClick={() => onStatusChange(status.value)}
+                    />
+                ))}
+
+                <button
+                    type="button"
+                    onClick={() => onFavoriteChange(!filters.favorite)}
+                    aria-pressed={filters.favorite}
+                    className={cn(
+                        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none',
+                        filters.favorite
+                            ? 'border-primary bg-primary/20 text-primary'
+                            : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                    )}
+                >
+                    <Heart
+                        aria-hidden
+                        className={cn(
+                            'h-3.5 w-3.5',
+                            filters.favorite && 'fill-primary',
+                        )}
+                    />
+                    Favoritas
+                </button>
+            </div>
+        </div>
+    );
+}
+
+interface ChipProps {
+    active: boolean;
+    label: string;
+    count: number;
+    onClick: () => void;
+}
+
+function Chip({ active, label, count, onClick }: ChipProps) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            className={cn(
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none',
+                active
+                    ? 'border-primary bg-primary/20 text-primary'
+                    : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
+            )}
+        >
+            {label}
+            <span className="rounded-full bg-background/50 px-1.5 text-[10px] font-black text-foreground/80">
+                {count}
+            </span>
+        </button>
+    );
+}

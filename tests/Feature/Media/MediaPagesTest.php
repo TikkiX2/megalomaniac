@@ -1,0 +1,74 @@
+<?php
+
+use App\Media\Enums\MediaSource;
+use App\Media\Enums\MediaStatus;
+use App\Media\Enums\MediaType;
+use App\Media\Enums\ProgressUnit;
+use App\Models\MediaEntry;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->withoutVite();
+});
+
+/**
+ * The pinned summary shape consumed by the library views, in order.
+ *
+ * @return array<int, string>
+ */
+function mediaPagesSummaryKeys(): array
+{
+    return [
+        'id', 'type', 'type_label', 'title', 'year', 'creator', 'cover_url',
+        'status', 'status_label', 'rating', 'progress_current', 'progress_total',
+        'progress_unit', 'unit_label', 'progress_percent', 'favorite',
+        'review_excerpt', 'external_source', 'external_source_label', 'updated_at',
+    ];
+}
+
+it('renders the multimedia library page with the pinned props', function () {
+    $user = User::factory()->create();
+
+    MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'type' => MediaType::Anime,
+        'title' => 'Frieren',
+        'status' => MediaStatus::InProgress,
+        'progress_current' => 3,
+        'progress_total' => 12,
+        'progress_unit' => ProgressUnit::Episodes,
+        'rating' => 8,
+        'external_source' => MediaSource::AniList,
+        'external_id' => '154587',
+    ]);
+
+    MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'type' => MediaType::Book,
+        'title' => 'Dune',
+        'status' => MediaStatus::Pending,
+    ]);
+
+    $this->actingAs($user)->get('/multimedia')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('media/Index', false)
+            ->has('entries', 2)
+            ->where('entries.0', fn ($entry): bool => $entry->keys()->all() === mediaPagesSummaryKeys())
+            ->has('options.types', 6)
+            ->has('options.statuses', 4)
+            ->where('options.types', fn ($types): bool => $types->pluck('value')->sort()->values()->all() === collect(MediaType::values())->sort()->values()->all())
+            ->where('options.types', fn ($types): bool => $types->every(fn ($option): bool => is_array($option)
+                && array_keys($option) === ['value', 'label']
+                && is_string($option['label'])
+                && $option['label'] !== ''))
+            ->where('options.statuses', fn ($statuses): bool => $statuses->pluck('value')->sort()->values()->all() === collect(MediaStatus::values())->sort()->values()->all())
+            ->where('options.statuses', fn ($statuses): bool => $statuses->every(fn ($option): bool => is_array($option)
+                && array_keys($option) === ['value', 'label']
+                && is_string($option['label'])
+                && $option['label'] !== '')));
+});

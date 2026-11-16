@@ -1,0 +1,143 @@
+import {
+    BookMarked,
+    BookOpen,
+    Clapperboard,
+    Disc3,
+    Gamepad2,
+    LayoutGrid,
+    LibraryBig,
+    List,
+    MonitorPlay,
+    Tv,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type {
+    MediaEntrySummary,
+    MediaStatusValue,
+    MediaTypeValue,
+    MediaViewMode,
+} from '@/types/media';
+
+/** `localStorage` slot that keeps the last view mode between visits. */
+export const MEDIA_VIEW_STORAGE_KEY = 'media-view';
+
+export const DEFAULT_MEDIA_VIEW: MediaViewMode = 'console';
+
+export interface MediaViewModeOption {
+    value: MediaViewMode;
+    label: string;
+    icon: LucideIcon;
+}
+
+export const viewModes: MediaViewModeOption[] = [
+    { value: 'console', label: 'Consola', icon: MonitorPlay },
+    { value: 'grid', label: 'Cuadrícula', icon: LayoutGrid },
+    { value: 'shelf', label: 'Estantería', icon: LibraryBig },
+    { value: 'list', label: 'Lista', icon: List },
+];
+
+export const typeIcon: Record<MediaTypeValue, LucideIcon> = {
+    movie: Clapperboard,
+    album: Disc3,
+    book: BookOpen,
+    manga: BookMarked,
+    anime: Tv,
+    game: Gamepad2,
+};
+
+/**
+ * Tailwind classes per cover-less entry. Only Ember tokens, so a missing
+ * remote poster still looks like part of the library.
+ */
+const coverGradients: Record<MediaTypeValue, string> = {
+    movie: 'from-primary/40 via-secondary to-background',
+    album: 'from-secondary via-primary/25 to-background',
+    book: 'from-muted via-secondary to-background',
+    manga: 'from-primary/30 via-card to-background',
+    anime: 'from-primary/25 via-muted to-background',
+    game: 'from-primary/35 via-background to-secondary',
+};
+
+export function coverFallback(entry: MediaEntrySummary): string {
+    return `bg-gradient-to-br ${coverGradients[entry.type]}`;
+}
+
+/**
+ * Chip/badge tone per status: the active work carries the Ember accent, the
+ * finished one keeps an outline, the pending/dropped ones stay quiet.
+ */
+export function statusTone(status: MediaStatusValue): string {
+    switch (status) {
+        case 'in_progress':
+            return 'border-primary/50 bg-primary/20 text-primary';
+        case 'completed':
+            return 'border-primary/30 bg-primary/10 text-foreground';
+        case 'dropped':
+            return 'border-border bg-muted/60 text-muted-foreground';
+        case 'pending':
+        default:
+            return 'border-border bg-secondary text-muted-foreground';
+    }
+}
+
+/** `12 / 24 episodios`, or just the counter when the total is unknown. */
+export function formatProgress(entry: MediaEntrySummary): string {
+    const unit = entry.unit_label ?? '';
+    const total = entry.progress_total;
+
+    if (total === null || total <= 0) {
+        if (entry.progress_current <= 0 || unit === '') {
+            return entry.progress_current > 0
+                ? String(entry.progress_current)
+                : '';
+        }
+
+        return `${entry.progress_current} ${unit}`;
+    }
+
+    return `${entry.progress_current} / ${total} ${unit}`.trim();
+}
+
+/** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
+export function formatMeta(entry: MediaEntrySummary): string {
+    return [entry.year ?? null, entry.creator ?? null]
+        .filter((part): part is string | number => part !== null && part !== '')
+        .join(' · ');
+}
+
+export function progressAriaLabel(entry: MediaEntrySummary): string {
+    return `Progreso de ${entry.title}: ${entry.progress_percent}%`;
+}
+
+/**
+ * Reads the persisted view mode. Storage can be unavailable (private mode,
+ * disabled cookies), so every access is guarded and falls back to the
+ * console layout.
+ */
+export function readStoredView(): MediaViewMode {
+    if (typeof window === 'undefined') {
+        return DEFAULT_MEDIA_VIEW;
+    }
+
+    try {
+        const stored = window.localStorage.getItem(MEDIA_VIEW_STORAGE_KEY);
+
+        return viewModes.some((mode) => mode.value === stored)
+            ? (stored as MediaViewMode)
+            : DEFAULT_MEDIA_VIEW;
+    } catch {
+        return DEFAULT_MEDIA_VIEW;
+    }
+}
+
+export function storeView(view: MediaViewMode): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    try {
+        window.localStorage.setItem(MEDIA_VIEW_STORAGE_KEY, view);
+    } catch {
+        // A blocked storage must never break the view switch.
+    }
+}

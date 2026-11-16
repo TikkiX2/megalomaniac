@@ -6,6 +6,7 @@ import {
     Contact,
     Dumbbell,
     FolderKanban,
+    Gamepad2,
     HeartPulse,
     LayoutGrid,
     NotebookPen,
@@ -112,6 +113,14 @@ export const navAreas: NavArea[] = [
                 ],
             },
         ],
+    },
+    {
+        key: 'media',
+        title: 'Multimedia',
+        icon: Gamepad2,
+        href: '/multimedia',
+        match: ['/multimedia'],
+        groups: [{ items: [{ title: 'Biblioteca', href: '/multimedia' }] }],
     },
     {
         key: 'ai',
