@@ -4,6 +4,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
 import {
+    cardAriaLabel,
     coverFallback,
     formatMeta,
     formatProgress,
@@ -88,7 +89,7 @@ export default function MediaPoster({
         <button
             type="button"
             onClick={() => onSelect(entry.id)}
-            aria-label={`${entry.title} — ${entry.type_label}, ${entry.status_label}`}
+            aria-label={cardAriaLabel(entry)}
             aria-current={selected ? 'true' : undefined}
             className={cn(
                 'group relative flex w-full flex-col overflow-hidden rounded-xl border bg-card text-left shadow-lg shadow-black/30 transition duration-200 outline-none hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-primary/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:hover:translate-y-0',

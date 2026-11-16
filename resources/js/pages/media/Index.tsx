@@ -5,6 +5,7 @@ import { CoverImage } from '@/components/media/MediaPoster';
 import MediaTabs from '@/components/media/MediaTabs';
 import MediaToolbar from '@/components/media/MediaToolbar';
 import {
+    cardAriaLabel,
     formatMeta,
     formatProgress,
     progressAriaLabel,
@@ -35,6 +36,19 @@ import type {
 const PARTIAL_PROPS = ['entries', 'counts', 'filters', 'hero'];
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+/**
+ * Whether the URL carries a filter. The hero always reflects the whole
+ * library, so it steps aside as soon as the list is narrowed.
+ */
+function hasActiveFilters(filters: MediaFilters): boolean {
+    return (
+        filters.q !== '' ||
+        filters.type !== null ||
+        filters.status !== null ||
+        filters.favorite
+    );
+}
 
 export default function Index({
     entries,
@@ -132,12 +146,7 @@ export default function Index({
         navigate({ q: '', type: null, status: null, favorite: false });
     };
 
-    const hasFilters =
-        filters.q !== '' ||
-        filters.type !== null ||
-        filters.status !== null ||
-        filters.favorite ||
-        search.trim() !== '';
+    const hasFilters = hasActiveFilters(filters) || search.trim() !== '';
 
     const viewProps = {
         entries,
@@ -177,13 +186,15 @@ export default function Index({
                     </Button>
                 </header>
 
-                {hero !== null && (
-                    <HeroBand
-                        entry={hero}
-                        onSelect={setSelectedId}
-                        selected={selectedId === hero.id}
-                    />
-                )}
+                {hero !== null &&
+                    entries.length > 0 &&
+                    !hasActiveFilters(filters) && (
+                        <HeroBand
+                            entry={hero}
+                            onSelect={setSelectedId}
+                            selected={selectedId === hero.id}
+                        />
+                    )}
 
                 <MediaTabs
                     types={options.types}
@@ -246,7 +257,7 @@ function HeroBand({ entry, onSelect, selected }: HeroBandProps) {
         <button
             type="button"
             onClick={() => onSelect(entry.id)}
-            aria-label={`Continuar ${entry.title} — ${entry.type_label}`}
+            aria-label={`Continuar: ${cardAriaLabel(entry)}`}
             className={`group relative block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-lg shadow-black/40 transition-colors outline-none hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none ${
                 selected
                     ? 'border-primary ring-2 ring-primary/30'

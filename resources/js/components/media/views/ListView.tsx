@@ -2,7 +2,12 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
 import { CoverImage } from '../MediaPoster';
-import { formatMeta, formatProgress, progressAriaLabel } from '../shared';
+import {
+    cardAriaLabel,
+    formatMeta,
+    formatProgress,
+    progressAriaLabel,
+} from '../shared';
 import StatusBadge from '../StatusBadge';
 
 interface ListViewProps {
@@ -32,7 +37,7 @@ export default function ListView({
                     'hidden px-3 pb-1 text-[10px] font-black tracking-[0.15em] text-muted-foreground uppercase md:grid',
                 )}
             >
-                <span className="w-10">Portada</span>
+                <span className="w-10 truncate">Portada</span>
                 <span>Título</span>
                 <span>Tipo</span>
                 <span>Estado</span>
@@ -47,7 +52,7 @@ export default function ListView({
                         <button
                             type="button"
                             onClick={() => onSelect(entry.id)}
-                            aria-label={`${entry.title} — ${entry.type_label}, ${entry.status_label}`}
+                            aria-label={cardAriaLabel(entry)}
                             aria-current={
                                 selectedId === entry.id ? 'true' : undefined
                             }

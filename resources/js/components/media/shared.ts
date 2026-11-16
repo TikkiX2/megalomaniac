@@ -109,6 +109,49 @@ export function progressAriaLabel(entry: MediaEntrySummary): string {
     return `Progreso de ${entry.title}: ${entry.progress_percent}%`;
 }
 
+/** `19 de 28 episodios`: the same counter as `formatProgress`, spoken form. */
+function spokenProgress(entry: MediaEntrySummary): string {
+    const unit =
+        entry.unit_label === null || entry.unit_label === ''
+            ? ''
+            : ` ${entry.unit_label}`;
+    const total = entry.progress_total;
+
+    if (total === null || total <= 0) {
+        return entry.progress_current > 0
+            ? `${entry.progress_current}${unit}`
+            : '';
+    }
+
+    return `${entry.progress_current} de ${total}${unit}`;
+}
+
+/**
+ * Accessible name of a library card.
+ *
+ * `aria-label` replaces the whole subtree for assistive technology, so the
+ * progress and rating that the card paints have to travel inside the label.
+ * Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9.2 de 10`.
+ */
+export function cardAriaLabel(entry: MediaEntrySummary): string {
+    const parts = [`${entry.title} — ${entry.type_label}`, entry.status_label];
+    const progress = spokenProgress(entry);
+
+    if (progress !== '') {
+        parts.push(progress);
+
+        if (entry.progress_percent > 0) {
+            parts.push(`${entry.progress_percent}%`);
+        }
+    }
+
+    if (entry.rating !== null) {
+        parts.push(`${entry.rating.toFixed(1)} de 10`);
+    }
+
+    return parts.join(', ');
+}
+
 /**
  * Reads the persisted view mode. Storage can be unavailable (private mode,
  * disabled cookies), so every access is guarded and falls back to the

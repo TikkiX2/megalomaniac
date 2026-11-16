@@ -67,7 +67,7 @@ export default function ConsoleView({
                         </span>
                     </div>
 
-                    <div className="-mx-1 flex snap-x snap-mandatory [scrollbar-width:thin] gap-3 overflow-x-auto px-1 pb-2">
+                    <div className="-mx-1 flex snap-x snap-mandatory [scrollbar-width:thin] gap-3 overflow-x-auto px-1 pt-1 pb-2">
                         {group.entries.map((entry) => (
                             <MediaTile
                                 key={entry.id}

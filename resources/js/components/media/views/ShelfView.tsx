@@ -18,7 +18,7 @@ export default function ShelfView({
     selectedId,
 }: ShelfViewProps) {
     return (
-        <div className="-mx-1 flex animate-in snap-x snap-mandatory [scrollbar-width:thin] gap-5 overflow-x-auto px-1 pb-6 duration-300 fade-in-0 motion-reduce:animate-none">
+        <div className="-mx-1 flex animate-in snap-x snap-mandatory [scrollbar-width:thin] gap-5 overflow-x-auto px-1 pt-1 pb-6 duration-300 fade-in-0 motion-reduce:animate-none">
             {entries.map((entry) => (
                 <div
                     key={entry.id}
