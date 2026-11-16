@@ -7,6 +7,8 @@ interface MediaDetailFieldsProps {
     creator: string;
     synopsis: string;
     titleError: string | null;
+    /** Locks the inputs while a save or a background refresh is in flight. */
+    disabled?: boolean;
     onChange: (patch: {
         title?: string;
         creator?: string;
@@ -23,6 +25,7 @@ export default function MediaDetailFields({
     creator,
     synopsis,
     titleError,
+    disabled = false,
     onChange,
 }: MediaDetailFieldsProps) {
     return (
@@ -46,6 +49,7 @@ export default function MediaDetailFields({
                     value={title}
                     maxLength={255}
                     aria-required
+                    disabled={disabled}
                     aria-invalid={titleError !== null || undefined}
                     aria-describedby={
                         titleError === null
@@ -78,6 +82,7 @@ export default function MediaDetailFields({
                     id="media-detail-creator"
                     value={creator}
                     maxLength={255}
+                    disabled={disabled}
                     onChange={(event) =>
                         onChange({ creator: event.target.value })
                     }
@@ -97,6 +102,7 @@ export default function MediaDetailFields({
                     value={synopsis}
                     rows={4}
                     maxLength={20000}
+                    disabled={disabled}
                     onChange={(event) =>
                         onChange({ synopsis: event.target.value })
                     }

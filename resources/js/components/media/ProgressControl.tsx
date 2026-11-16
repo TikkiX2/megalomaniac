@@ -12,8 +12,12 @@ interface ProgressControlProps {
     entryId: number;
     current: number;
     total: number | null;
+    /** Total in its string form: the editable draft of the input. */
+    totalValue: string;
     unitLabel: string | null;
     percent: number;
+    disabled?: boolean;
+    onTotalChange: (value: string) => void;
     onChanged: () => void;
 }
 
@@ -22,13 +26,19 @@ interface ProgressControlProps {
  *
  * −/+ and the numeric input share one `current` payload; the server clamps an
  * overshoot and derives the status/dates, so the component never guesses.
+ * The total is part of the editable draft of the sheet instead: it is typed
+ * here and saved with the rest of the form, and the sheet's PATCH re-clamps
+ * `current` when the total shrinks below it.
  */
 export default function ProgressControl({
     entryId,
     current,
     total,
+    totalValue,
     unitLabel,
     percent,
+    disabled = false,
+    onTotalChange,
     onChanged,
 }: ProgressControlProps) {
     const [posting, setPosting] = useState(false);
@@ -36,7 +46,7 @@ export default function ProgressControl({
     const [resetToken, setResetToken] = useState(0);
 
     const send = (value: number) => {
-        if (posting) {
+        if (posting || disabled) {
             return;
         }
 
@@ -94,9 +104,12 @@ export default function ProgressControl({
                 entryId={entryId}
                 current={current}
                 total={total}
+                totalValue={totalValue}
                 unitLabel={unitLabel}
                 posting={posting}
+                disabled={disabled}
                 onSend={send}
+                onTotalChange={onTotalChange}
             />
             <Progress
                 value={percent}
@@ -119,9 +132,12 @@ interface ProgressFieldProps {
     entryId: number;
     current: number;
     total: number | null;
+    totalValue: string;
     unitLabel: string | null;
     posting: boolean;
+    disabled: boolean;
     onSend: (value: number) => void;
+    onTotalChange: (value: string) => void;
 }
 
 /**
@@ -132,14 +148,19 @@ function ProgressField({
     entryId,
     current,
     total,
+    totalValue,
     unitLabel,
     posting,
+    disabled,
     onSend,
+    onTotalChange,
 }: ProgressFieldProps) {
     const [draft, setDraft] = useState(String(current));
     const inputId = `media-progress-${entryId}`;
+    const totalId = `media-progress-total-${entryId}`;
+    const unitId = `media-progress-unit-${entryId}`;
     const unit = unitLabel ?? '';
-    const totalLabel = total === null ? '—' : String(total);
+    const locked = posting || disabled;
 
     const commitDraft = () => {
         const parsed = Number.parseInt(draft, 10);
@@ -165,7 +186,7 @@ function ProgressField({
                 variant="outline"
                 size="icon"
                 onClick={() => onSend(current - 1)}
-                disabled={posting || current <= 0}
+                disabled={locked || current <= 0}
                 aria-label="Restar uno al progreso"
                 className="h-9 w-9 shrink-0 border-border bg-card"
             >
@@ -191,7 +212,7 @@ function ProgressField({
                         commitDraft();
                     }
                 }}
-                disabled={posting}
+                disabled={locked}
                 className="h-9 w-16 border-border bg-card px-2 text-center font-bold tabular-nums"
             />
 
@@ -201,7 +222,7 @@ function ProgressField({
                 size="icon"
                 onClick={() => onSend(current + 1)}
                 disabled={
-                    posting || (total !== null && total > 0 && current >= total)
+                    locked || (total !== null && total > 0 && current >= total)
                 }
                 aria-label="Sumar uno al progreso"
                 className="h-9 w-9 shrink-0 border-border bg-card"
@@ -209,9 +230,40 @@ function ProgressField({
                 <Plus aria-hidden className="h-4 w-4" />
             </Button>
 
-            <span className="truncate text-sm text-muted-foreground tabular-nums">
-                / {totalLabel}
-                {unit === '' ? '' : ` ${unit}`}
+            <span
+                aria-hidden
+                className="shrink-0 text-sm text-muted-foreground"
+            >
+                /
+            </span>
+
+            <label htmlFor={totalId} className="sr-only">
+                Total de la obra{unit === '' ? '' : ` en ${unit}`}
+            </label>
+            <Input
+                id={totalId}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={totalValue}
+                placeholder="—"
+                aria-describedby={unit === '' ? undefined : unitId}
+                onChange={(event) =>
+                    // The column is an unsigned integer, so a 10+ digit total
+                    // would overflow on a MySQL deployment.
+                    onTotalChange(
+                        event.target.value.replace(/\D/g, '').slice(0, 9),
+                    )
+                }
+                disabled={locked}
+                className="h-9 w-16 border-border bg-card px-2 text-center font-bold tabular-nums"
+            />
+
+            <span
+                id={unitId}
+                className="min-w-0 truncate text-sm text-muted-foreground"
+            >
+                {unit}
             </span>
         </div>
     );

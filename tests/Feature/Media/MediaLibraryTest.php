@@ -134,6 +134,28 @@ it('searches titles, creators and review text', function () {
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->all() === ['Annihilation']));
 });
 
+it('does not treat the search text as a like pattern', function () {
+    $user = User::factory()->create();
+
+    mediaLibraryEntry($user, ['title' => 'Dune']);
+    mediaLibraryEntry($user, ['title' => 'Arrival']);
+
+    // Before escaping, `%` matched the whole library and `_` matched any
+    // single character, so a literal search widened instead of narrowing.
+    $this->actingAs($user)->get('/multimedia?q=%')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('entries', 0)
+            ->where('filters.q', '%'));
+
+    $this->actingAs($user)->get('/multimedia?q=D_ne')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('entries', 0));
+
+    $this->actingAs($user)->get('/multimedia?q=Dune')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('entries', 1));
+});
+
 it('counts every entry of the user regardless of filters', function () {
     $user = User::factory()->create();
 

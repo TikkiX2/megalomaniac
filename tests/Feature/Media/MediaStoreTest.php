@@ -109,6 +109,57 @@ it('stores an imported candidate with its metadata and review text', function ()
         ->and($entry->finished_at)->toBeNull();
 });
 
+it('fills the missing fields of an imported candidate from its source', function () {
+    bindMediaStoreManager(new MediaSourceManager([new FakeMediaProvider]));
+
+    $user = User::factory()->create();
+
+    // A minimal candidate: only the identity and the title the dialog edited.
+    $this->actingAs($user)->post('/multimedia', [
+        'type' => 'movie',
+        'external_source' => 'tmdb',
+        'external_id' => '603',
+        'title' => 'Dune (editada)',
+    ])->assertRedirect(route('media.index'))
+        ->assertSessionHas('success', 'Obra añadida.');
+
+    $entry = MediaEntry::query()->sole();
+
+    expect($entry->title)->toBe('Dune (editada)')
+        ->and($entry->original_title)->toBe('Dune')
+        ->and($entry->year)->toBe(2021)
+        ->and($entry->creator)->toBe('Denis Villeneuve')
+        ->and($entry->synopsis)->toBe('Paul Atreides llega a Arrakis.')
+        ->and($entry->cover_url)->toBe('https://image.tmdb.org/t/p/w500/poster.jpg')
+        ->and($entry->genres)->toBe(['Science Fiction'])
+        ->and($entry->metadata)->toBe(['runtime' => 155])
+        ->and($entry->progress_total)->toBe(1);
+});
+
+it('keeps the submitted fields over the copy of the source', function () {
+    bindMediaStoreManager(new MediaSourceManager([new FakeMediaProvider]));
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/multimedia', [
+        'type' => 'movie',
+        'external_source' => 'tmdb',
+        'external_id' => '603',
+        'title' => 'Dune',
+        'year' => 1999,
+        'creator' => 'Autoría propia',
+        'synopsis' => 'Sinopsis escrita a mano.',
+    ])->assertRedirect(route('media.index'));
+
+    $entry = MediaEntry::query()->sole();
+
+    expect($entry->year)->toBe(1999)
+        ->and($entry->creator)->toBe('Autoría propia')
+        ->and($entry->synopsis)->toBe('Sinopsis escrita a mano.')
+        // The fields the form left empty still come from the provider.
+        ->and($entry->cover_url)->toBe('https://image.tmdb.org/t/p/w500/poster.jpg');
+});
+
 it('stores a manual entry with the defaults of its type', function () {
     $user = User::factory()->create();
 

@@ -70,7 +70,7 @@ Un único `resources/js/pages/media/Index.tsx` con cuatro modos persistidos en `
 
 | Modo | Componente | Uso |
 |---|---|---|
-| Consola | `views/ConsoleView.tsx` | Estanterías horizontales, una por estado (En curso, En la fila, Terminadas, Abandonadas). |
+| Consola | `views/ConsoleView.tsx` | Estanterías horizontales, una por estado, con **En curso siempre primero** (En curso, En la fila, Terminadas, Abandonadas) y las vacías omitidas. |
 | Cuadrícula | `views/GridView.tsx` | Pared de posters, 2 columnas en móvil hasta 6 en pantallas anchas. |
 | Estantería | `views/ShelfView.tsx` | Rail horizontal con snap y posters grandes con reflejo. |
 | Lista | `views/ListView.tsx` | Filas compactas con título, creador, estado y rating. |

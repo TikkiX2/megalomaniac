@@ -35,7 +35,10 @@ class MediaLibraryController extends Controller
         $entries = MediaEntry::query()
             ->forUser($user)
             ->when($search !== '', function (Builder $query) use ($search): void {
-                $term = '%'.$search.'%';
+                // A literal `%` or `_` is part of the title the user is
+                // looking for, not a wildcard: without escaping, a search for
+                // `_` would match every row of the library.
+                $term = '%'.addcslashes($search, '%_\\').'%';
 
                 $query->where(fn (Builder $query) => $query
                     ->where('title', 'like', $term)

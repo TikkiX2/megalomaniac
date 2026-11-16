@@ -89,6 +89,8 @@ interface MediaDraft {
     creator: string;
     synopsis: string;
     status: MediaStatusValue;
+    /** Total of the progress bar in its string form; `''` means no total. */
+    progressTotal: string;
     rating: number | null;
     favorite: boolean;
     review: YooptaValue;
@@ -141,10 +143,26 @@ function draftFromEntry(entry: MediaEntryDetail): MediaDraft {
         creator: entry.creator ?? '',
         synopsis: entry.synopsis ?? '',
         status: entry.status,
+        progressTotal:
+            entry.progress_total === null ? '' : String(entry.progress_total),
         rating: entry.rating,
         favorite: entry.favorite,
         review: entry.review,
     };
+}
+
+/**
+ * Parses the total of the draft. An empty (or unparsable) field means the
+ * entry has no total, which the API accepts as `null`.
+ */
+function totalFromDraft(value: string): number | null {
+    if (value.trim() === '') {
+        return null;
+    }
+
+    const parsed = Number.parseInt(value, 10);
+
+    return Number.isNaN(parsed) ? null : parsed;
 }
 
 /**
@@ -153,8 +171,9 @@ function draftFromEntry(entry: MediaEntryDetail): MediaDraft {
  * `detail` is replaced wholesale, so progress counters, unit labels and the
  * derived dates always come from the server. The editable draft only takes
  * the fields the server owns among its inputs (`status`): the review, rating,
- * favorite, title, creator and synopsis stay exactly as the user left them,
- * otherwise a progress bump would silently throw away a typed review.
+ * favorite, title, creator, synopsis and progress total stay exactly as the
+ * user left them, otherwise a progress bump would silently throw away a typed
+ * review or an unsaved total.
  */
 function mergeServerFields(
     draft: MediaDraft,
@@ -305,6 +324,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
             status: draft.status,
             rating: draft.rating,
             favorite: draft.favorite,
+            progress_total: totalFromDraft(draft.progressTotal),
             review:
                 yooptaToText(draft.review) === ''
                     ? null
@@ -362,6 +382,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     };
 
     const title = detail?.title ?? 'Detalle de la obra';
+    const busy = saving || refreshing;
     const meta =
         loadError !== null
             ? 'No se pudo cargar la ficha.'
@@ -432,6 +453,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                             creator={draft.creator}
                             synopsis={draft.synopsis}
                             titleError={titleError}
+                            disabled={busy}
                             onChange={patchDraft}
                         />
 
@@ -464,8 +486,9 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                                                 })
                                             }
                                             aria-pressed={active}
+                                            disabled={busy}
                                             className={cn(
-                                                'h-8 rounded-md px-2 text-xs font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
+                                                'h-8 rounded-md px-2 text-xs font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none',
                                                 active
                                                     ? 'bg-primary text-primary-foreground'
                                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -481,16 +504,21 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                         <ProgressControl
                             entryId={detail.id}
                             current={detail.progress_current}
-                            total={detail.progress_total}
+                            total={totalFromDraft(draft.progressTotal)}
+                            totalValue={draft.progressTotal}
                             unitLabel={detail.unit_label}
                             percent={detail.progress_percent}
+                            disabled={busy}
+                            onTotalChange={(progressTotal) =>
+                                patchDraft({ progressTotal })
+                            }
                             onChanged={refresh}
                         />
 
                         <RatingInput
                             value={draft.rating}
                             onChange={(rating) => patchDraft({ rating })}
-                            disabled={saving || refreshing}
+                            disabled={busy}
                         />
 
                         <section
@@ -507,6 +535,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                                 key={entryId}
                                 value={draft.review}
                                 onChange={(review) => patchDraft({ review })}
+                                readOnly={busy}
                                 className="min-h-32 border-border bg-card text-sm"
                             />
                         </section>
@@ -518,6 +547,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                                 patchDraft({ favorite: !draft.favorite })
                             }
                             aria-pressed={draft.favorite}
+                            disabled={busy}
                             className={cn(
                                 'w-full justify-start border-border bg-card',
                                 draft.favorite &&

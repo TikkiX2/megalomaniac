@@ -75,7 +75,7 @@ Orden canónico: `movie, album, book, manga, anime, game`.
 | `completed` | Terminada |
 | `dropped` | Abandonada |
 
-Orden canónico: `pending, in_progress, completed, dropped`. Es también el orden de los chips y de las estanterías de la vista Consola ("En curso", "En la fila", "Terminadas", "Abandonadas").
+Orden canónico: `pending, in_progress, completed, dropped`. Es el orden de los chips de estado. La vista Consola no lo sigue: sus estanterías ponen «En curso» primero (`in_progress, pending, completed, dropped`) y omiten las vacías, para que lo que se está viendo ahora quede arriba.
 
 ### Fuentes (`MediaSource`)
 

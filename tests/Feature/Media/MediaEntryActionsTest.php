@@ -257,6 +257,45 @@ it('ignores type, source and external id on update', function () {
         ->and($entry->external_id)->toBeNull();
 });
 
+it('updates the total and re-clamps the current progress', function () {
+    $user = User::factory()->create();
+    $entry = mediaActionEntry($user, [
+        'status' => MediaStatus::InProgress,
+        'progress_current' => 18,
+        'progress_total' => 24,
+        'progress_unit' => ProgressUnit::Episodes,
+    ]);
+
+    $this->actingAs($user)->patch('/multimedia/'.$entry->id, ['progress_total' => 12])
+        ->assertRedirect();
+
+    $entry->refresh();
+
+    expect($entry->progress_total)->toBe(12)
+        ->and($entry->progress_current)->toBe(12)
+        ->and($entry->status)->toBe(MediaStatus::InProgress)
+        ->and($entry->progress_unit)->toBe(ProgressUnit::Episodes);
+});
+
+it('clears the total while keeping the current progress', function () {
+    $user = User::factory()->create();
+    $entry = mediaActionEntry($user, [
+        'status' => MediaStatus::InProgress,
+        'progress_current' => 7,
+        'progress_total' => 24,
+        'progress_unit' => ProgressUnit::Pages,
+    ]);
+
+    $this->actingAs($user)->patch('/multimedia/'.$entry->id, ['progress_total' => null])
+        ->assertRedirect();
+
+    $entry->refresh();
+
+    expect($entry->progress_total)->toBeNull()
+        ->and($entry->progress_current)->toBe(7)
+        ->and($entry->status)->toBe(MediaStatus::InProgress);
+});
+
 it('clamps progress to the total and completes the entry', function () {
     $user = User::factory()->create();
     $entry = mediaActionEntry($user, [
