@@ -266,6 +266,37 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
     return parts.join(', ');
 }
 
+/** Characters of the hero review quoted in its accessible name. */
+export const HERO_REVIEW_LABEL_LIMIT = 120;
+
+/**
+ * Hero excerpt for the accessible name: one line, at most ~120 characters.
+ *
+ * The hero is a single button, so its `aria-label` replaces the whole subtree
+ * and the visible review panel would otherwise be unreachable for assistive
+ * technology. Returns `null` when there is nothing to quote.
+ */
+export function heroReviewLabel(
+    excerpt: string | null,
+    limit = HERO_REVIEW_LABEL_LIMIT,
+): string | null {
+    const text = excerpt?.replace(/\s+/g, ' ').trim() ?? '';
+
+    if (text === '') {
+        return null;
+    }
+
+    if (text.length <= limit) {
+        return text;
+    }
+
+    const cut = text.slice(0, limit);
+    const lastSpace = cut.lastIndexOf(' ');
+    const head = lastSpace > limit / 2 ? cut.slice(0, lastSpace) : cut;
+
+    return `${head.trimEnd()}…`;
+}
+
 /**
  * Reads the persisted view mode. Storage can be unavailable (private mode,
  * disabled cookies), so every access is guarded and falls back to the

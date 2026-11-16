@@ -8,6 +8,7 @@ import {
     cardAriaLabel,
     formatProgress,
     formatRatingValue,
+    heroReviewLabel,
     progressAriaLabel,
     progressFillMotion,
 } from './shared';
@@ -39,12 +40,19 @@ export default function MediaHero({
     }
 
     const hasAside = hero.rating !== null || hero.review_excerpt !== null;
+    const reviewLabel = heroReviewLabel(hero.review_excerpt);
+    // The whole band is the button, so the quote has to travel inside the
+    // accessible name; otherwise the visible review panel is skipped.
+    const ariaLabel =
+        reviewLabel === null
+            ? `Continuar: ${cardAriaLabel(hero)}`
+            : `Continuar: ${cardAriaLabel(hero)} — «${reviewLabel}»`;
 
     return (
         <button
             type="button"
             onClick={() => onOpen(hero.id)}
-            aria-label={`Continuar: ${cardAriaLabel(hero)}`}
+            aria-label={ariaLabel}
             aria-current={selected ? 'true' : undefined}
             className={cn(
                 'group relative block w-full animate-in overflow-hidden rounded-2xl border bg-card text-left shadow-lg shadow-black/40 transition-colors duration-500 fade-in-0 outline-none slide-in-from-bottom-2 hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:animate-none motion-reduce:transition-none',
