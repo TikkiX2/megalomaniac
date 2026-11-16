@@ -114,10 +114,17 @@ export interface MediaCounts {
     by_status: Record<MediaStatusValue, number>;
 }
 
+/** One-shot flash message shared by the Inertia middleware. */
+export interface MediaFlashProps {
+    success?: string | null;
+    error?: string | null;
+}
+
 export interface MediaIndexProps {
     entries: MediaEntrySummary[];
     hero: MediaEntrySummary | null;
     counts: MediaCounts;
     filters: MediaFilters;
     options: MediaOptions;
+    flash?: MediaFlashProps;
 }

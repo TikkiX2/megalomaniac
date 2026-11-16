@@ -324,6 +324,30 @@ it('falls back to the submitted metadata when the source lookup fails', function
         ->and($entry->external_id)->toBe('603');
 });
 
+it('redirects to the filtered library when return_to is present', function () {
+    $this->actingAs(User::factory()->create())->post('/multimedia', mediaStorePayload([
+        'return_to' => '/multimedia?type=anime&status=in_progress',
+    ]))->assertRedirect('/multimedia?type=anime&status=in_progress')
+        ->assertSessionHas('success', 'Obra añadida.');
+
+    expect(MediaEntry::query()->count())->toBe(1);
+});
+
+it('rejects a return_to outside the multimedia area', function (string $returnTo) {
+    $this->actingAs(User::factory()->create())
+        ->postJson('/multimedia', mediaStorePayload(['return_to' => $returnTo]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('return_to');
+
+    expect(MediaEntry::query()->count())->toBe(0);
+})->with([
+    'external url' => ['https://evil.example.com/multimedia'],
+    'protocol relative' => ['//evil.example.com/multimedia'],
+    'other area' => ['/finance?tab=1'],
+    'traversal' => ['/multimedia/../finance'],
+    'suffix' => ['/multimediafoo'],
+]);
+
 it('redirects guests to the login page', function () {
     $this->post('/multimedia', mediaStorePayload())
         ->assertRedirect('/login');

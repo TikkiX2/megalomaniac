@@ -202,6 +202,16 @@ function candidateKey(candidate: MediaCandidate): string {
     return `${candidate.source}:${candidate.external_id}`;
 }
 
+/**
+ * Library URL the dialog was opened from.
+ *
+ * The server validates it against the `/multimedia` prefix and redirects there
+ * after a store, so the filters and search of the page survive the visit.
+ */
+function currentReturnTo(): string {
+    return `${window.location.pathname}${window.location.search}`;
+}
+
 function fieldId(field: string): string {
     return `media-add-${field.replaceAll('_', '-')}`;
 }
@@ -231,8 +241,6 @@ interface AddMediaDialogProps {
     /** Active library tab, so the dialog opens on the type being looked at. */
     defaultType: MediaTypeValue;
     onOpenChange: (open: boolean) => void;
-    /** Successful store: the page restores its filters before closing. */
-    onStored: () => void;
 }
 
 /**
@@ -248,7 +256,6 @@ export default function AddMediaDialog({
     types,
     defaultType,
     onOpenChange,
-    onStored,
 }: AddMediaDialogProps) {
     const [mode, setMode] = useState<DialogMode>('search');
     const [type, setType] = useState<MediaTypeValue>(defaultType);
@@ -351,9 +358,13 @@ export default function AddMediaDialog({
                     setFailedSources([]);
                     setSearched(false);
                     setSearchError(
-                        status === '429'
-                            ? 'Demasiadas búsquedas seguidas. Esperá unos segundos y reintentá.'
-                            : 'No se pudo buscar. Revisá la conexión e intentá de nuevo.',
+                        status === '419'
+                            ? 'Tu sesión expiró. Recargá la página y volvé a buscar.'
+                            : status === '422'
+                              ? 'La búsqueda no es válida. Revisá el tipo o probá con otro título.'
+                              : status === '429'
+                                ? 'Demasiadas búsquedas seguidas. Esperá unos segundos y reintentá.'
+                                : 'No se pudo buscar. Revisá la conexión e intentá de nuevo.',
                     );
                 })
                 .finally(() => {
@@ -445,7 +456,6 @@ export default function AddMediaDialog({
     const stored = () => {
         cancelSearch();
         onOpenChange(false);
-        onStored();
     };
 
     const handleOpenChange = (next: boolean) => {
@@ -466,20 +476,24 @@ export default function AddMediaDialog({
         setFormError(null);
         setErrors({});
 
-        router.post(media.store().url, candidatePayload(candidate), {
-            preserveScroll: true,
-            onSuccess: stored,
-            onError: (serverErrors) => {
-                setErrors(serverErrors);
-                setFormError(
-                    firstMessage(
-                        serverErrors,
-                        'No se pudo añadir la obra. Intentá de nuevo.',
-                    ),
-                );
+        router.post(
+            media.store().url,
+            { ...candidatePayload(candidate), return_to: currentReturnTo() },
+            {
+                preserveScroll: true,
+                onSuccess: stored,
+                onError: (serverErrors) => {
+                    setErrors(serverErrors);
+                    setFormError(
+                        firstMessage(
+                            serverErrors,
+                            'No se pudo añadir la obra. Intentá de nuevo.',
+                        ),
+                    );
+                },
+                onFinish: () => setSubmittingKey(null),
             },
-            onFinish: () => setSubmittingKey(null),
-        });
+        );
     };
 
     const submitManual = (event: FormEvent<HTMLFormElement>) => {
@@ -526,33 +540,37 @@ export default function AddMediaDialog({
 
         setSubmittingManual(true);
 
-        router.post(media.store().url, manualPayload(type, manual), {
-            preserveScroll: true,
-            onSuccess: stored,
-            onError: (serverErrors) => {
-                setErrors(serverErrors);
+        router.post(
+            media.store().url,
+            { ...manualPayload(type, manual), return_to: currentReturnTo() },
+            {
+                preserveScroll: true,
+                onSuccess: stored,
+                onError: (serverErrors) => {
+                    setErrors(serverErrors);
 
-                const unmapped = Object.entries(serverErrors).find(
-                    ([field]) => !MANUAL_FIELDS.has(field),
-                );
+                    const unmapped = Object.entries(serverErrors).find(
+                        ([field]) => !MANUAL_FIELDS.has(field),
+                    );
 
-                setFormError(
-                    unmapped?.[1] ??
-                        (Object.keys(serverErrors).length === 0
-                            ? 'No se pudo añadir la obra. Intentá de nuevo.'
-                            : null),
-                );
+                    setFormError(
+                        unmapped?.[1] ??
+                            (Object.keys(serverErrors).length === 0
+                                ? 'No se pudo añadir la obra. Intentá de nuevo.'
+                                : null),
+                    );
 
-                const firstInvalid = Object.keys(serverErrors).find((field) =>
-                    MANUAL_FIELDS.has(field),
-                );
+                    const firstInvalid = Object.keys(serverErrors).find(
+                        (field) => MANUAL_FIELDS.has(field),
+                    );
 
-                if (firstInvalid !== undefined) {
-                    document.getElementById(fieldId(firstInvalid))?.focus();
-                }
+                    if (firstInvalid !== undefined) {
+                        document.getElementById(fieldId(firstInvalid))?.focus();
+                    }
+                },
+                onFinish: () => setSubmittingManual(false),
             },
-            onFinish: () => setSubmittingManual(false),
-        });
+        );
     };
 
     const source = sourceLabel[typePrimarySource[type]];
@@ -632,6 +650,7 @@ export default function AddMediaDialog({
                                         }
                                         placeholder="Título de la obra…"
                                         autoComplete="off"
+                                        maxLength={120}
                                         aria-describedby="media-add-source-hint"
                                         className="h-9 border-border bg-card pr-9 pl-9 text-sm placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
                                     />

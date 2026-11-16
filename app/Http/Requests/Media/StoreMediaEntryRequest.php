@@ -38,6 +38,10 @@ class StoreMediaEntryRequest extends FormRequest
             'type' => ['required', Rule::enum(MediaType::class)],
             'external_source' => ['required', Rule::enum(MediaSource::class)],
             'external_id' => ['nullable', 'string', 'max:128'],
+            // The index URL the dialog was opened from, so a store can return
+            // to the same filters. Only this area is accepted: an absolute URL
+            // here would be an open redirect.
+            'return_to' => ['nullable', 'string', 'max:2048', 'regex:/^\/multimedia(\?.*)?$/'],
             'title' => ['required', 'string', 'max:255'],
             'original_title' => ['nullable', 'string', 'max:255'],
             'year' => ['nullable', 'integer', 'between:1,2100'],

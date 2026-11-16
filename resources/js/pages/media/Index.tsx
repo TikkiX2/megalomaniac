@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowRight, LibraryBig, Plus, Star } from 'lucide-react';
+import { ArrowRight, LibraryBig, Plus, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AddMediaDialog from '@/components/media/AddMediaDialog';
 import MediaDetailSheet from '@/components/media/MediaDetailSheet';
@@ -58,6 +58,7 @@ export default function Index({
     counts,
     filters,
     options,
+    flash,
 }: MediaIndexProps) {
     const [view, setView] = useState<MediaViewMode>(readStoredView);
     const [search, setSearch] = useState(filters.q);
@@ -76,9 +77,12 @@ export default function Index({
     // instead of on a stale render.
     const filtersRef = useRef<MediaFilters>(filters);
 
-    // Filters visible when the add dialog opened. The store redirects to the
-    // bare index, so they have to be restored by hand afterwards.
-    const filtersBeforeAdd = useRef<MediaFilters | null>(null);
+    // Flash banners can be dismissed; the key changes when a new message
+    // arrives, so the next one shows up again without an effect.
+    const [dismissedFlash, setDismissedFlash] = useState<string | null>(null);
+    const flashMessage = flash?.success ?? flash?.error ?? null;
+    const flashKey = `${flash?.success ?? ''}|${flash?.error ?? ''}`;
+    const showFlash = flashMessage !== null && dismissedFlash !== flashKey;
 
     useEffect(() => {
         filtersRef.current = filters;
@@ -162,21 +166,9 @@ export default function Index({
     }, []);
 
     const openAdd = useCallback(() => {
-        filtersBeforeAdd.current = filtersRef.current;
         setAddSession((session) => session + 1);
         setAddOpen(true);
     }, []);
-
-    // After a successful store the dialog closes and the filters the user was
-    // looking at are re-applied; the redirect alone would drop them.
-    const handleAdded = useCallback(() => {
-        const snapshot = filtersBeforeAdd.current;
-        filtersBeforeAdd.current = null;
-
-        if (snapshot !== null && hasActiveFilters(snapshot)) {
-            navigate(snapshot);
-        }
-    }, [navigate]);
 
     const viewProps = {
         entries,
@@ -215,6 +207,27 @@ export default function Index({
                         Añadir obra
                     </Button>
                 </header>
+
+                {showFlash && (
+                    <div
+                        role={flash?.success ? 'status' : 'alert'}
+                        className={`flex items-start justify-between gap-3 rounded-xl border p-3 text-sm ${
+                            flash?.success
+                                ? 'border-primary/30 bg-primary/10 text-primary'
+                                : 'border-destructive/40 bg-destructive/10 text-destructive'
+                        }`}
+                    >
+                        <p className="font-bold">{flashMessage}</p>
+                        <button
+                            type="button"
+                            onClick={() => setDismissedFlash(flashKey)}
+                            aria-label="Descartar aviso"
+                            className="-m-1 shrink-0 rounded-full p-1 opacity-80 transition-opacity outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                        >
+                            <X aria-hidden className="h-4 w-4" />
+                        </button>
+                    </div>
+                )}
 
                 {hero !== null &&
                     entries.length > 0 &&
@@ -280,7 +293,6 @@ export default function Index({
                     types={options.types}
                     defaultType={filters.type ?? 'movie'}
                     onOpenChange={setAddOpen}
-                    onStored={handleAdded}
                 />
             </div>
         </>

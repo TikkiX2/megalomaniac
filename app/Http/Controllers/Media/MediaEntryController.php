@@ -29,10 +29,14 @@ class MediaEntryController extends Controller
     public function store(StoreMediaEntryRequest $request, MediaEntryService $service, MediaSourceManager $manager): RedirectResponse
     {
         $data = $this->enrich($request->validated(), $manager);
+        $returnTo = $data['return_to'] ?? null;
+        unset($data['return_to']);
 
         $service->create($request->user(), $data);
 
-        return redirect()->route('media.index')->with('success', 'Obra añadida.');
+        return redirect()
+            ->to(is_string($returnTo) ? $returnTo : route('media.index'))
+            ->with('success', 'Obra añadida.');
     }
 
     public function show(MediaEntry $mediaEntry): MediaEntryResource
