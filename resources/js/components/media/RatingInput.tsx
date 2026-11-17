@@ -10,7 +10,7 @@ interface RatingInputProps {
 const STARS = [0, 1, 2, 3, 4];
 
 /**
- * 0–10 rating in half steps.
+ * 0–10 rating in 0.1 steps.
  *
  * The stars are a decorative read of the value; the range input is the
  * keyboard/mobile control and the clear button removes the rating entirely.
@@ -82,7 +82,7 @@ export default function RatingInput({
                 value={value ?? RATING_MIN}
                 disabled={disabled}
                 onChange={(event) => onChange(Number(event.target.value))}
-                aria-label="Puntuación de 0 a 10 en pasos de 0,5"
+                aria-label="Puntuación de 0 a 10 en pasos de 0,1"
                 aria-valuetext={formatRating(value)}
                 className="h-9 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
             />
