@@ -53,7 +53,7 @@ export const progressFillMotion =
 /** Rating scale of the detail sheet: 0 to 10 in half steps. */
 export const RATING_MIN = 0;
 export const RATING_MAX = 10;
-export const RATING_STEP = 0.5;
+export const RATING_STEP = 0.1;
 
 /**
  * `8,5` / `9`: Spanish decimal comma, no forced decimal for whole ratings.
