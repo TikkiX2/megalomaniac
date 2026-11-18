@@ -74,7 +74,7 @@ export default function PersonalTasksIndex({ tasks, projects, savedViews, boardC
     const { data, setData, post, processing, reset, errors } = useForm({
         title: '',
         description: null as any,
-        status: 'Pending',
+        status: boardColumns[0]?.key ?? 'Pending',
         priority: 'Normal',
         project_id: filters.project_id ? String(filters.project_id) : '',
         due_date: '',
@@ -167,9 +167,9 @@ export default function PersonalTasksIndex({ tasks, projects, savedViews, boardC
                                             <Select value={data.status} onValueChange={v => setData('status', v)}>
                                                 <SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="Pending">Pendiente</SelectItem>
-                                                    <SelectItem value="In Progress">En Progreso</SelectItem>
-                                                    <SelectItem value="Done">Hecho</SelectItem>
+                                                    {boardColumns.map((column) => (
+                                                        <SelectItem key={column.id} value={column.key}>{column.label}</SelectItem>
+                                                    ))}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -223,7 +223,7 @@ export default function PersonalTasksIndex({ tasks, projects, savedViews, boardC
 
                     <SavedViewsBar savedViews={savedViews} currentView={view} currentFilters={filters} />
 
-                    <TaskFilters filters={filters} projects={projects} />
+                    <TaskFilters filters={filters} projects={projects} columns={boardColumns} />
 
                     <Tabs value={view} onValueChange={v => setView(v as TaskViewType)} className="w-full">
                         <TabsList className="bg-card border border-border w-full justify-start overflow-auto">

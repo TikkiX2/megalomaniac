@@ -5,14 +5,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { PersonalProject } from '@/types/personal';
+import type { BoardColumn, PersonalProject } from '@/types/personal';
 
 interface Props {
     filters: Record<string, any>;
     projects: PersonalProject[];
+    columns: BoardColumn[];
 }
 
-export default function TaskFilters({ filters, projects }: Props) {
+export default function TaskFilters({ filters, projects, columns }: Props) {
     const [search, setSearch] = useState(filters.search || '');
 
     useEffect(() => {
@@ -47,9 +48,9 @@ export default function TaskFilters({ filters, projects }: Props) {
                     <SelectTrigger className="w-36 bg-card border-border h-9"><SelectValue placeholder="Estado" /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">Todos</SelectItem>
-                        <SelectItem value="Pending">Pendiente</SelectItem>
-                        <SelectItem value="In Progress">En Progreso</SelectItem>
-                        <SelectItem value="Done">Hecho</SelectItem>
+                        {columns.map((column) => (
+                            <SelectItem key={column.id} value={column.key}>{column.label}</SelectItem>
+                        ))}
                     </SelectContent>
                 </Select>
 
