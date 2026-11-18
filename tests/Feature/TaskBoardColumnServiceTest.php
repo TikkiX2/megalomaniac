@@ -14,9 +14,11 @@ it('creates default columns lazily for a user', function () {
 
     $columns = TaskBoardColumnService::defaultColumnsFor($user);
 
-    expect($columns)->toHaveCount(3)
-        ->and($columns->pluck('key')->all())->toBe(['Pending', 'In Progress', 'Done'])
-        ->and($columns->firstWhere('key', 'Done')->is_done)->toBeTrue();
+    expect($columns)->toHaveCount(5)
+        ->and($columns->pluck('key')->all())->toBe(['Pending', 'In Progress', 'Done', 'Cancelled', 'Postponed'])
+        ->and($columns->firstWhere('key', 'Done')->is_done)->toBeTrue()
+        ->and($columns->firstWhere('key', 'Cancelled')->is_done)->toBeTrue()
+        ->and($columns->firstWhere('key', 'Postponed')->is_done)->toBeTrue();
 });
 
 it('seeds personal and freelance projects with their vocabularies', function () {
@@ -27,8 +29,8 @@ it('seeds personal and freelance projects with their vocabularies', function () 
     TaskBoardColumnService::seedFor($personal);
     TaskBoardColumnService::seedFor($freelance);
 
-    expect($personal->boardColumns()->pluck('key')->all())->toBe(['Pending', 'In Progress', 'Done'])
-        ->and($freelance->boardColumns()->pluck('key')->all())->toBe(['To Do', 'In Progress', 'Done']);
+    expect($personal->boardColumns()->pluck('key')->all())->toBe(['Pending', 'In Progress', 'Done', 'Cancelled', 'Postponed'])
+        ->and($freelance->boardColumns()->pluck('key')->all())->toBe(['To Do', 'In Progress', 'Done', 'Cancelled', 'Postponed']);
 });
 
 it('does not duplicate columns when seeding twice', function () {
@@ -38,7 +40,7 @@ it('does not duplicate columns when seeding twice', function () {
     TaskBoardColumnService::seedFor($project);
     TaskBoardColumnService::seedFor($project);
 
-    expect($project->boardColumns()->count())->toBe(3);
+    expect($project->boardColumns()->count())->toBe(5);
 });
 
 it('propagates is_done to tasks when toggling a column', function () {
@@ -59,9 +61,9 @@ it('resolves status keys for a project or the user default', function () {
     $user = User::factory()->create();
     $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'freelance']);
 
-    expect(TaskBoardColumnService::statusKeys($project, $user))->toBe(['To Do', 'In Progress', 'Done'])
+    expect(TaskBoardColumnService::statusKeys($project, $user))->toBe(['To Do', 'In Progress', 'Done', 'Cancelled', 'Postponed'])
         ->and(TaskBoardColumnService::firstStatusKey($project, $user))->toBe('To Do')
-        ->and(TaskBoardColumnService::statusKeys(null, $user))->toBe(['Pending', 'In Progress', 'Done'])
+        ->and(TaskBoardColumnService::statusKeys(null, $user))->toBe(['Pending', 'In Progress', 'Done', 'Cancelled', 'Postponed'])
         ->and(TaskBoardColumnService::firstStatusKey(null, $user))->toBe('Pending');
 });
 

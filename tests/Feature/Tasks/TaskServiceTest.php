@@ -89,3 +89,41 @@ it('completes and deletes tasks with ownership checks', function () {
     $service->delete($user, $task);
     expect(ProjectTask::find($task->id))->toBeNull();
 });
+
+it('closes cancelled and postponed tasks and counts them in project progress', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal']);
+    $service = app(TaskService::class);
+
+    $cancelled = $service->create($user, ['title' => 'Cancelada', 'project_id' => $project->id], 'personal');
+    $postponed = $service->create($user, ['title' => 'Pospuesta', 'project_id' => $project->id], 'personal');
+    $open = $service->create($user, ['title' => 'Abierta', 'project_id' => $project->id], 'personal');
+
+    $service->update($user, $cancelled, ['status' => 'Cancelled']);
+    $service->update($user, $postponed, ['status' => 'Postponed']);
+
+    expect($cancelled->fresh()->is_done)->toBeTrue()
+        ->and($postponed->fresh()->is_done)->toBeTrue()
+        ->and(ProjectTask::where('user_id', $user->id)->pending()->pluck('id')->all())->toBe([$open->id])
+        ->and($project->fresh()->progress)->toBe(67);
+
+    $service->update($user, $postponed, ['status' => 'Pending']);
+
+    expect($postponed->fresh()->is_done)->toBeFalse()
+        ->and($project->fresh()->progress)->toBe(33);
+});
+
+it('keeps cancelled and postponed tasks done after a project type change', function () {
+    $user = User::factory()->create();
+    $client = \App\Models\Client::factory()->create(['user_id' => $user->id]);
+    $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal', 'client_id' => null]);
+    $service = app(TaskService::class);
+
+    $task = $service->create($user, ['title' => 'Pospuesta', 'project_id' => $project->id], 'personal');
+    $service->update($user, $task, ['status' => 'Postponed']);
+
+    app(\App\Services\Projects\ProjectTypeService::class)->changeType($user, $project, 'freelance', $client->id);
+
+    expect($task->fresh()->status)->toBe('Postponed')
+        ->and($task->fresh()->is_done)->toBeTrue();
+});

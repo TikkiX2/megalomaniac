@@ -17,6 +17,8 @@ class TaskBoardColumnService
         ['key' => 'Pending', 'label' => 'Pendiente', 'color' => 'amber', 'is_done' => false],
         ['key' => 'In Progress', 'label' => 'En Progreso', 'color' => 'primary', 'is_done' => false],
         ['key' => 'Done', 'label' => 'Hecho', 'color' => 'emerald', 'is_done' => true],
+        ['key' => 'Cancelled', 'label' => 'Cancelado', 'color' => 'rose', 'is_done' => true],
+        ['key' => 'Postponed', 'label' => 'Pospuesto', 'color' => 'violet', 'is_done' => true],
     ];
 
     /** @var array<int, array{key: string, label: string, color: string, is_done: bool}> */
@@ -24,6 +26,8 @@ class TaskBoardColumnService
         ['key' => 'To Do', 'label' => 'Pendiente', 'color' => 'amber', 'is_done' => false],
         ['key' => 'In Progress', 'label' => 'En Progreso', 'color' => 'primary', 'is_done' => false],
         ['key' => 'Done', 'label' => 'Completada', 'color' => 'emerald', 'is_done' => true],
+        ['key' => 'Cancelled', 'label' => 'Cancelado', 'color' => 'rose', 'is_done' => true],
+        ['key' => 'Postponed', 'label' => 'Pospuesto', 'color' => 'violet', 'is_done' => true],
     ];
 
     /**

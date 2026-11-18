@@ -91,10 +91,10 @@ class ProjectTypeService
             ?? $columns->first()?->key;
 
         $project->tasks()->get()->each(function (ProjectTask $task) use ($columns, $doneKey, $firstKey): void {
-            if ($task->is_done && $doneKey !== null) {
-                $status = $doneKey;
-            } elseif ($columns->contains(fn ($column): bool => $column->key === $task->status)) {
+            if ($columns->contains(fn ($column): bool => $column->key === $task->status)) {
                 $status = $task->status;
+            } elseif ($task->is_done && $doneKey !== null) {
+                $status = $doneKey;
             } else {
                 $status = $firstKey;
             }
@@ -103,9 +103,11 @@ class ProjectTypeService
                 return;
             }
 
+            $column = $columns->firstWhere('key', $status);
+
             $task->update([
                 'status' => $status,
-                'is_done' => $status === $doneKey,
+                'is_done' => $column?->is_done ?? $status === $doneKey,
             ]);
         });
     }
