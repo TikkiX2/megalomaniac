@@ -29,7 +29,7 @@ import {
 import { csrfHeaders } from '@/lib/csrf';
 import type { BoardColumn } from '@/types/personal';
 
-export const COLUMN_COLORS = ['amber', 'primary', 'emerald', 'sky', 'violet', 'slate'] as const;
+export const COLUMN_COLORS = ['amber', 'primary', 'emerald', 'sky', 'violet', 'rose', 'slate'] as const;
 
 const DOT_CLASSES: Record<string, string> = {
     amber: 'bg-amber-500',
@@ -37,6 +37,7 @@ const DOT_CLASSES: Record<string, string> = {
     emerald: 'bg-emerald-500',
     sky: 'bg-sky-500',
     violet: 'bg-violet-500',
+    rose: 'bg-rose-500',
     slate: 'bg-slate-500',
 };
 
@@ -46,6 +47,7 @@ const ACCENT_CLASSES: Record<string, string> = {
     emerald: 'border-emerald-500/20',
     sky: 'border-sky-500/20',
     violet: 'border-violet-500/20',
+    rose: 'border-rose-500/20',
     slate: 'border-slate-500/20',
 };
 

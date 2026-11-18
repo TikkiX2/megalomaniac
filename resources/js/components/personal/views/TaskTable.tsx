@@ -22,6 +22,8 @@ const statusStyle: Record<string, string> = {
     'Done': 'bg-emerald-500/20 text-emerald-600 border-emerald-500/20',
     'Completada': 'bg-emerald-500/20 text-emerald-600',
     'Completed': 'bg-emerald-500/20 text-emerald-600',
+    'Cancelled': 'bg-rose-500/20 text-rose-500 border-rose-500/20',
+    'Postponed': 'bg-violet-500/20 text-violet-400 border-violet-500/20',
 };
 
 const priorityStyle: Record<string, string> = {
@@ -37,7 +39,7 @@ export default function TaskTable({ tasks, sortField, sortDirection, onTaskClick
     };
 
     const handleStatusToggle = (task: PersonalTask) => {
-        const isDone = ['Done', 'Completada', 'Completed', 'done'].includes(task.status);
+        const isDone = task.is_done;
         router.patch(`/personal/tasks/${task.id}`, { status: isDone ? 'Pending' : 'Done' }, { preserveScroll: true });
     };
 
@@ -65,10 +67,10 @@ export default function TaskTable({ tasks, sortField, sortDirection, onTaskClick
                 <TableBody>
                     {tasks.map((task) => (
                         <TableRow key={task.id} className="border-border hover:bg-accent/50 cursor-pointer" onClick={() => onTaskClick?.(task)}>
-                            <TableCell onClick={(e) => e.stopPropagation()}><Checkbox checked={['Done', 'Completada', 'Completed'].includes(task.status)} onCheckedChange={() => handleStatusToggle(task)} /></TableCell>
+                            <TableCell onClick={(e) => e.stopPropagation()}><Checkbox checked={task.is_done} onCheckedChange={() => handleStatusToggle(task)} /></TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
-                                    <span className={`font-semibold text-sm ${['Done', 'Completada', 'Completed'].includes(task.status) ? 'line-through text-muted-foreground' : ''}`}>{task.title}</span>
+                                    <span className={`font-semibold text-sm ${task.is_done ? 'line-through text-muted-foreground' : ''}`}>{task.title}</span>
                                     {task.estimated_time && <span className="text-xs text-muted-foreground">{task.estimated_time} min</span>}
                                 </div>
                             </TableCell>
@@ -76,7 +78,7 @@ export default function TaskTable({ tasks, sortField, sortDirection, onTaskClick
                             <TableCell>{task.priority ? <Badge variant="outline" className={`text-[10px] ${priorityStyle[task.priority] || ''}`}>{task.priority}</Badge> : <span className="text-muted-foreground text-xs">—</span>}</TableCell>
                             <TableCell className="text-xs">
                                 {task.due_date ? (
-                                    <span className={new Date(task.due_date) < new Date() && !['Done', 'Completada', 'Completed'].includes(task.status) ? 'text-destructive font-bold' : ''}>
+                                    <span className={new Date(task.due_date) < new Date() && !task.is_done ? 'text-destructive font-bold' : ''}>
                                         {new Date(task.due_date).toLocaleDateString()}
                                     </span>
                                 ) : '—'}

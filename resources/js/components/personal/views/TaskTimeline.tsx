@@ -57,7 +57,7 @@ export default function TaskTimeline({ tasks, onTaskClick }: Props) {
                     const end = task.due_date ? new Date(task.due_date).getTime() : start;
                     const left = ((start - min) / range) * 100;
                     const width = Math.max(2, ((end - start) / range) * 100);
-                    const isDone = ['Done', 'Completada', 'Completed'].includes(task.status);
+                    const isDone = task.is_done;
 
                     return (
                         <div key={task.id} className="flex items-center gap-2 h-8">
