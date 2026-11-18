@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Client;
 use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Models\User;
+use App\Services\Projects\ProjectTypeService;
 use App\Services\Tasks\TaskService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -115,14 +117,14 @@ it('closes cancelled and postponed tasks and counts them in project progress', f
 
 it('keeps cancelled and postponed tasks done after a project type change', function () {
     $user = User::factory()->create();
-    $client = \App\Models\Client::factory()->create(['user_id' => $user->id]);
+    $client = Client::factory()->create(['user_id' => $user->id]);
     $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal', 'client_id' => null]);
     $service = app(TaskService::class);
 
     $task = $service->create($user, ['title' => 'Pospuesta', 'project_id' => $project->id], 'personal');
     $service->update($user, $task, ['status' => 'Postponed']);
 
-    app(\App\Services\Projects\ProjectTypeService::class)->changeType($user, $project, 'freelance', $client->id);
+    app(ProjectTypeService::class)->changeType($user, $project, 'freelance', $client->id);
 
     expect($task->fresh()->status)->toBe('Postponed')
         ->and($task->fresh()->is_done)->toBeTrue();

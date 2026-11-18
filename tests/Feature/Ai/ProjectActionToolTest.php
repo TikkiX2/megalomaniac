@@ -61,7 +61,7 @@ it('creates a project with the requested type and markdown description', functio
     $blocks = collect($project->description)->sortBy(fn (array $block): int => $block['meta']['order'] ?? 0)->values();
 
     expect($project)->not->toBeNull()
-        ->and($project->boardColumns()->pluck('key')->all())->toBe(['To Do', 'In Progress', 'Done'])
+        ->and($project->boardColumns()->pluck('key')->all())->toBe(['To Do', 'In Progress', 'Done', 'Cancelled', 'Postponed'])
         ->and($blocks)->toHaveCount(1)
         ->and($blocks[0]['type'])->toBe('Paragraph')
         ->and($blocks[0]['value'][0]['children'][0]['text'])->toBe('Landing nueva');
