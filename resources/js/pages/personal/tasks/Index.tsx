@@ -74,7 +74,7 @@ export default function PersonalTasksIndex({ tasks, projects, savedViews, boardC
     const { data, setData, post, processing, reset, errors } = useForm({
         title: '',
         description: null as any,
-        status: boardColumns[0]?.key ?? 'Pending',
+        status: boardColumns.find((column) => !column.is_done)?.key ?? 'Pending',
         priority: 'Normal',
         project_id: filters.project_id ? String(filters.project_id) : '',
         due_date: '',
@@ -172,6 +172,7 @@ export default function PersonalTasksIndex({ tasks, projects, savedViews, boardC
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            {errors.status && <p className="text-xs text-destructive">{errors.status}</p>}
                                         </div>
                                         <div className="flex flex-col gap-2">
                                             <Label>Prioridad</Label>

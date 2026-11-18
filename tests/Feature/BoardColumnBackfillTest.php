@@ -50,3 +50,28 @@ it('moves tasks from the removed columns to Done on rollback', function () {
         ->and($task->fresh()->is_done)->toBeTrue()
         ->and(TaskBoardColumn::whereIn('key', ['Cancelled', 'Postponed'])->exists())->toBeFalse();
 });
+
+it('appends the new columns after custom columns without reordering them', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal']);
+
+    TaskBoardColumn::whereIn('key', ['Cancelled', 'Postponed'])->delete();
+
+    $project->boardColumns()->where('key', 'Done')->update(['sort_order' => 0]);
+    $project->boardColumns()->where('key', 'In Progress')->update(['sort_order' => 1]);
+    $project->boardColumns()->where('key', 'Pending')->update(['sort_order' => 2]);
+    TaskBoardColumn::create([
+        'user_id' => $user->id,
+        'project_id' => $project->id,
+        'key' => 'review',
+        'label' => 'Revisión',
+        'color' => 'sky',
+        'sort_order' => 3,
+        'is_done' => false,
+    ]);
+
+    $this->migration->up();
+
+    expect($project->boardColumns()->pluck('key')->all())
+        ->toBe(['Done', 'In Progress', 'Pending', 'review', 'Cancelled', 'Postponed']);
+});

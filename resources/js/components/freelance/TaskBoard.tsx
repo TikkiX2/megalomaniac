@@ -663,6 +663,7 @@ function TaskCard({
     };
 
     const currentIdx = columns.findIndex((column) => column.key === resolveColumnKey(task.status, columns));
+    const currentCol = currentIdx >= 0 ? columns[currentIdx] : null;
     const prevCol = currentIdx > 0 ? columns[currentIdx - 1] : null;
     const nextCol = currentIdx >= 0 && currentIdx < columns.length - 1 ? columns[currentIdx + 1] : null;
 
@@ -794,8 +795,8 @@ function TaskCard({
                             {nextCol.label} <ChevronRight className="h-3 w-3" />
                         </Button>
                     ) : (
-                        <Badge variant="outline" className="flex-1 justify-center h-7 bg-emerald-500/10 border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
-                            ✓ Completada
+                        <Badge variant="outline" className={`flex-1 justify-center h-7 text-[10px] font-black uppercase tracking-wider ${currentCol?.is_done ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-muted border-border text-muted-foreground'}`}>
+                            {currentCol?.is_done ? '✓ ' : ''}{currentCol?.label ?? '—'}
                         </Badge>
                     )}
                 </div>

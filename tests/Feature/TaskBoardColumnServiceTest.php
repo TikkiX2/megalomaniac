@@ -98,3 +98,17 @@ it('returns null when the status is unknown in both scopes', function () {
     expect(TaskBoardColumnService::ensureColumnForScope($project, $user, 'nope'))->toBeNull()
         ->and(TaskBoardColumnService::ensureColumnForScope(null, $user, 'nope'))->toBeNull();
 });
+
+it('copies cancelled and postponed defaults into a project scope with is_done', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal']);
+    TaskBoardColumnService::seedFor($project);
+
+    $project->boardColumns()->whereIn('key', ['Cancelled', 'Postponed'])->delete();
+
+    $column = TaskBoardColumnService::ensureColumnForScope($project, $user, 'Postponed');
+
+    expect($column)->not->toBeNull()
+        ->and($column->project_id)->toBe($project->id)
+        ->and($column->is_done)->toBeTrue();
+});

@@ -59,12 +59,23 @@ class PersonalTaskController extends Controller
         return new ProjectTaskResource($task->load('properties'));
     }
 
-    public function update(StorePersonalTaskRequest $request, ProjectTask $task): JsonResponse
+    public function update(StorePersonalTaskRequest $request, ProjectTask $task): ProjectTaskResource
     {
         abort_if($task->user_id !== $request->user()->id, 403);
         abort_if($task->project_id !== null, 404);
 
-        $task->update($request->validated());
+        $data = $request->validated();
+
+        if (array_key_exists('status', $data)) {
+            $column = TaskBoardColumnService::columnsFor(null, $request->user())
+                ->firstWhere('key', $data['status']);
+
+            if ($column) {
+                $data['is_done'] = $column->is_done;
+            }
+        }
+
+        $task->update($data);
 
         return new ProjectTaskResource($task->fresh('properties'));
     }

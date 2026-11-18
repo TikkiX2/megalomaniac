@@ -129,3 +129,19 @@ it('keeps cancelled and postponed tasks done after a project type change', funct
     expect($task->fresh()->status)->toBe('Postponed')
         ->and($task->fresh()->is_done)->toBeTrue();
 });
+
+it('creates a cancelled task in a project whose board lacks the column', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal']);
+
+    $project->boardColumns()->where('key', 'Cancelled')->delete();
+
+    $task = app(TaskService::class)->create($user, [
+        'title' => 'Cancelada',
+        'project_id' => $project->id,
+        'status' => 'Cancelled',
+    ], 'personal');
+
+    expect($task->status)->toBe('Cancelled')
+        ->and($task->is_done)->toBeTrue();
+});
