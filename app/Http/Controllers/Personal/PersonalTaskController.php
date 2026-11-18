@@ -142,6 +142,7 @@ class PersonalTaskController extends Controller
         return Inertia::render('personal/tasks/Show', [
             'task' => $task,
             'projects' => $projects,
+            'boardColumns' => TaskBoardColumnService::columnsFor($task->project, auth()->user())->values(),
         ]);
     }
 

@@ -9,14 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { PersonalTask, PersonalProject } from '@/types/personal';
+import type { BoardColumn, PersonalTask, PersonalProject } from '@/types/personal';
 
 interface Props {
     task: PersonalTask;
     projects: PersonalProject[];
+    boardColumns: BoardColumn[];
 }
 
-export default function PersonalTaskShow({ task, projects }: Props) {
+export default function PersonalTaskShow({ task, projects, boardColumns }: Props) {
     const [description, setDescription] = useState<any>(task.description);
 
     const { data, setData, patch, processing, errors } = useForm({
@@ -91,9 +92,9 @@ export default function PersonalTaskShow({ task, projects }: Props) {
                                     <Select value={data.status} onValueChange={v => setData('status', v)}>
                                         <SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="Pending">Pendiente</SelectItem>
-                                            <SelectItem value="In Progress">En Progreso</SelectItem>
-                                            <SelectItem value="Done">Hecho</SelectItem>
+                                            {boardColumns.map((column) => (
+                                                <SelectItem key={column.id} value={column.key}>{column.label}</SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>

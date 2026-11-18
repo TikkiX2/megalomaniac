@@ -343,3 +343,19 @@ it('completes full personal flow', function () {
     $this->patch("/personal/tasks/{$task->id}/move", ['status' => 'Done'])->assertRedirect();
     expect($task->fresh()->status)->toBe('Done');
 });
+
+it('passes board columns with cancelled and postponed to the task detail page', function () {
+    $project = Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id]);
+    $task = ProjectTask::factory()->create([
+        'user_id' => $this->user->id,
+        'project_id' => $project->id,
+        'status' => 'Pending',
+        'is_done' => false,
+    ]);
+
+    $this->get("/personal/tasks/{$task->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('personal/tasks/Show')
+            ->where('boardColumns', fn ($columns) => collect($columns)->pluck('key')->all() === ['Pending', 'In Progress', 'Done', 'Cancelled', 'Postponed']));
+});
