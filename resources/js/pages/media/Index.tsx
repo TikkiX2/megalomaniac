@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import media from '@/routes/media';
 import type {
     MediaFilters,
+    MediaFlashProps,
     MediaIndexProps,
     MediaStatusValue,
     MediaTypeValue,
@@ -156,6 +157,21 @@ export default function Index({
         setSelectedId(null);
     }, []);
 
+    /**
+     * The sheet confirms its own writes, so the page flash that comes with the
+     * same redirect is marked as seen: closing the sheet does not repeat the
+     * success copy. A later flash (another message or another total) still
+     * renders.
+     */
+    const consumeFlash = useCallback(
+        (payload: MediaFlashProps) => {
+            setDismissedFlash(
+                `${payload.success ?? ''}|${payload.error ?? ''}|${counts.total}`,
+            );
+        },
+        [counts.total],
+    );
+
     const openAdd = useCallback(() => {
         setAddSession((session) => session + 1);
         setAddOpen(true);
@@ -275,6 +291,7 @@ export default function Index({
                     entryId={selectedId}
                     statuses={options.statuses}
                     onClose={handleSheetClose}
+                    onFlashConsumed={consumeFlash}
                 />
 
                 {/* Add dialog: remote search with a manual fallback. */}

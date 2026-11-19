@@ -65,7 +65,8 @@ class MediaEntry extends Model
     }
 
     /**
-     * Finished cycles, newest first: the detail sheet only shows recent ones.
+     * Finished cycles, newest first: the detail sheet lists every one of them,
+     * most recent first.
      */
     public function sessions(): HasMany
     {

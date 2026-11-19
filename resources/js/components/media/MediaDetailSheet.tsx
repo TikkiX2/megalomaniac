@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import type {
     MediaEntryDetail,
+    MediaFlashProps,
     MediaOption,
     MediaStatusValue,
 } from '@/types/media';
@@ -33,6 +34,8 @@ interface MediaDetailSheetProps {
     entryId: number | null;
     statuses: MediaOption<MediaStatusValue>[];
     onClose: () => void;
+    /** Tells the page that the sheet already showed this flash. */
+    onFlashConsumed: (flash: MediaFlashProps) => void;
 }
 
 /**
@@ -47,6 +50,7 @@ export default function MediaDetailSheet({
     entryId,
     statuses,
     onClose,
+    onFlashConsumed,
 }: MediaDetailSheetProps) {
     return (
         <Sheet
@@ -71,6 +75,7 @@ export default function MediaDetailSheet({
                         entryId={entryId}
                         statuses={statuses}
                         onClose={onClose}
+                        onFlashConsumed={onFlashConsumed}
                     />
                 )}
             </SheetContent>
@@ -82,6 +87,7 @@ interface MediaDetailPaneProps {
     entryId: number;
     statuses: MediaOption<MediaStatusValue>[];
     onClose: () => void;
+    onFlashConsumed: (flash: MediaFlashProps) => void;
 }
 
 /** Editable copy of the detail payload; `null` until the fetch resolves. */
@@ -184,11 +190,39 @@ function mergeServerFields(
 }
 
 /**
+ * Background refresh after a repeat.
+ *
+ * The server snapshots the finished cycle and resets only the fields that
+ * belong to it: status, rating, review and progress total. The rest of the
+ * draft (title, creator, synopsis, favorite) is untouched by the action, so
+ * unsaved edits to those inputs survive the new cycle. A full reseed would
+ * silently drop them.
+ */
+function mergeRepeatedFields(
+    draft: MediaDraft,
+    entry: MediaEntryDetail,
+): MediaDraft {
+    return {
+        ...draft,
+        status: entry.status,
+        rating: entry.rating,
+        review: entry.review,
+        progressTotal:
+            entry.progress_total === null ? '' : String(entry.progress_total),
+    };
+}
+
+/**
  * Loaded body of the sheet. It mounts per entry (and unmounts when the sheet
  * closes), so the draft is seeded once per entry and never re-seeded by a
  * background refresh.
  */
-function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
+function MediaDetailPane({
+    entryId,
+    statuses,
+    onClose,
+    onFlashConsumed,
+}: MediaDetailPaneProps) {
     const [detail, setDetail] = useState<MediaEntryDetail | null>(null);
     const [draft, setDraft] = useState<MediaDraft | null>(null);
     const [loading, setLoading] = useState(true);
@@ -205,12 +239,16 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     const [formError, setFormError] = useState<string | null>(null);
     const [titleError, setTitleError] = useState<string | null>(null);
 
+    // Every write shares this flag: a save cannot start while the sheet is
+    // refreshing or repeating, and the repeat cannot start during a save.
+    const busy = saving || refreshing || repeating;
+
     // Distinguishes the first load from a background refresh: only the first
     // one may replace the body with the error panel.
     const loadedRef = useRef(false);
 
     // Set by the repeat action: a new cycle clears rating, review and progress
-    // on the server, so the draft has to be rebuilt instead of merged.
+    // on the server, so the next refresh has to sync those fields once.
     const reseedRef = useRef(false);
 
     useEffect(() => {
@@ -236,9 +274,11 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                 loadedRef.current = true;
                 setDetail(payload.data);
                 setDraft((current) =>
-                    current === null || reseedRef.current
+                    current === null
                         ? draftFromEntry(payload.data)
-                        : mergeServerFields(current, payload.data),
+                        : reseedRef.current
+                          ? mergeRepeatedFields(current, payload.data)
+                          : mergeServerFields(current, payload.data),
                 );
                 reseedRef.current = false;
                 setLoadError(null);
@@ -246,8 +286,15 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
             })
             .catch(() => {
                 if (controller.signal.aborted) {
+                    // A newer reload owns the flag: let it read the reset
+                    // fields from its own response.
                     return;
                 }
+
+                // The flag is one-shot: a failed repeat refresh must not make a
+                // later, unrelated refresh reset fields the user has typed
+                // since.
+                reseedRef.current = false;
 
                 if (loadedRef.current) {
                     setRefreshError(
@@ -307,8 +354,21 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
         }
     };
 
+    /**
+     * Marks the page flash of a write the sheet already confirmed in its
+     * footer as seen, so the same success copy does not show twice once the
+     * sheet closes.
+     */
+    const consumeFlash = (flash: unknown) => {
+        const payload = flash as MediaFlashProps | undefined;
+
+        if (payload?.success != null || payload?.error != null) {
+            onFlashConsumed(payload);
+        }
+    };
+
     const save = () => {
-        if (draft === null || saving || refreshing) {
+        if (draft === null || busy) {
             return;
         }
 
@@ -345,7 +405,8 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
         router.patch(media.update(entryId).url, payload, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
+                consumeFlash(page.props.flash);
                 setNotice('Cambios guardados.');
                 refresh();
             },
@@ -360,11 +421,11 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
      * Starts a new cycle of a finished work.
      *
      * The server snapshots the current run into `media_sessions` and resets
-     * the entry, so the draft is rebuilt from the refreshed detail: merging
-     * would keep the review and rating the new cycle has to start without.
+     * only its own fields; the refresh keeps the rest of the draft so unsaved
+     * edits to the copy are not thrown away.
      */
     const repeat = () => {
-        if (repeating || saving || refreshing) {
+        if (busy) {
             return;
         }
 
@@ -379,7 +440,8 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                 // cycle in the history.
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => {
+                onSuccess: (page) => {
+                    consumeFlash(page.props.flash);
                     reseedRef.current = true;
                     setNotice('Nuevo ciclo iniciado.');
                     refresh();
@@ -393,7 +455,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     };
 
     const destroy = () => {
-        if (deleting) {
+        if (deleting || busy) {
             return;
         }
 
@@ -425,7 +487,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     };
 
     const title = detail?.title ?? 'Detalle de la obra';
-    const busy = saving || refreshing;
+    const canRepeat = detail?.status === 'completed';
     const meta =
         loadError !== null
             ? 'No se pudo cargar la ficha.'
@@ -440,10 +502,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                     .join(' · ');
 
     return (
-        <div
-            className="flex min-h-0 flex-1 flex-col"
-            aria-busy={saving || refreshing}
-        >
+        <div className="flex min-h-0 flex-1 flex-col" aria-busy={busy}>
             <SheetHeader className="shrink-0 gap-1 border-b border-border px-4 py-4 pr-12">
                 <SheetTitle className="line-clamp-2 text-lg leading-tight font-extrabold">
                     {title}
@@ -491,14 +550,16 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                     <div className="space-y-6">
                         <MediaDetailSummary detail={detail} />
 
-                        <MediaSessions
-                            sessions={detail.sessions}
-                            sessionCount={detail.session_count}
-                            canRepeat={detail.status === 'completed'}
-                            repeating={repeating}
-                            disabled={busy}
-                            onRepeat={repeat}
-                        />
+                        {(canRepeat || detail.sessions.length > 0) && (
+                            <MediaSessions
+                                sessions={detail.sessions}
+                                sessionCount={detail.session_count}
+                                canRepeat={canRepeat}
+                                repeating={repeating}
+                                disabled={busy}
+                                onRepeat={repeat}
+                            />
+                        )}
 
                         <MediaDetailFields
                             title={draft.title}
@@ -623,6 +684,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                                 type="button"
                                 variant="ghost"
                                 onClick={openConfirm}
+                                disabled={busy}
                                 className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                                 <Trash2 aria-hidden className="h-4 w-4" />
@@ -636,6 +698,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
             <MediaDetailFooter
                 saving={saving}
                 refreshing={refreshing}
+                repeating={repeating}
                 loading={loading}
                 ready={detail !== null && draft !== null}
                 formError={formError}

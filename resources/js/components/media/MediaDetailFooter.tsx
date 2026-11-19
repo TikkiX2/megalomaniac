@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 interface MediaDetailFooterProps {
     saving: boolean;
     refreshing: boolean;
+    repeating: boolean;
     loading: boolean;
     ready: boolean;
     formError: string | null;
@@ -25,6 +26,7 @@ interface MediaDetailFooterProps {
 export default function MediaDetailFooter({
     saving,
     refreshing,
+    repeating,
     loading,
     ready,
     formError,
@@ -38,6 +40,14 @@ export default function MediaDetailFooter({
             <div className="min-w-0 flex-1 text-xs font-bold text-primary">
                 {saving ? (
                     <Skeleton className="h-3 w-24" />
+                ) : repeating ? (
+                    <span
+                        role="status"
+                        className="inline-flex items-center gap-1.5 text-muted-foreground"
+                    >
+                        <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
+                        Iniciando nuevo ciclo…
+                    </span>
                 ) : formError !== null ? (
                     <span role="alert" className="text-destructive">
                         {formError}
@@ -71,7 +81,9 @@ export default function MediaDetailFooter({
                 <Button
                     type="button"
                     onClick={onSave}
-                    disabled={saving || refreshing || loading || !ready}
+                    disabled={
+                        saving || refreshing || repeating || loading || !ready
+                    }
                     className="shadow-[0_0_18px_rgba(239,68,68,0.25)]"
                 >
                     {saving && (
