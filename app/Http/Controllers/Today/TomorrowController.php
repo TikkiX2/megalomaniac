@@ -3,17 +3,18 @@
 namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Today\StoreTomorrowRequest;
 use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\ProjectTask;
+use App\Services\Today\PlanDayService;
 use App\Services\Today\TaskFilterService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class TomorrowController extends Controller
 {
-    public function show(Request $request, TaskFilterService $taskFilters)
+    public function show(Request $request, TaskFilterService $taskFilters, PlanDayService $planDayService)
     {
         $userId = $request->user()->id;
         $timezone = $request->user()->localTimezone();
@@ -40,7 +41,9 @@ class TomorrowController extends Controller
             ->with('day')
             ->get();
 
-        $targetDay = Day::with(['items' => fn ($q) => $q->where('state', '!=', 'released')])
+        // Solo los ítems sueltos del día; las ocurrencias de reglas ya vienen
+        // en la vista previa calculada, no materializada.
+        $targetDay = Day::with(['items' => fn ($q) => $q->whereNull('rule_id')->where('state', '!=', 'released')])
             ->where('user_id', $userId)
             ->whereDate('date', $date)
             ->first();
@@ -51,49 +54,14 @@ class TomorrowController extends Controller
             'pool' => $pool,
             'pendientesAyer' => $pendingYesterday,
             'dia' => $targetDay,
+            'preview' => $planDayService->preview($request->user(), $date),
             'projects' => $options['projects'],
             'availableTags' => $options['tags'],
             'filters' => $filters,
         ]);
     }
 
-    public function store(StoreTomorrowRequest $request)
-    {
-        $userId = $request->user()->id;
-        $timezone = $request->user()->localTimezone();
-        $target = $request->validated()['target'] ?? 'tomorrow';
-        $now = now($timezone);
-        $date = $target === 'today' ? $now->toDateString() : $now->copy()->addDay()->toDateString();
-        $items = $request->validated()['items'] ?? [];
-
-        foreach ($items as $it) {
-            if (! empty($it['task_id'])) {
-                $task = ProjectTask::where('id', $it['task_id'])->where('user_id', $userId)->first();
-                if (! $task || $task->archived_at) {
-                    abort(422, 'Tarea inválida.');
-                }
-            }
-        }
-
-        $day = Day::where('user_id', $userId)->whereDate('date', $date)->first()
-            ?? Day::create(['user_id' => $userId, 'date' => $date]);
-        // Reemplaza visibles (released queda como rastro invisible, no ocupa slot).
-        $day->items()->where('state', '!=', 'released')->delete();
-        foreach ($items as $it) {
-            $day->items()->create([
-                'task_id' => $it['task_id'] ?? null,
-                'title' => $it['title'],
-                'anchor' => $it['anchor'],
-                'position' => $it['position'],
-                'state' => 'pending',
-            ]);
-        }
-
-        // "Dejarlo vacío": items vacío deja el día vacío sin fricción.
-        return redirect()->route('dashboard')->with('success', $target === 'today' ? 'Hoy listo.' : 'Mañana listo.');
-    }
-
-    public function putToday(Request $request, DayItem $item)
+    public function putToday(Request $request, DayItem $item): RedirectResponse
     {
         abort_if($item->day->user_id !== $request->user()->id, 403);
         $userId = $request->user()->id;
@@ -105,12 +73,19 @@ class TomorrowController extends Controller
         // Fin del tope de 3: el día admite cualquier cantidad de ítems.
         $position = (int) ($today->items()->where('state', '!=', 'released')->max('position') ?? 0) + 1;
 
+        // El ítem se mueve entero: conserva tipo, obra, cadena y tiempos.
         $today->items()->create([
             'task_id' => $item->task_id,
+            'media_entry_id' => $item->media_entry_id,
+            'after_item_id' => $item->after_item_id,
             'title' => $item->title,
-            'anchor' => $item->anchor,
+            'kind' => $item->kind ?? 'obligation',
+            'anchor' => $item->after_item_id !== null ? 'no_anchor' : ($item->anchor ?? 'no_anchor'),
             'position' => $position,
             'state' => 'pending',
+            'start_time' => $item->start_time,
+            'duration_min' => $item->duration_min,
+            'progress_awarded' => 0,
         ]);
         $item->update(['state' => 'released']);
 

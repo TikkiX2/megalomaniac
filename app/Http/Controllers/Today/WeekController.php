@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
+use App\Models\PlanRule;
 use App\Models\ProjectTask;
 use App\Services\Today\TaskFilterService;
 use Illuminate\Http\Request;
@@ -10,6 +11,16 @@ use Inertia\Inertia;
 
 class WeekController extends Controller
 {
+    private const WEEKDAY_LABELS = [
+        'Domingo',
+        'Lunes',
+        'Martes',
+        'Miércoles',
+        'Jueves',
+        'Viernes',
+        'Sábado',
+    ];
+
     public function index(Request $request, TaskFilterService $taskFilters)
     {
         $userId = $request->user()->id;
@@ -40,6 +51,27 @@ class WeekController extends Controller
         $hasMoreCandidates = $candidateRows->count() > $limit;
         $candidates = $candidateRows->take($limit)->values();
 
+        $rules = PlanRule::where('user_id', $userId)
+            ->with([
+                'task:id,title',
+                'mediaEntry:id,title,type,cover_url,progress_current,progress_total,progress_unit',
+            ])
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PlanRule $rule): array => $this->rulePayload($rule));
+
+        $weekdays = collect(range(0, 6))
+            ->map(fn (int $weekday): array => [
+                'weekday' => $weekday,
+                'label' => self::WEEKDAY_LABELS[$weekday],
+                'rules' => $rules
+                    ->filter(fn (array $rule): bool => in_array($weekday, $rule['weekdays'], true))
+                    ->values()
+                    ->all(),
+            ])
+            ->all();
+
         return Inertia::render('today/Week', [
             'pool' => $pool,
             'overloaded' => $pool->count() > 7,
@@ -49,7 +81,41 @@ class WeekController extends Controller
             'filters' => $filters,
             'limit' => $limit,
             'hasMoreCandidates' => $hasMoreCandidates,
+            'weekdays' => $weekdays,
+            'rules' => $rules->values()->all(),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rulePayload(PlanRule $rule): array
+    {
+        return [
+            'id' => $rule->id,
+            'title' => $rule->title,
+            'kind' => $rule->kind,
+            'weekdays' => $rule->weekdays ?? [],
+            'anchor' => $rule->anchor,
+            'after_rule_id' => $rule->after_rule_id,
+            'start_time' => $rule->start_time,
+            'duration_min' => $rule->duration_min,
+            'position' => $rule->position,
+            'active' => $rule->active,
+            'task' => $rule->task ? [
+                'id' => $rule->task->id,
+                'title' => $rule->task->title,
+            ] : null,
+            'media' => $rule->mediaEntry ? [
+                'id' => $rule->mediaEntry->id,
+                'title' => $rule->mediaEntry->title,
+                'type' => $rule->mediaEntry->type?->value,
+                'cover_url' => $rule->mediaEntry->cover_url,
+                'progress_current' => $rule->mediaEntry->progress_current,
+                'progress_total' => $rule->mediaEntry->progress_total,
+                'progress_unit' => $rule->mediaEntry->progress_unit?->value,
+            ] : null,
+        ];
     }
 
     public function store(Request $request)

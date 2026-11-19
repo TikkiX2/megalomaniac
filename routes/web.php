@@ -43,6 +43,7 @@ use App\Http\Controllers\Today\ArchiveBulkController;
 use App\Http\Controllers\Today\ArchiveController;
 use App\Http\Controllers\Today\DayItemController;
 use App\Http\Controllers\Today\PlanMediaController;
+use App\Http\Controllers\Today\PlanRuleController;
 use App\Http\Controllers\Today\QueueController;
 use App\Http\Controllers\Today\TodayController;
 use App\Http\Controllers\Today\TomorrowController;
@@ -277,7 +278,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('today')->name('today.')->group(function () {
         Route::get('/', [TodayController::class, 'index'])->name('index');
         Route::get('tomorrow', [TomorrowController::class, 'show'])->name('tomorrow');
-        Route::post('tomorrow', [TomorrowController::class, 'store'])->name('tomorrow.store');
         Route::post('tomorrow/{item}/put-today', [TomorrowController::class, 'putToday'])->name('tomorrow.put-today');
         Route::post('items', [DayItemController::class, 'store'])->name('items.store');
         Route::patch('items/{item}', [DayItemController::class, 'update'])->name('items.update');
@@ -290,6 +290,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('week/search', [WeekController::class, 'search'])->name('week.search');
         Route::post('week', [WeekController::class, 'store'])->name('week.store');
         Route::delete('week/{task}', [WeekController::class, 'destroy'])->name('week.destroy');
+        Route::post('week/rules', [PlanRuleController::class, 'store'])->name('week.rules.store');
+        Route::patch('week/rules/{rule}', [PlanRuleController::class, 'update'])->name('week.rules.update');
+        Route::delete('week/rules/{rule}', [PlanRuleController::class, 'destroy'])->name('week.rules.destroy');
+        Route::post('week/rules/{rule}/toggle', [PlanRuleController::class, 'toggle'])->name('week.rules.toggle');
         Route::get('queue', [QueueController::class, 'index'])->name('queue');
         Route::get('queue/search', [QueueController::class, 'search'])->name('queue.search');
         Route::post('queue', [QueueController::class, 'store'])->name('queue.store');

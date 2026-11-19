@@ -79,19 +79,6 @@ it('builds tomorrow from the local date', function () {
         ->assertInertia(fn ($page) => $page->where('fecha', '2026-11-10'));
 });
 
-it('stores the today plan on the local date', function () {
-    Carbon::setTestNow(Carbon::parse('2026-11-10 02:00:00', 'UTC'));
-
-    $user = User::factory()->create(['timezone' => 'America/Argentina/Buenos_Aires']);
-
-    $this->actingAs($user)->post('/today/tomorrow', [
-        'target' => 'today',
-        'items' => [],
-    ])->assertRedirect(route('dashboard'));
-
-    expect(Day::where('user_id', $user->id)->whereDate('date', '2026-11-09')->exists())->toBeTrue();
-});
-
 it('puts an item into the local today', function () {
     Carbon::setTestNow(Carbon::parse('2026-11-10 02:00:00', 'UTC'));
 
