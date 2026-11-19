@@ -79,8 +79,39 @@ test('sin obra vinculada no falla', function () {
 });
 
 test('el selector devuelve solo obras del usuario', function () {
-    MediaEntry::factory()->create(['user_id' => $this->user->id, 'title' => 'Zelda']);
-    MediaEntry::factory()->create(['user_id' => User::factory()->create()->id, 'title' => 'Ajena']);
+    $own = MediaEntry::factory()->create(['user_id' => $this->user->id, 'title' => 'Zelda']);
+    // La obra ajena también coincide con la búsqueda: sin el filtro por
+    // usuario el test fallaría.
+    MediaEntry::factory()->create(['user_id' => User::factory()->create()->id, 'title' => 'Zelda de otro']);
 
-    $this->getJson('/today/media?q=zel')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Zelda');
+    $this->getJson('/today/media?q=zel')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $own->id)
+        ->assertJsonPath('data.0.title', 'Zelda');
+});
+
+test('el selector ignora mayusculas', function () {
+    $upper = MediaEntry::factory()->create(['user_id' => $this->user->id, 'title' => 'Dark Souls']);
+    $lower = MediaEntry::factory()->create(['user_id' => $this->user->id, 'title' => 'outer wilds']);
+
+    $this->getJson('/today/media?q=dark souls')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $upper->id);
+
+    $this->getJson('/today/media?q=OUTER')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $lower->id);
+});
+
+test('el selector trata los comodines como texto literal', function () {
+    MediaEntry::factory()->create(['user_id' => $this->user->id, 'title' => 'Zelda']);
+    MediaEntry::factory()->create(['user_id' => $this->user->id, 'title' => '100% Wolf']);
+
+    $this->getJson('/today/media?q=%25')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.title', '100% Wolf');
 });

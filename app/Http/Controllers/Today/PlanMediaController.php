@@ -24,7 +24,11 @@ class PlanMediaController extends Controller
             ->forUser($request->user())
             ->when($search !== '', function (Builder $query) use ($search): void {
                 // Un `%` o `_` escrito por el usuario es literal, no comodín.
-                $query->where('title', 'like', '%'.addcslashes($search, '%_\\').'%');
+                // `LOWER(...) LIKE` en vez de `ILIKE` mantiene el filtro
+                // insensible a mayúsculas tanto en Postgres como en SQLite.
+                $term = '%'.mb_strtolower(addcslashes($search, '%_\\')).'%';
+
+                $query->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [$term]);
             })
             ->latest('updated_at')
             ->latest('id')
