@@ -149,6 +149,24 @@ class MediaEntryService
     }
 
     /**
+     * Replaces the review document of an entry, and nothing else.
+     *
+     * The plain text and the excerpt are derived by the model hook on save, so
+     * assigning a null document clears them without extra work here. Autosave
+     * patches one field at a time: rating, status, progress and favorite are
+     * never touched by this write.
+     *
+     * @param  array<mixed>|null  $review
+     */
+    public function updateReview(MediaEntry $entry, ?array $review): MediaEntry
+    {
+        $entry->review = $review;
+        $entry->save();
+
+        return $entry;
+    }
+
+    /**
      * Sets the current progress and derives the status from it.
      *
      * A null or zero total can never mean "finished": it only tracks a

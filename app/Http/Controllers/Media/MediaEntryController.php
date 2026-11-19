@@ -10,6 +10,7 @@ use App\Http\Requests\Media\StoreMediaProgressNoteRequest;
 use App\Http\Requests\Media\StoreMediaSessionRequest;
 use App\Http\Requests\Media\UpdateMediaEntryRequest;
 use App\Http\Requests\Media\UpdateMediaProgressRequest;
+use App\Http\Requests\Media\UpdateMediaReviewRequest;
 use App\Http\Resources\MediaEntryResource;
 use App\Media\Enums\MediaSource;
 use App\Media\Enums\MediaType;
@@ -17,6 +18,7 @@ use App\Media\MediaSourceManager;
 use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
 use App\Services\Media\MediaProgressNoteService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 /**
@@ -57,6 +59,24 @@ class MediaEntryController extends Controller
         $service->update($mediaEntry, $request->validated());
 
         return back()->with('success', 'Obra actualizada.');
+    }
+
+    /**
+     * Autosave of the review document from the open sheet.
+     *
+     * Answers JSON instead of redirecting: the editor sends the Yoopta value
+     * while the user types and only needs the derived text back.
+     */
+    public function review(UpdateMediaReviewRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): JsonResponse
+    {
+        $review = $request->validated('review');
+        $entry = $service->updateReview($mediaEntry, is_array($review) ? $review : null);
+
+        return response()->json([
+            'review_text' => $entry->review_text,
+            'review_excerpt' => $entry->reviewExcerpt(),
+            'updated_at' => $entry->updated_at?->toIso8601String(),
+        ]);
     }
 
     public function progress(UpdateMediaProgressRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse

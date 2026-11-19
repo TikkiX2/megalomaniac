@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->prefix('multimedia')->name('media.')->g
 
     Route::get('{mediaEntry}', [MediaEntryController::class, 'show'])->name('show');
     Route::patch('{mediaEntry}', [MediaEntryController::class, 'update'])->name('update');
+    Route::patch('{mediaEntry}/review', [MediaEntryController::class, 'review'])->name('review');
     Route::delete('{mediaEntry}', [MediaEntryController::class, 'destroy'])->name('destroy');
     Route::post('{mediaEntry}/progreso', [MediaEntryController::class, 'progress'])->name('progress');
     Route::post('{mediaEntry}/repetir', [MediaEntryController::class, 'repeat'])->name('repeat');
