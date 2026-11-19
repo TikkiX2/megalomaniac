@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
+
+class PlanRule extends Model
+{
+    use HasFactory;
+
+    public const KINDS = ['obligation', 'task', 'media'];
+
+    protected $table = 'plan_rules';
+
+    protected $fillable = [
+        'user_id',
+        'title',
+        'kind',
+        'task_id',
+        'media_entry_id',
+        'weekdays',
+        'anchor',
+        'after_rule_id',
+        'start_time',
+        'duration_min',
+        'position',
+        'active',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'weekdays' => 'array',
+            'active' => 'boolean',
+            'position' => 'integer',
+            'duration_min' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(ProjectTask::class, 'task_id');
+    }
+
+    public function mediaEntry(): BelongsTo
+    {
+        return $this->belongsTo(MediaEntry::class, 'media_entry_id');
+    }
+
+    public function afterRule(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'after_rule_id');
+    }
+
+    public function chainedRules(): HasMany
+    {
+        return $this->hasMany(self::class, 'after_rule_id');
+    }
+
+    public function occurrences(): HasMany
+    {
+        return $this->hasMany(DayItem::class, 'rule_id');
+    }
+
+    public function scopeActiveForWeekday(Builder $query, int $weekday): Builder
+    {
+        return $query->where('active', true)->whereJsonContains('weekdays', $weekday);
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (PlanRule $rule): void {
+            if (! in_array($rule->kind, self::KINDS, true)) {
+                throw ValidationException::withMessages([
+                    'kind' => 'Invalid kind.',
+                ]);
+            }
+
+            if (! self::hasValidWeekdays($rule->weekdays)) {
+                throw ValidationException::withMessages([
+                    'weekdays' => 'Weekdays must be 1 to 7 unique integers between 0 and 6.',
+                ]);
+            }
+
+            if (self::createsCycle($rule)) {
+                throw ValidationException::withMessages([
+                    'after_rule_id' => 'The chain cannot contain cycles.',
+                ]);
+            }
+        });
+    }
+
+    private static function hasValidWeekdays(mixed $weekdays): bool
+    {
+        if (! is_array($weekdays) || $weekdays === [] || count($weekdays) > 7) {
+            return false;
+        }
+
+        foreach ($weekdays as $weekday) {
+            if (! is_int($weekday) || $weekday < 0 || $weekday > 6) {
+                return false;
+            }
+        }
+
+        return count(array_unique($weekdays)) === count($weekdays);
+    }
+
+    private static function createsCycle(PlanRule $rule): bool
+    {
+        $visited = [];
+        $cursor = $rule->after_rule_id === null
+            ? null
+            : static::query()->find($rule->after_rule_id);
+
+        while ($cursor !== null) {
+            if ($rule->exists && $cursor->getKey() === $rule->getKey()) {
+                return true;
+            }
+
+            if (isset($visited[$cursor->getKey()])) {
+                return true;
+            }
+
+            $visited[$cursor->getKey()] = true;
+
+            if (count($visited) > 10) {
+                return true;
+            }
+
+            $cursor = $cursor->after_rule_id === null
+                ? null
+                : static::query()->find($cursor->after_rule_id);
+        }
+
+        return false;
+    }
+}
