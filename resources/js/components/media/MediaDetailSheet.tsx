@@ -19,12 +19,14 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { csrfHeaders } from '@/lib/csrf';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import type {
     MediaEntryDetail,
     MediaFlashProps,
     MediaOption,
+    MediaReviewAutosave,
     MediaStatusValue,
 } from '@/types/media';
 import type { YooptaValue } from '@/types/personal';
@@ -148,6 +150,27 @@ function toFormValue(value: unknown): FormValue {
     return null;
 }
 
+/**
+ * Pause between the last keystroke and the autosave request.
+ *
+ * Long enough that a normal sentence is one write instead of one per word,
+ * short enough that closing the sheet right after typing is rare.
+ */
+const REVIEW_AUTOSAVE_DELAY = 900;
+
+/**
+ * Review as the API stores it: an empty document means "no review", so it is
+ * sent as `null`, exactly like the explicit save does.
+ */
+function reviewPayload(value: YooptaValue): YooptaValue | null {
+    return yooptaToText(value) === '' ? null : value;
+}
+
+/** Comparable form of a review value, used to skip writes that change nothing. */
+function reviewSignature(value: YooptaValue): string {
+    return JSON.stringify(reviewPayload(value));
+}
+
 function draftFromEntry(entry: MediaEntryDetail): MediaDraft {
     return {
         title: entry.title,
@@ -244,6 +267,7 @@ function MediaDetailPane({
     const [notice, setNotice] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
     const [titleError, setTitleError] = useState<string | null>(null);
+    const [autosave, setAutosave] = useState<MediaReviewAutosave>('idle');
 
     // Every write shares this flag: a save cannot start while the sheet is
     // refreshing or repeating, and the repeat cannot start during a save. The
@@ -257,6 +281,161 @@ function MediaDetailPane({
     // Set by the repeat action: a new cycle clears rating, review and progress
     // on the server, so the next refresh has to sync those fields once.
     const reseedRef = useRef(false);
+
+    /**
+     * Review autosave.
+     *
+     * The latest editor value, the value the server confirmed and the value in
+     * flight live in refs: the debounce timer, the queued send and the flush on
+     * close all read them, so they never work from a render closure that is one
+     * keystroke behind.
+     */
+    const reviewRef = useRef<YooptaValue | undefined>(undefined);
+    const reviewSavedRef = useRef<string | null>(null);
+    const reviewSendingRef = useRef<string | null>(null);
+    const reviewQueueRef = useRef<{
+        value: YooptaValue;
+        keepalive: boolean;
+    } | null>(null);
+    const autosaveTimerRef = useRef<number | null>(null);
+    const autosaveInFlightRef = useRef(false);
+
+    // Set when the entry is being deleted: the cleanup flush would otherwise
+    // patch a row that no longer exists.
+    const discardAutosaveRef = useRef(false);
+
+    // Mirrors `busy` for the timer callbacks: a debounce that fires during a
+    // note or repeat write waits instead of interleaving two writes. Autosave
+    // itself is not part of `busy`, otherwise the editor would go read-only
+    // between keystrokes.
+    const busyRef = useRef(busy);
+
+    useEffect(() => {
+        busyRef.current = busy;
+    }, [busy]);
+
+    const cancelAutosave = () => {
+        if (autosaveTimerRef.current !== null) {
+            window.clearTimeout(autosaveTimerRef.current);
+            autosaveTimerRef.current = null;
+        }
+    };
+
+    /**
+     * Writes the given review, and only the review, over the autosave endpoint.
+     *
+     * The response body is not merged anywhere: the editor already holds the
+     * value, and `updated_at` moves on notes and progress too, so it cannot be
+     * used as the "saved" signal. A 2xx is.
+     */
+    const sendReview = (value: YooptaValue, keepalive: boolean): void => {
+        const payload = reviewPayload(value);
+        const signature = reviewSignature(value);
+
+        if (autosaveInFlightRef.current) {
+            // Keep only the newest value: the queued one is sent as soon as
+            // the request in flight answers, so an older body never lands
+            // after a newer one. A value equal to the last stored one still
+            // queues: it is an undo of the write in flight, not a no-op.
+            if (signature !== reviewSendingRef.current) {
+                reviewQueueRef.current = {
+                    value,
+                    keepalive:
+                        keepalive || reviewQueueRef.current?.keepalive === true,
+                };
+            }
+
+            return;
+        }
+
+        // Another write owns the sheet (explicit save, repeat, notes): keep the
+        // debounce alive instead of interleaving two writes. The retry sends
+        // the newest value from the ref, not the one that triggered it.
+        if (!keepalive && busyRef.current) {
+            scheduleAutosave();
+
+            return;
+        }
+
+        if (signature === reviewSavedRef.current) {
+            setAutosave('idle');
+
+            return;
+        }
+
+        autosaveInFlightRef.current = true;
+        reviewSendingRef.current = signature;
+        setAutosave('saving');
+
+        fetch(media.review(entryId).url, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                ...csrfHeaders(),
+            },
+            credentials: 'same-origin',
+            keepalive,
+            body: JSON.stringify({ review: payload }),
+        })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+
+                reviewSavedRef.current = signature;
+                setAutosave('saved');
+            })
+            .catch(() => {
+                // The baseline is untouched, so the next keystroke retries
+                // with the whole document instead of only the delta.
+                setAutosave('error');
+            })
+            .finally(() => {
+                autosaveInFlightRef.current = false;
+                reviewSendingRef.current = null;
+
+                const queued = reviewQueueRef.current;
+                reviewQueueRef.current = null;
+
+                if (queued !== null) {
+                    sendReview(queued.value, queued.keepalive);
+                }
+            });
+    };
+
+    const flushAutosave = (keepalive: boolean) => {
+        const value = reviewRef.current;
+
+        if (value === undefined) {
+            return;
+        }
+
+        sendReview(value, keepalive);
+    };
+
+    const scheduleAutosave = () => {
+        cancelAutosave();
+        autosaveTimerRef.current = window.setTimeout(() => {
+            autosaveTimerRef.current = null;
+            flushAutosave(false);
+        }, REVIEW_AUTOSAVE_DELAY);
+    };
+
+    /**
+     * Sets the autosave baseline to the document the editor is showing.
+     *
+     * Called on the first load and when a new cycle clears the review on the
+     * server: from there on, any difference is a real edit the debounce has to
+     * persist.
+     */
+    const seedReview = (value: YooptaValue) => {
+        cancelAutosave();
+        reviewQueueRef.current = null;
+        reviewRef.current = value;
+        reviewSavedRef.current = reviewSignature(value);
+        setAutosave('idle');
+    };
 
     useEffect(() => {
         const controller = new AbortController();
@@ -280,13 +459,25 @@ function MediaDetailPane({
 
                 loadedRef.current = true;
                 setDetail(payload.data);
+
+                const reseed = reseedRef.current;
+
                 setDraft((current) =>
                     current === null
                         ? draftFromEntry(payload.data)
-                        : reseedRef.current
+                        : reseed
                           ? mergeRepeatedFields(current, payload.data)
                           : mergeServerFields(current, payload.data),
                 );
+
+                // The editor shows the server document on the first load and
+                // after a new cycle, which clears the review: the autosave
+                // baseline follows it. Any other refresh leaves the editor (and
+                // therefore the pending autosave) alone.
+                if (reviewRef.current === undefined || reseed) {
+                    seedReview(payload.data.review);
+                }
+
                 reseedRef.current = false;
                 setLoadError(null);
                 setRefreshError(null);
@@ -323,6 +514,9 @@ function MediaDetailPane({
             });
 
         return () => controller.abort();
+        // `seedReview` only reads and writes refs and state setters: it does
+        // not need to re-run the fetch when it is re-created.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [entryId, reloadToken]);
 
     // A saved notice clears itself; the sheet is long-lived while open.
@@ -335,6 +529,36 @@ function MediaDetailPane({
 
         return () => window.clearTimeout(timer);
     }, [notice]);
+
+    // "Guardado" is confirmation, not a state of the editor: it fades so the
+    // footer goes back to silence while the sheet stays open.
+    useEffect(() => {
+        if (autosave !== 'saved') {
+            return;
+        }
+
+        const timer = window.setTimeout(() => setAutosave('idle'), 4000);
+
+        return () => window.clearTimeout(timer);
+    }, [autosave]);
+
+    // Closing the sheet unmounts the pane, so Escape right after a keystroke
+    // would otherwise drop the last sentence. The flush is `keepalive`, which
+    // survives the unmount; when a request is already in flight it keeps the
+    // newest value queued and sends it when the current one answers, so the
+    // older body never lands last.
+    useEffect(() => {
+        return () => {
+            cancelAutosave();
+
+            if (!discardAutosaveRef.current) {
+                flushAutosave(true);
+            }
+        };
+        // The cleanup lives for the whole mount on purpose: the refs it reads
+        // are the only state that has to be current.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     /** Background reload after a write: keeps the body on screen. */
     const refresh = () => {
@@ -359,6 +583,34 @@ function MediaDetailPane({
         if (patch.title !== undefined) {
             setTitleError(null);
         }
+    };
+
+    /**
+     * Records a keystroke in the review.
+     *
+     * The draft (and the editor) keeps the value; the ref and the debounce are
+     * what the autosave sends, which is why the request never resends the rest
+     * of the sheet and never waits for the explicit save.
+     */
+    const changeReview = (review: YooptaValue) => {
+        reviewRef.current = review;
+        patchDraft({ review });
+
+        // Yoopta also emits for caret moves and for an undo that lands back on
+        // the stored document: nothing to persist, so the footer stays quiet
+        // instead of flashing "Guardando…" for a request it would skip.
+        if (
+            !autosaveInFlightRef.current &&
+            reviewSignature(review) === reviewSavedRef.current
+        ) {
+            cancelAutosave();
+            setAutosave('idle');
+
+            return;
+        }
+
+        setAutosave('pending');
+        scheduleAutosave();
     };
 
     /**
@@ -400,6 +652,7 @@ function MediaDetailPane({
 
         const creator = draft.creator.trim();
         const synopsis = draft.synopsis.trim();
+        const review = reviewPayload(draft.review);
 
         const payload: Record<string, FormValue> = {
             title,
@@ -410,15 +663,18 @@ function MediaDetailPane({
             favorite: draft.favorite,
             progress_total: totalFromDraft(draft.progressTotal),
             tags: draft.tags,
-            review:
-                yooptaToText(draft.review) === ''
-                    ? null
-                    : toFormValue(draft.review),
+            review: review === null ? null : toFormValue(review),
         };
 
         setSaving(true);
         setFormError(null);
         setTitleError(null);
+
+        // The full payload also carries the review, so a pending autosave
+        // would only write the same document twice.
+        cancelAutosave();
+        reviewQueueRef.current = null;
+        setAutosave('idle');
 
         router.patch(media.update(entryId).url, payload, {
             preserveScroll: true,
@@ -426,6 +682,9 @@ function MediaDetailPane({
             onSuccess: (page) => {
                 consumeFlash(page.props.flash);
                 setNotice('Cambios guardados.');
+                // The server stored this document with the rest of the sheet:
+                // an unchanged editor must not trigger another autosave.
+                reviewSavedRef.current = reviewSignature(review);
                 refresh();
             },
             onError: () => {
@@ -449,6 +708,12 @@ function MediaDetailPane({
 
         setRepeating(true);
         setFormError(null);
+
+        // The new cycle resets the review on the server, so a queued autosave
+        // would write a document the action is about to clear.
+        cancelAutosave();
+        reviewQueueRef.current = null;
+        setAutosave('idle');
 
         router.post(
             media.repeat(entryId).url,
@@ -484,7 +749,9 @@ function MediaDetailPane({
             preserveScroll: true,
             onSuccess: () => {
                 // The redirect back to the index refreshes the page props;
-                // the sheet only has to disappear.
+                // the sheet only has to disappear. The row is gone, so the
+                // close must not try to save the review.
+                discardAutosaveRef.current = true;
                 setConfirmOpen(false);
                 onClose();
             },
@@ -682,7 +949,7 @@ function MediaDetailPane({
                             <RichTextEditor
                                 key={entryId}
                                 value={draft.review}
-                                onChange={(review) => patchDraft({ review })}
+                                onChange={changeReview}
                                 readOnly={busy}
                                 className="min-h-32 border-border bg-card text-sm"
                             />
@@ -737,6 +1004,7 @@ function MediaDetailPane({
                 loading={loading}
                 ready={detail !== null && draft !== null}
                 busy={busy}
+                autosave={autosave}
                 formError={formError}
                 refreshError={refreshError}
                 notice={notice}

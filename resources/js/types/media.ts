@@ -115,6 +115,18 @@ export interface MediaEntryDetail extends MediaEntrySummary {
 }
 
 /**
+ * Autosave state of the review editor, rendered by the detail footer.
+ *
+ * `pending` covers the debounce window before the request starts and `saving`
+ * the request itself: the footer shows the same copy for both so the pause
+ * after a keystroke never looks like an idle editor. `saved` is confirmation
+ * only and clears itself; it is set from the response status, never by
+ * comparing `updated_at` (a note or a progress bump also moves it).
+ */
+export type MediaReviewAutosave =
+    'idle' | 'pending' | 'saving' | 'saved' | 'error';
+
+/**
  * One remote search hit. Mirrors `MediaCandidate::toArray()`.
  *
  * A candidate is not a library entry yet: the server re-fetches the source on
