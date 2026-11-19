@@ -7,6 +7,7 @@ use App\Ai\Documents\ExtractorFactory;
 use App\Ai\Documents\TextExtractor;
 use App\Jobs\IndexChatDocument;
 use App\Models\ChatAttachment;
+use App\Models\ChatThread;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
