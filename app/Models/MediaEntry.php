@@ -9,6 +9,8 @@ use App\Media\Enums\MediaStatus;
 use App\Media\Enums\MediaType;
 use App\Media\Enums\ProgressUnit;
 use App\Media\Support\YooptaText;
+use App\Observers\MediaEntryObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,10 +19,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
+#[ObservedBy([MediaEntryObserver::class])]
 class MediaEntry extends Model
 {
     use HasFactory;
 
+    /**
+     * `cover_path` is intentionally absent: the local cache path is internal
+     * state written by the job, never by a request payload.
+     */
     protected $fillable = [
         'user_id', 'type', 'title', 'original_title', 'year', 'creator',
         'synopsis', 'cover_url', 'genres', 'external_source', 'external_id',

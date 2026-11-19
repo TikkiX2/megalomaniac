@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Media\MediaCoverController;
 use App\Http\Controllers\Media\MediaEntryController;
 use App\Http\Controllers\Media\MediaLibraryController;
 use App\Http\Controllers\Media\MediaSearchController;
@@ -21,6 +22,10 @@ Route::middleware(['auth', 'verified'])->prefix('multimedia')->name('media.')->g
     Route::get('/', [MediaLibraryController::class, 'index'])->name('index');
 
     Route::post('/', [MediaEntryController::class, 'store'])->name('store');
+
+    // The cached poster is streamed from the private disk, never exposed as a
+    // storage URL; it falls back to the remote cover when the file is gone.
+    Route::get('{mediaEntry}/cover', MediaCoverController::class)->name('cover');
 
     Route::get('{mediaEntry}', [MediaEntryController::class, 'show'])->name('show');
     Route::patch('{mediaEntry}', [MediaEntryController::class, 'update'])->name('update');

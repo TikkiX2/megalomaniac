@@ -35,7 +35,7 @@ class MediaEntryResource extends JsonResource
             'title' => $entry->title,
             'year' => $entry->year,
             'creator' => $entry->creator,
-            'cover_url' => $entry->cover_url,
+            'cover_url' => self::coverUrl($entry),
             'status' => $entry->status->value,
             'status_label' => $entry->status->label(),
             'rating' => $entry->rating === null ? null : (float) $entry->rating,
@@ -89,6 +89,23 @@ class MediaEntryResource extends JsonResource
                 ->all(),
             'notes' => self::notes($entry),
         ];
+    }
+
+    /**
+     * Poster URL for the library views.
+     *
+     * A cached file is served through the controller route (the disk is
+     * private, so there is no public URL); otherwise the remote source URL is
+     * used. The route itself falls back to the remote URL when the file has
+     * disappeared, so the row never produces a broken poster.
+     */
+    private static function coverUrl(MediaEntry $entry): ?string
+    {
+        if (is_string($entry->cover_path) && $entry->cover_path !== '') {
+            return route('media.cover', $entry);
+        }
+
+        return $entry->cover_url;
     }
 
     /**
