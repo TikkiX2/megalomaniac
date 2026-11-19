@@ -135,3 +135,54 @@ test('una regla cuya obra fue borrada se puede desactivar', function () {
     expect($fresh->active)->toBeFalse();
     expect($fresh->media_entry_id)->toBeNull();
 });
+
+test('edita una regla cuya obra fue borrada', function () {
+    $media = MediaEntry::factory()->create(['user_id' => $this->user->id]);
+    $rule = PlanRule::factory()->create([
+        'user_id' => $this->user->id,
+        'kind' => 'media',
+        'media_entry_id' => $media->id,
+        'title' => 'Ver algo',
+        'weekdays' => [0],
+        'anchor' => 'wake_up',
+    ]);
+
+    $media->delete();
+
+    $this->patch("/today/week/rules/{$rule->id}", [
+        'title' => 'Nuevo',
+        'weekdays' => [1, 3],
+        'anchor' => 'after_meal',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $fresh = $rule->fresh();
+
+    expect($fresh)->not->toBeNull();
+    expect($fresh->title)->toBe('Nuevo');
+    expect($fresh->weekdays)->toBe([1, 3]);
+    expect($fresh->anchor)->toBe('after_meal');
+    expect($fresh->kind)->toBe('media');
+    expect($fresh->media_entry_id)->toBeNull();
+});
+
+test('desactiva una regla cuya obra fue borrada', function () {
+    $media = MediaEntry::factory()->create(['user_id' => $this->user->id]);
+    $rule = PlanRule::factory()->create([
+        'user_id' => $this->user->id,
+        'kind' => 'media',
+        'media_entry_id' => $media->id,
+        'active' => true,
+    ]);
+
+    $media->delete();
+
+    $this->delete("/today/week/rules/{$rule->id}")
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $fresh = $rule->fresh();
+
+    expect($fresh)->not->toBeNull();
+    expect($fresh->active)->toBeFalse();
+    expect($fresh->media_entry_id)->toBeNull();
+});

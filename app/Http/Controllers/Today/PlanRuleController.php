@@ -58,12 +58,20 @@ class PlanRuleController extends Controller
         $mediaEntryId = array_key_exists('media_entry_id', $data) ? $data['media_entry_id'] : $rule->media_entry_id;
         $afterRuleId = array_key_exists('after_rule_id', $data) ? $data['after_rule_id'] : $rule->after_rule_id;
 
-        // Si el payload cambia el tipo sin aportar (o limpiar) el enlace
+        // Si el payload cambia el tipo o el enlace sin aportar (o limpiar) el
         // correcto, se responde por el campo exacto; nunca se descarta mudo.
-        $linkErrors = PlanRule::linkErrors($kind, $taskId, $mediaEntryId);
+        // Si no toca el vínculo, la regla puede editarse aunque su enlace haya
+        // desaparecido por `nullOnDelete`.
+        $touchesLink = array_key_exists('kind', $data)
+            || array_key_exists('task_id', $data)
+            || array_key_exists('media_entry_id', $data);
 
-        if ($linkErrors !== []) {
-            throw ValidationException::withMessages($linkErrors);
+        if ($touchesLink) {
+            $linkErrors = PlanRule::linkErrors($kind, $taskId, $mediaEntryId);
+
+            if ($linkErrors !== []) {
+                throw ValidationException::withMessages($linkErrors);
+            }
         }
 
         $attributes = [
