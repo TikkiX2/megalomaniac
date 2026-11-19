@@ -105,6 +105,12 @@ class DayItemController extends Controller
             $item->update($attributes);
         }
 
+        // Un solo toque: completar la ocurrencia acredita el avance en la obra
+        // vinculada. Desmarcar no resta y el servicio evita doble crédito.
+        if (($attributes['state'] ?? null) === 'done') {
+            $itemService->awardMediaProgress($item);
+        }
+
         return back()->with('success', 'Actualizado.');
     }
 

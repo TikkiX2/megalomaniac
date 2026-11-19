@@ -2,12 +2,17 @@
 
 namespace App\Services\Today;
 
+use App\Media\Enums\ProgressUnit;
 use App\Models\Day;
 use App\Models\DayItem;
+use App\Models\MediaEntry;
+use App\Services\Media\MediaEntryService;
 use Illuminate\Validation\ValidationException;
 
 class PlanItemService
 {
+    public function __construct(private readonly MediaEntryService $media) {}
+
     /**
      * Valida que la cadena apunte a un ítem del mismo día y que no forme un ciclo.
      *
@@ -97,6 +102,54 @@ class PlanItemService
         }
 
         $rule->update($updates);
+    }
+
+    /**
+     * Credita en la biblioteca el avance de una obra al completar la ocurrencia.
+     *
+     * El guard `progress_awarded` hace la operación idempotente: desmarcar no
+     * resta y volver a marcar no suma dos veces.
+     */
+    public function awardMediaProgress(DayItem $item): void
+    {
+        if ($item->state !== 'done' || $item->kind !== 'media' || $item->progress_awarded > 0) {
+            return;
+        }
+
+        $entry = $item->media_entry_id === null
+            ? null
+            : MediaEntry::find($item->media_entry_id);
+
+        if ($entry === null) {
+            return;
+        }
+
+        $delta = $this->mediaDelta($item, $entry);
+
+        if ($delta === 0) {
+            return;
+        }
+
+        $this->media->setProgress($entry, $entry->progress_current + $delta);
+
+        $item->update(['progress_awarded' => $delta]);
+    }
+
+    /**
+     * Horas planificadas redondeadas a la unidad de la obra; el resto de las
+     * unidades avanza un paso por sesión.
+     */
+    private function mediaDelta(DayItem $item, MediaEntry $entry): int
+    {
+        if ($entry->progress_unit !== ProgressUnit::Hours) {
+            return 1;
+        }
+
+        if ($item->duration_min === null) {
+            return 0;
+        }
+
+        return max(1, (int) round($item->duration_min / 60));
     }
 
     /**

@@ -42,6 +42,7 @@ use App\Http\Controllers\TaskBoardColumnController;
 use App\Http\Controllers\Today\ArchiveBulkController;
 use App\Http\Controllers\Today\ArchiveController;
 use App\Http\Controllers\Today\DayItemController;
+use App\Http\Controllers\Today\PlanMediaController;
 use App\Http\Controllers\Today\QueueController;
 use App\Http\Controllers\Today\TodayController;
 use App\Http\Controllers\Today\TomorrowController;
@@ -284,6 +285,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('items/{item}/skip', [DayItemController::class, 'skip'])->name('items.skip');
         Route::post('items/{item}/restore', [DayItemController::class, 'restore'])->name('items.restore');
         Route::patch('items/{item}/move', [DayItemController::class, 'move'])->name('items.move');
+        Route::get('media', [PlanMediaController::class, 'index'])->name('media');
         Route::get('week', [WeekController::class, 'index'])->name('week');
         Route::get('week/search', [WeekController::class, 'search'])->name('week.search');
         Route::post('week', [WeekController::class, 'store'])->name('week.store');
