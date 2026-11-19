@@ -8,8 +8,8 @@ import { paginationSummary } from './shared';
  *
  * "Cargar más" asks for `page + 1` without resetting the merge, so the server
  * appends the next sixty summaries to the ones already painted. On the last
- * page there is nothing left and the whole footer disappears, so the button
- * never looks like a dead end.
+ * page the button is gone, but the counter stays as a completion line
+ * ("65 de 65 obras") instead of the footer vanishing without a word.
  */
 export default function MediaLoadMore({
     pagination,
@@ -17,9 +17,11 @@ export default function MediaLoadMore({
     loading,
     onLoadMore,
 }: MediaPaginationControls) {
-    if (pagination === null || pagination.next_page === null) {
+    if (pagination === null) {
         return null;
     }
+
+    const isComplete = pagination.next_page === null;
 
     return (
         <div className="flex flex-col items-center gap-2 pt-2">
@@ -30,22 +32,24 @@ export default function MediaLoadMore({
             >
                 {paginationSummary(loaded, pagination.total)}
             </p>
-            <Button
-                type="button"
-                variant="outline"
-                onClick={onLoadMore}
-                disabled={loading}
-                aria-busy={loading || undefined}
-                className="border-border bg-card focus-visible:ring-2 focus-visible:ring-ring"
-            >
-                {loading && (
-                    <Spinner
-                        aria-label="Cargando más obras"
-                        className="h-4 w-4 text-primary"
-                    />
-                )}
-                {loading ? 'Cargando…' : 'Cargar más'}
-            </Button>
+            {!isComplete && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onLoadMore}
+                    disabled={loading}
+                    aria-busy={loading || undefined}
+                    className="border-border bg-card focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    {loading && (
+                        <Spinner
+                            aria-label="Cargando más obras"
+                            className="h-4 w-4 text-primary"
+                        />
+                    )}
+                    {loading ? 'Cargando…' : 'Cargar más'}
+                </Button>
+            )}
         </div>
     );
 }

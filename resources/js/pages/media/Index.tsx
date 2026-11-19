@@ -91,6 +91,20 @@ function recoverCardFocus(id: number): void {
 }
 
 /**
+ * Moves focus to the page title after a layout change.
+ *
+ * The control that asked for the new view ("Ver todas", a toolbar button) can
+ * be unmounted by the response, dropping focus on `<body>`. The title is
+ * stable across views and has a programmatic target (`tabIndex={-1}`), so it
+ * becomes the landing point and the screen reader announces the new context.
+ */
+function focusPageTitle(): void {
+    window.requestAnimationFrame(() => {
+        document.getElementById(MEDIA_TITLE_ID)?.focus({ preventScroll: true });
+    });
+}
+
+/**
  * Whether the URL carries a filter. The hero always reflects the whole
  * library, so it steps aside as soon as the list is narrowed.
  */
@@ -231,16 +245,24 @@ export default function Index({
      * The view travels in the query because it changes the server payload, and
      * `entries` is always reset: it is a merge prop, so without the reset every
      * filter change would append the new rows to the ones already painted.
+     *
+     * Filter typing uses `replace` so a search never floods the history, while
+     * a layout change pushes an entry: Back returns to the console instead of
+     * leaving the library.
      */
     const navigate = useCallback(
-        (next: Partial<MediaFilters>, targetView: MediaViewMode = view) => {
+        (
+            next: Partial<MediaFilters>,
+            targetView: MediaViewMode = view,
+            replace = true,
+        ) => {
             const merged: MediaFilters = { ...filtersRef.current, ...next };
             filtersRef.current = merged;
 
             router.get(media.index().url, buildQuery(merged, targetView), {
                 preserveState: true,
                 preserveScroll: true,
-                replace: true,
+                replace,
                 only: partialPropsFor(targetView),
                 reset: ['entries'],
             });
@@ -332,17 +354,20 @@ export default function Index({
         }
 
         storeView(next);
-        navigate({}, next);
+        navigate({}, next, false);
+        focusPageTitle();
     };
 
     /**
      * "Ver todas" on a console shelf: the paginated grid narrowed to that
      * status, keeping any search, type, favorite or tag filter already active.
+     * The shelf button disappears with the console, so focus lands on the title.
      */
     const seeAll = useCallback(
         (status: MediaStatusValue) => {
             storeView('grid');
-            navigate({ status }, 'grid');
+            navigate({ status }, 'grid', false);
+            focusPageTitle();
         },
         [navigate],
     );

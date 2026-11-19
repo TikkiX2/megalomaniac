@@ -88,23 +88,30 @@ export default function ConsoleView({
                             </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
-                            <span className="text-[10px] font-black text-muted-foreground">
+                            <span
+                                aria-label={`${group.total} ${group.total === 1 ? 'obra' : 'obras'}`}
+                                className="text-[10px] font-black text-muted-foreground"
+                            >
                                 {group.total}
                             </span>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => onSeeAll(group.status)}
-                                aria-label={`Ver todas las obras en ${group.title}`}
-                                className="h-7 gap-1 px-2 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                                Ver todas
-                                <ArrowRight
-                                    aria-hidden
-                                    className="h-3.5 w-3.5"
-                                />
-                            </Button>
+                            {/* The preview already holds the whole shelf:
+                                the grid would paint the same rail again. */}
+                            {group.items.length < group.total && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => onSeeAll(group.status)}
+                                    aria-label={`Ver todas las obras en ${group.title}`}
+                                    className="h-7 gap-1 px-2 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    Ver todas
+                                    <ArrowRight
+                                        aria-hidden
+                                        className="h-3.5 w-3.5"
+                                    />
+                                </Button>
+                            )}
                         </div>
                     </div>
 
