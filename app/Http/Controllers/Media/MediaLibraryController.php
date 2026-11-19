@@ -34,6 +34,7 @@ class MediaLibraryController extends Controller
 
         $entries = MediaEntry::query()
             ->forUser($user)
+            ->withCount('sessions')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 // A literal `%` or `_` is part of the title the user is
                 // looking for, not a wildcard: without escaping, a search for
@@ -56,6 +57,7 @@ class MediaLibraryController extends Controller
 
         $hero = MediaEntry::query()
             ->forUser($user)
+            ->withCount('sessions')
             ->where('status', MediaStatus::InProgress)
             ->latest('updated_at')
             ->latest('id')

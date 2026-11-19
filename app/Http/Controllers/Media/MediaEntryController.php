@@ -42,6 +42,10 @@ class MediaEntryController extends Controller
 
     public function show(MediaEntry $mediaEntry): MediaEntryResource
     {
+        // History and its counter travel together: the resource renders both,
+        // so loading them here keeps the sheet at one query per relation.
+        $mediaEntry->load('sessions')->loadCount('sessions');
+
         return new MediaEntryResource($mediaEntry);
     }
 

@@ -74,6 +74,26 @@ class MediaEntry extends Model
             ->orderByDesc('id');
     }
 
+    /**
+     * Number of finished cycles of the entry.
+     *
+     * Prefers the eager-loaded count (`withCount`) and then the loaded
+     * relation, so serializing the library never runs one query per row; only
+     * a standalone model falls back to its own query.
+     */
+    public function sessionCount(): int
+    {
+        if ($this->sessions_count !== null) {
+            return (int) $this->sessions_count;
+        }
+
+        if ($this->relationLoaded('sessions')) {
+            return $this->sessions->count();
+        }
+
+        return $this->sessions()->count();
+    }
+
     public function scopeForUser(Builder $query, User|int $user): Builder
     {
         return $query->where('user_id', $user instanceof User ? $user->getKey() : $user);

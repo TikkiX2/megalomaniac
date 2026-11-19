@@ -26,6 +26,7 @@ function mediaLibrarySummaryKeys(): array
         'id', 'type', 'type_label', 'title', 'year', 'creator', 'cover_url',
         'status', 'status_label', 'rating', 'progress_current', 'progress_total',
         'progress_unit', 'unit_label', 'progress_percent', 'favorite',
+        'session_count',
         'review_excerpt', 'external_source', 'external_source_label', 'updated_at',
     ];
 }

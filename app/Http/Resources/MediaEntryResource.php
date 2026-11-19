@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Media\Enums\MediaSource;
 use App\Models\MediaEntry;
+use App\Models\MediaSession;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,7 @@ class MediaEntryResource extends JsonResource
             'unit_label' => $entry->progress_unit?->label(),
             'progress_percent' => $entry->progressPercent(),
             'favorite' => $entry->favorite,
+            'session_count' => $entry->sessionCount(),
             'review_excerpt' => $entry->reviewExcerpt(),
             'external_source' => $entry->external_source->value,
             'external_source_label' => $entry->external_source->label(),
@@ -68,6 +70,18 @@ class MediaEntryResource extends JsonResource
             'started_at' => $entry->started_at?->toDateString(),
             'finished_at' => $entry->finished_at?->toDateString(),
             'created_at' => $entry->created_at?->toIso8601String(),
+            'sessions' => $entry->sessions
+                ->map(static fn (MediaSession $session): array => [
+                    'id' => $session->id,
+                    'started_at' => $session->started_at?->toDateString(),
+                    'finished_at' => $session->finished_at?->toDateString(),
+                    'rating' => $session->rating === null ? null : (float) $session->rating,
+                    'review_text' => $session->review_text,
+                    'progress_total' => $session->progress_total,
+                    'unit_label' => $session->progress_unit?->label(),
+                    'created_at' => $session->created_at?->toIso8601String(),
+                ])
+                ->all(),
         ];
     }
 

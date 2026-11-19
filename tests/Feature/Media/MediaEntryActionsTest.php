@@ -66,9 +66,11 @@ it('returns the full detail resource', function () {
             'id', 'type', 'type_label', 'title', 'year', 'creator', 'cover_url',
             'status', 'status_label', 'rating', 'progress_current', 'progress_total',
             'progress_unit', 'unit_label', 'progress_percent', 'favorite',
+            'session_count',
             'review_excerpt', 'external_source', 'external_source_label', 'updated_at',
             'review', 'original_title', 'synopsis', 'genres', 'metadata',
             'external_id', 'external_url', 'started_at', 'finished_at', 'created_at',
+            'sessions',
         ]])
         ->assertJsonPath('data.id', $entry->id)
         ->assertJsonPath('data.type', 'anime')

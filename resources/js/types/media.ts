@@ -39,10 +39,28 @@ export interface MediaEntrySummary {
     unit_label: string | null;
     progress_percent: number;
     favorite: boolean;
+    session_count: number;
     review_excerpt: string | null;
     external_source: MediaSourceValue;
     external_source_label: string;
     updated_at: string | null;
+}
+
+/**
+ * One finished cycle as rendered by the detail sheet's history.
+ *
+ * Mirrors the `sessions` block of `MediaEntryResource::toArray()`; the dates
+ * are nullable because a snapshot may be stored without them.
+ */
+export interface MediaSessionItem {
+    id: number;
+    started_at: string | null;
+    finished_at: string | null;
+    rating: number | null;
+    review_text: string | null;
+    progress_total: number | null;
+    unit_label: string | null;
+    created_at: string | null;
 }
 
 /**
@@ -60,6 +78,7 @@ export interface MediaEntryDetail extends MediaEntrySummary {
     started_at: string | null;
     finished_at: string | null;
     created_at: string | null;
+    sessions: MediaSessionItem[];
 }
 
 /**

@@ -6,6 +6,7 @@ use App\Models\MediaEntry;
 use App\Models\MediaSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
@@ -142,4 +143,73 @@ it('redirects guests to the login page', function () {
     $entry = mediaSessionEntry(User::factory()->create(), ['status' => MediaStatus::Completed]);
 
     $this->post('/multimedia/'.$entry->id.'/repetir')->assertRedirect('/login');
+});
+
+it('includes the finished cycles in the detail payload', function () {
+    $user = User::factory()->create();
+    $entry = mediaSessionEntry($user, ['status' => MediaStatus::InProgress]);
+
+    $older = MediaSession::factory()->create([
+        'media_entry_id' => $entry->id,
+        'started_at' => today()->subDays(60),
+        'finished_at' => today()->subDays(40),
+        'rating' => 7.5,
+        'review' => mediaSessionReview('Primera vuelta.'),
+        'progress_total' => 12,
+        'progress_unit' => ProgressUnit::Episodes,
+        'created_at' => now()->subDay(),
+        'updated_at' => now()->subDay(),
+    ]);
+    $newer = MediaSession::factory()->create([
+        'media_entry_id' => $entry->id,
+        'started_at' => today()->subDays(30),
+        'finished_at' => today()->subDays(2),
+        'rating' => 9.5,
+        'review' => mediaSessionReview('Segunda vuelta.'),
+        'progress_total' => 24,
+        'progress_unit' => ProgressUnit::Pages,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($user)->getJson('/multimedia/'.$entry->id)
+        ->assertOk()
+        ->assertJsonPath('data.session_count', 2)
+        ->assertJsonCount(2, 'data.sessions')
+        ->assertJsonPath('data.sessions.0.id', $newer->id)
+        ->assertJsonPath('data.sessions.0.started_at', today()->subDays(30)->toDateString())
+        ->assertJsonPath('data.sessions.0.finished_at', today()->subDays(2)->toDateString())
+        ->assertJsonPath('data.sessions.0.rating', 9.5)
+        ->assertJsonPath('data.sessions.0.review_text', 'Segunda vuelta.')
+        ->assertJsonPath('data.sessions.0.progress_total', 24)
+        ->assertJsonPath('data.sessions.0.unit_label', 'páginas')
+        ->assertJsonPath('data.sessions.0.created_at', $newer->created_at?->toIso8601String())
+        ->assertJsonPath('data.sessions.1.id', $older->id)
+        ->assertJsonPath('data.sessions.1.review_text', 'Primera vuelta.');
+});
+
+it('sends an empty history for an entry nobody repeated', function () {
+    $user = User::factory()->create();
+    $entry = mediaSessionEntry($user);
+
+    $this->actingAs($user)->getJson('/multimedia/'.$entry->id)
+        ->assertOk()
+        ->assertJsonPath('data.session_count', 0)
+        ->assertJsonPath('data.sessions', []);
+});
+
+it('counts the cycles of every entry in the library summaries', function () {
+    $user = User::factory()->create();
+    $entry = mediaSessionEntry($user, ['title' => 'Frieren']);
+    mediaSessionEntry($user, ['title' => 'Dune']);
+
+    MediaSession::factory()->count(2)->create(['media_entry_id' => $entry->id]);
+
+    $this->actingAs($user)->get('/multimedia')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('entries', fn ($entries): bool => $entries
+                ->pluck('session_count', 'title')
+                ->sortKeys()
+                ->all() === ['Dune' => 0, 'Frieren' => 2]));
 });

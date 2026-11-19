@@ -6,6 +6,7 @@ import MediaDeleteDialog from '@/components/media/MediaDeleteDialog';
 import MediaDetailFields from '@/components/media/MediaDetailFields';
 import MediaDetailFooter from '@/components/media/MediaDetailFooter';
 import MediaDetailSummary from '@/components/media/MediaDetailSummary';
+import MediaSessions from '@/components/media/MediaSessions';
 import { yooptaToText } from '@/components/tasks/yoopta';
 import { Button } from '@/components/ui/button';
 import {
@@ -196,6 +197,7 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     const [refreshError, setRefreshError] = useState<string | null>(null);
     const [reloadToken, setReloadToken] = useState(0);
     const [saving, setSaving] = useState(false);
+    const [repeating, setRepeating] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -206,6 +208,10 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
     // Distinguishes the first load from a background refresh: only the first
     // one may replace the body with the error panel.
     const loadedRef = useRef(false);
+
+    // Set by the repeat action: a new cycle clears rating, review and progress
+    // on the server, so the draft has to be rebuilt instead of merged.
+    const reseedRef = useRef(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -230,10 +236,11 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                 loadedRef.current = true;
                 setDetail(payload.data);
                 setDraft((current) =>
-                    current === null
+                    current === null || reseedRef.current
                         ? draftFromEntry(payload.data)
                         : mergeServerFields(current, payload.data),
                 );
+                reseedRef.current = false;
                 setLoadError(null);
                 setRefreshError(null);
             })
@@ -349,6 +356,42 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
         });
     };
 
+    /**
+     * Starts a new cycle of a finished work.
+     *
+     * The server snapshots the current run into `media_sessions` and resets
+     * the entry, so the draft is rebuilt from the refreshed detail: merging
+     * would keep the review and rating the new cycle has to start without.
+     */
+    const repeat = () => {
+        if (repeating || saving || refreshing) {
+            return;
+        }
+
+        setRepeating(true);
+        setFormError(null);
+
+        router.post(
+            media.repeat(entryId).url,
+            {},
+            {
+                // The sheet stays open (and keeps its state) to show the new
+                // cycle in the history.
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    reseedRef.current = true;
+                    setNotice('Nuevo ciclo iniciado.');
+                    refresh();
+                },
+                onError: () => {
+                    setFormError('No se pudo iniciar un nuevo ciclo.');
+                },
+                onFinish: () => setRepeating(false),
+            },
+        );
+    };
+
     const destroy = () => {
         if (deleting) {
             return;
@@ -447,6 +490,15 @@ function MediaDetailPane({ entryId, statuses, onClose }: MediaDetailPaneProps) {
                 ) : detail !== null && draft !== null ? (
                     <div className="space-y-6">
                         <MediaDetailSummary detail={detail} />
+
+                        <MediaSessions
+                            sessions={detail.sessions}
+                            sessionCount={detail.session_count}
+                            canRepeat={detail.status === 'completed'}
+                            repeating={repeating}
+                            disabled={busy}
+                            onRepeat={repeat}
+                        />
 
                         <MediaDetailFields
                             title={draft.title}
