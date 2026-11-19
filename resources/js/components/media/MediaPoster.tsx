@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
+import MediaTagList from './MediaTagList';
 import {
     cardAriaLabel,
     coverFallback,
@@ -165,6 +166,7 @@ export default function MediaPoster({
                     <p className="truncate text-[11px] text-muted-foreground">
                         {formatMeta(entry)}
                     </p>
+                    <MediaTagList tags={entry.tags} className="pt-0.5" />
                 </div>
             )}
         </button>

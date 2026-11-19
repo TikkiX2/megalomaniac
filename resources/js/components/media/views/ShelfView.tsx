@@ -1,5 +1,6 @@
 import type { MediaEntrySummary } from '@/types/media';
 import MediaPoster from '../MediaPoster';
+import MediaTagList from '../MediaTagList';
 import { cardEntrance, formatMeta, staggerStyle } from '../shared';
 
 interface ShelfViewProps {
@@ -45,6 +46,13 @@ export default function ShelfView({
                         <p className="truncate text-[11px] text-muted-foreground">
                             {formatMeta(entry)}
                         </p>
+                        {/* The rail is narrow, so only the first tags fit;
+                            the rest collapse into the `+N` counter. */}
+                        <MediaTagList
+                            tags={entry.tags}
+                            limit={2}
+                            className="pt-0.5"
+                        />
                     </div>
                 </div>
             ))}

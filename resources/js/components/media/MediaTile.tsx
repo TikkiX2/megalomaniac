@@ -3,6 +3,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
 import { CoverImage } from './MediaPoster';
+import MediaTagList from './MediaTagList';
 import {
     cardAriaLabel,
     formatMeta,
@@ -88,6 +89,8 @@ export default function MediaTile({
                         </span>
                     )}
                 </div>
+
+                <MediaTagList tags={entry.tags} />
 
                 {hasProgress ? (
                     <div className="space-y-1">

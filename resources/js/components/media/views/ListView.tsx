@@ -2,6 +2,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
 import { CoverImage } from '../MediaPoster';
+import MediaTagList from '../MediaTagList';
 import {
     cardAriaLabel,
     cardEntrance,
@@ -83,6 +84,10 @@ export default function ListView({
                                 <p className="truncate text-[11px] text-muted-foreground">
                                     {formatMeta(entry)}
                                 </p>
+                                <MediaTagList
+                                    tags={entry.tags}
+                                    className="mt-1"
+                                />
                                 <div className="mt-1 flex items-center gap-2 md:hidden">
                                     <StatusBadge
                                         status={entry.status}

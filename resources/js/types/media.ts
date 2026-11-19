@@ -22,6 +22,22 @@ export type MediaSourceValue =
 
 export type MediaViewMode = 'console' | 'grid' | 'shelf' | 'list';
 
+/**
+ * One library tag, shared by the cards, the detail sheet and the filter.
+ *
+ * Mirrors the `tags` block of `MediaEntryResource::summary()`; the names are
+ * already normalized (lowercase, no duplicate whitespace) by the server.
+ */
+export interface MediaTag {
+    id: number;
+    name: string;
+}
+
+/** Tag of the filter, with the number of entries carrying it. */
+export interface MediaTagOption extends MediaTag {
+    count: number;
+}
+
 export interface MediaEntrySummary {
     id: number;
     type: MediaTypeValue;
@@ -39,6 +55,7 @@ export interface MediaEntrySummary {
     unit_label: string | null;
     progress_percent: number;
     favorite: boolean;
+    tags: MediaTag[];
     session_count: number;
     review_excerpt: string | null;
     external_source: MediaSourceValue;
@@ -68,6 +85,8 @@ export interface MediaSessionItem {
  * never needs (full Yoopta review, synopsis, genres, source metadata).
  */
 export interface MediaEntryDetail extends MediaEntrySummary {
+    /** Ids of {@link MediaEntrySummary.tags}, for the editable draft. */
+    tag_ids: number[];
     review: YooptaValue;
     original_title: string | null;
     synopsis: string | null;
@@ -118,6 +137,7 @@ export interface MediaOption<T extends string = string> {
 export interface MediaOptions {
     types: MediaOption<MediaTypeValue>[];
     statuses: MediaOption<MediaStatusValue>[];
+    tags: MediaTagOption[];
 }
 
 export interface MediaFilters {
@@ -125,6 +145,7 @@ export interface MediaFilters {
     type: MediaTypeValue | null;
     status: MediaStatusValue | null;
     favorite: boolean;
+    tag: number | null;
 }
 
 export interface MediaCounts {

@@ -23,10 +23,12 @@ import type {
 } from '@/types/media';
 
 /**
- * Props that the filter navigation may refresh. The options never change, so
- * they stay out of the partial reload.
+ * Props that a filter navigation may refresh. The hero always speaks for the
+ * whole library and the options only change on write (a new tag, a new
+ * entry), so the partial reload asks for the filter-bearing props plus the
+ * tag options the toolbar paints.
  */
-const PARTIAL_PROPS = ['entries', 'counts', 'filters', 'hero'];
+const PARTIAL_PROPS = ['entries', 'counts', 'filters', 'options', 'hero'];
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -39,7 +41,8 @@ function hasActiveFilters(filters: MediaFilters): boolean {
         filters.q !== '' ||
         filters.type !== null ||
         filters.status !== null ||
-        filters.favorite
+        filters.favorite ||
+        filters.tag !== null
     );
 }
 
@@ -105,6 +108,10 @@ export default function Index({
             query.favorite = 1;
         }
 
+        if (merged.tag !== null) {
+            query.tag = merged.tag;
+        }
+
         filtersRef.current = merged;
 
         router.get(media.index().url, query, {
@@ -131,6 +138,22 @@ export default function Index({
         return () => window.clearTimeout(timer);
     }, [search, filters.q, navigate]);
 
+    // A tag filter outlives its tag only when the last tagged entry is
+    // deleted: the options no longer carry it, so the select could not show
+    // the active filter. Fall back to the whole library instead of a filter
+    // nobody can see or clear from the toolbar.
+    useEffect(() => {
+        if (filters.tag === null) {
+            return;
+        }
+
+        if (options.tags.some((tag) => tag.id === filters.tag)) {
+            return;
+        }
+
+        navigate({ tag: null });
+    }, [filters.tag, options.tags, navigate]);
+
     const changeType = (type: MediaTypeValue | null) =>
         navigate({ q: search.trim(), type });
 
@@ -140,6 +163,9 @@ export default function Index({
     const changeFavorite = (favorite: boolean) =>
         navigate({ q: search.trim(), favorite });
 
+    const changeTag = (tag: number | null) =>
+        navigate({ q: search.trim(), tag });
+
     const changeView = (next: MediaViewMode) => {
         setView(next);
         storeView(next);
@@ -148,7 +174,13 @@ export default function Index({
     const resetFilters = () => {
         setSearch('');
         lastAppliedQuery.current = '';
-        navigate({ q: '', type: null, status: null, favorite: false });
+        navigate({
+            q: '',
+            type: null,
+            status: null,
+            favorite: false,
+            tag: null,
+        });
     };
 
     const hasFilters = hasActiveFilters(filters) || search.trim() !== '';
@@ -256,6 +288,7 @@ export default function Index({
                 <MediaToolbar
                     filters={filters}
                     statuses={options.statuses}
+                    tags={options.tags}
                     counts={counts}
                     search={search}
                     view={view}
@@ -263,6 +296,7 @@ export default function Index({
                     onViewChange={changeView}
                     onStatusChange={changeStatus}
                     onFavoriteChange={changeFavorite}
+                    onTagChange={changeTag}
                 />
 
                 {entries.length === 0 ? (

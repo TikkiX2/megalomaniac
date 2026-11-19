@@ -17,6 +17,7 @@ import type {
     MediaEntrySummary,
     MediaSourceValue,
     MediaStatusValue,
+    MediaTag,
     MediaTypeValue,
     MediaViewMode,
 } from '@/types/media';
@@ -204,6 +205,25 @@ export function formatMeta(entry: MediaEntrySummary): string {
     return formatCandidateMeta(entry);
 }
 
+/** Tags painted on a card before collapsing the rest into a `+N` chip. */
+export const CARD_TAG_LIMIT = 3;
+
+/**
+ * Splits the tags of an entry into the ones a card paints and the rest.
+ *
+ * Cards have room for a short row of chips, so the tail collapses into a
+ * single counter; the detail sheet always shows every tag.
+ */
+export function visibleTags(
+    tags: MediaTag[],
+    limit = CARD_TAG_LIMIT,
+): { visible: MediaTag[]; hidden: number } {
+    return {
+        visible: tags.slice(0, Math.max(0, limit)),
+        hidden: Math.max(0, tags.length - limit),
+    };
+}
+
 /** `15 nov 2026`: short label for the started/finished dates. */
 export function formatDateLabel(value: string): string {
     const [year, month, day] = value.split('-').map(Number);
@@ -244,8 +264,9 @@ function spokenProgress(entry: MediaEntrySummary): string {
  * Accessible name of a library card.
  *
  * `aria-label` replaces the whole subtree for assistive technology, so the
- * progress and rating that the card paints have to travel inside the label.
- * Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de 10`.
+ * progress, rating and tags that the card paints have to travel inside the
+ * label. Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de
+ * 10, etiquetas: ópera, favorita`.
  */
 export function cardAriaLabel(entry: MediaEntrySummary): string {
     const parts = [`${entry.title} — ${entry.type_label}`, entry.status_label];
@@ -261,6 +282,18 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
 
     if (entry.rating !== null) {
         parts.push(`${formatRatingValue(entry.rating)} de 10`);
+    }
+
+    const { visible, hidden } = visibleTags(entry.tags);
+
+    if (visible.length > 0) {
+        const names = visible.map((tag) => tag.name).join(', ');
+
+        parts.push(
+            hidden > 0
+                ? `etiquetas: ${names} y ${hidden} más`
+                : `etiquetas: ${names}`,
+        );
     }
 
     return parts.join(', ');

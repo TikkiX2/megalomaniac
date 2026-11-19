@@ -1,11 +1,19 @@
 import { Heart, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type {
     MediaCounts,
     MediaFilters,
     MediaOption,
     MediaStatusValue,
+    MediaTagOption,
     MediaViewMode,
 } from '@/types/media';
 import { viewModes } from './shared';
@@ -13,6 +21,8 @@ import { viewModes } from './shared';
 interface MediaToolbarProps {
     filters: MediaFilters;
     statuses: MediaOption<MediaStatusValue>[];
+    /** Tags of the library, each with the entries behind it. */
+    tags: MediaTagOption[];
     counts: MediaCounts;
     search: string;
     view: MediaViewMode;
@@ -20,10 +30,12 @@ interface MediaToolbarProps {
     onViewChange: (view: MediaViewMode) => void;
     onStatusChange: (status: MediaStatusValue | null) => void;
     onFavoriteChange: (favorite: boolean) => void;
+    onTagChange: (tag: number | null) => void;
 }
 
 /**
- * Status chips, the debounced search box and the four view buttons.
+ * Status chips, the debounced search box, the tag filter and the four view
+ * buttons.
  *
  * The search input is local state owned by the page: this component only
  * reports every keystroke and the 300 ms debounce lives in the page.
@@ -31,6 +43,7 @@ interface MediaToolbarProps {
 export default function MediaToolbar({
     filters,
     statuses,
+    tags,
     counts,
     search,
     view,
@@ -38,40 +51,82 @@ export default function MediaToolbar({
     onViewChange,
     onStatusChange,
     onFavoriteChange,
+    onTagChange,
 }: MediaToolbarProps) {
     return (
         <div className="space-y-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative w-full sm:max-w-xs">
-                    <label htmlFor="media-search" className="sr-only">
-                        Buscar en la biblioteca
-                    </label>
-                    <Search
-                        aria-hidden
-                        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        id="media-search"
-                        type="search"
-                        value={search}
-                        onChange={(event) => onSearchChange(event.target.value)}
-                        placeholder="Buscar título, autor o reseña…"
-                        aria-describedby="media-search-hint"
-                        className="h-9 border-border bg-card pr-9 pl-9 text-sm placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
-                    />
-                    <span id="media-search-hint" className="sr-only">
-                        La búsqueda se aplica automáticamente al dejar de
-                        escribir.
-                    </span>
-                    {search !== '' && (
-                        <button
-                            type="button"
-                            onClick={() => onSearchChange('')}
-                            aria-label="Borrar búsqueda"
-                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                    <div className="relative w-full sm:max-w-xs">
+                        <label htmlFor="media-search" className="sr-only">
+                            Buscar en la biblioteca
+                        </label>
+                        <Search
+                            aria-hidden
+                            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                        <Input
+                            id="media-search"
+                            type="search"
+                            value={search}
+                            onChange={(event) =>
+                                onSearchChange(event.target.value)
+                            }
+                            placeholder="Buscar título, autor o reseña…"
+                            aria-describedby="media-search-hint"
+                            className="h-9 border-border bg-card pr-9 pl-9 text-sm placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
+                        />
+                        <span id="media-search-hint" className="sr-only">
+                            La búsqueda se aplica automáticamente al dejar de
+                            escribir.
+                        </span>
+                        {search !== '' && (
+                            <button
+                                type="button"
+                                onClick={() => onSearchChange('')}
+                                aria-label="Borrar búsqueda"
+                                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                            >
+                                <X aria-hidden className="h-3.5 w-3.5" />
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Tags only exist once an entry carries one: without
+                        options the filter has nothing to offer. */}
+                    {tags.length > 0 && (
+                        <Select
+                            value={
+                                filters.tag === null
+                                    ? 'all'
+                                    : String(filters.tag)
+                            }
+                            onValueChange={(value) =>
+                                onTagChange(
+                                    value === 'all' ? null : Number(value),
+                                )
+                            }
                         >
-                            <X aria-hidden className="h-3.5 w-3.5" />
-                        </button>
+                            <SelectTrigger
+                                aria-label="Filtrar por etiqueta"
+                                className="h-9 w-full border-border bg-card text-sm sm:w-52"
+                            >
+                                <SelectValue placeholder="Todas las etiquetas" />
+                            </SelectTrigger>
+                            <SelectContent className="border-border">
+                                <SelectItem value="all">
+                                    Todas las etiquetas
+                                </SelectItem>
+                                {tags.map((tag) => (
+                                    <SelectItem
+                                        key={tag.id}
+                                        value={String(tag.id)}
+                                    >
+                                        {tag.name} ({tag.count})
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     )}
                 </div>
 

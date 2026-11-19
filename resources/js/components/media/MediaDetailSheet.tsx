@@ -7,6 +7,7 @@ import MediaDetailFields from '@/components/media/MediaDetailFields';
 import MediaDetailFooter from '@/components/media/MediaDetailFooter';
 import MediaDetailSummary from '@/components/media/MediaDetailSummary';
 import MediaSessions from '@/components/media/MediaSessions';
+import MediaTagsInput from '@/components/media/MediaTagsInput';
 import { yooptaToText } from '@/components/tasks/yoopta';
 import { Button } from '@/components/ui/button';
 import {
@@ -100,6 +101,8 @@ interface MediaDraft {
     progressTotal: string;
     rating: number | null;
     favorite: boolean;
+    /** Tag names, not ids: the API resolves them per user on save. */
+    tags: string[];
     review: YooptaValue;
 }
 
@@ -154,6 +157,7 @@ function draftFromEntry(entry: MediaEntryDetail): MediaDraft {
             entry.progress_total === null ? '' : String(entry.progress_total),
         rating: entry.rating,
         favorite: entry.favorite,
+        tags: entry.tags.map((tag) => tag.name),
         review: entry.review,
     };
 }
@@ -178,9 +182,9 @@ function totalFromDraft(value: string): number | null {
  * `detail` is replaced wholesale, so progress counters, unit labels and the
  * derived dates always come from the server. The editable draft only takes
  * the fields the server owns among its inputs (`status`): the review, rating,
- * favorite, title, creator, synopsis and progress total stay exactly as the
- * user left them, otherwise a progress bump would silently throw away a typed
- * review or an unsaved total.
+ * favorite, title, creator, synopsis, tags and progress total stay exactly as
+ * the user left them, otherwise a progress bump would silently throw away a
+ * typed review or an unsaved total.
  */
 function mergeServerFields(
     draft: MediaDraft,
@@ -392,6 +396,7 @@ function MediaDetailPane({
             rating: draft.rating,
             favorite: draft.favorite,
             progress_total: totalFromDraft(draft.progressTotal),
+            tags: draft.tags,
             review:
                 yooptaToText(draft.review) === ''
                     ? null
@@ -568,6 +573,12 @@ function MediaDetailPane({
                             titleError={titleError}
                             disabled={busy}
                             onChange={patchDraft}
+                        />
+
+                        <MediaTagsInput
+                            value={draft.tags}
+                            onChange={(tags) => patchDraft({ tags })}
+                            disabled={busy}
                         />
 
                         <section
