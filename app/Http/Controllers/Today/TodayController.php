@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Today\UpdateDayItemRequest;
-use App\Models\Block;
 use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MealLog;
@@ -18,6 +17,12 @@ use Inertia\Inertia;
 
 class TodayController extends Controller
 {
+    /**
+     * Tipo de media por defecto mientras `days.pick_type` está retirado y la
+     * línea de media no se ha reemplazado por reglas de tipo media.
+     */
+    private const DEFAULT_PICK_TYPE = 'pelicula';
+
     public function index(Request $request, DailyPickService $pickService)
     {
         $userId = $request->user()->id;
@@ -32,17 +37,13 @@ class TodayController extends Controller
             ->whereDate('date', $today)
             ->first();
 
-        $block = Block::where('user_id', $userId)
-            ->where('weekday', now($timezone)->dayOfWeek)
-            ->where('active', true)
-            ->orderBy('start_time')
-            ->first();
-
         $routine = Routine::where('user_id', $userId)
             ->where('scheduled_date', now($timezone)->format('l'))
             ->first();
 
-        $pickType = $day?->pick_type ?? 'pelicula';
+        // `days.pick_type` se retiró con el legado; la línea de media se reemplaza
+        // por reglas de tipo media en una fase posterior.
+        $pickType = self::DEFAULT_PICK_TYPE;
         $queueItems = QueueItem::where('user_id', $userId)
             ->where('type', $pickType)
             ->orderBy('position')
@@ -55,7 +56,6 @@ class TodayController extends Controller
             [
                 'date' => $today,
                 'day' => $this->dayPayload($day),
-                'block' => $block,
                 'routine' => $routine ? ['id' => $routine->id, 'name' => $routine->name, 'focus' => $routine->focus] : null,
                 'pick' => $pick ? [
                     'title' => $pick->title,
@@ -65,27 +65,6 @@ class TodayController extends Controller
                 'pickTypes' => $this->pickTypes(),
             ]
         ));
-    }
-
-    /**
-     * Persiste el tipo de media del día (crea el day de hoy si no existe).
-     */
-    public function pickType(Request $request)
-    {
-        $data = $request->validate([
-            'type' => ['required', 'in:'.implode(',', QueueItem::TYPES)],
-        ]);
-
-        $userId = $request->user()->id;
-        $timezone = $request->user()->localTimezone();
-        $today = now($timezone)->toDateString();
-
-        $day = Day::where('user_id', $userId)->whereDate('date', $today)->first()
-            ?? new Day(['user_id' => $userId, 'date' => $today]);
-        $day->pick_type = $data['type'];
-        $day->save();
-
-        return back()->with('success', 'Listo.');
     }
 
     public function update(UpdateDayItemRequest $request, DayItem $item)
@@ -135,7 +114,7 @@ class TodayController extends Controller
 
         return [
             'id' => $day->id,
-            'pick_type' => $day->pick_type,
+            'pick_type' => self::DEFAULT_PICK_TYPE,
             'items' => $day->items->map(fn (DayItem $item) => [
                 'id' => $item->id,
                 'title' => $item->title,

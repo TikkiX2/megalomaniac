@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Block;
 use App\Models\Day;
 use App\Models\Food;
 use App\Models\MealLog;
@@ -9,6 +8,7 @@ use App\Models\Routine;
 use App\Models\User;
 use App\Services\Media\DailyPickService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 afterEach(function () {
     Carbon::setTestNow();
@@ -151,11 +151,10 @@ it('picks the surprise item for the local date', function () {
         ->assertJsonPath('title', $expected->title);
 });
 
-it('uses the local weekday for the dashboard block and routine', function () {
+it('uses the local weekday for the dashboard routine', function () {
     Carbon::setTestNow(Carbon::parse('2026-11-10 02:00:00', 'UTC'));
 
     $user = User::factory()->create(['timezone' => 'America/Argentina/Buenos_Aires']);
-    Block::factory()->create(['user_id' => $user->id, 'weekday' => 1, 'active' => true]);
     Routine::factory()->create([
         'user_id' => $user->id,
         'name' => 'Empuje',
@@ -166,17 +165,16 @@ it('uses the local weekday for the dashboard block and routine', function () {
     $this->actingAs($user)->get('/today')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->where('block.weekday', 1)
             ->where('routine.name', 'Empuje'));
 });
 
-it('creates the pick type day on the local date', function () {
+it('ya no persiste ni expone un pick type por dia', function () {
     Carbon::setTestNow(Carbon::parse('2026-11-10 02:00:00', 'UTC'));
 
     $user = User::factory()->create(['timezone' => 'America/Argentina/Buenos_Aires']);
 
     $this->actingAs($user)->post('/today/pick-type', ['type' => 'serie'])
-        ->assertRedirect();
+        ->assertNotFound();
 
-    expect(Day::where('user_id', $user->id)->whereDate('date', '2026-11-09')->value('pick_type'))->toBe('serie');
+    expect(Schema::hasColumn('days', 'pick_type'))->toBeFalse();
 });

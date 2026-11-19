@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Block;
 use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\Project;
@@ -75,36 +74,15 @@ test('notify usa texto neutro sin culpa y cierra sin mutar', function () {
     expect($item->fresh()->state)->toBe('pending');
 });
 
-test('bloques CRUD', function () {
+test('blocks ya no existen como endpoints ni como prop de la semana', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    $this->post('/today/blocks', ['label' => 'Proyecto', 'weekday' => 3, 'start_time' => '19:00', 'duration_min' => 90])->assertRedirect();
-    expect(Block::count())->toBe(1);
-
-    $block = Block::first();
-    $this->patch("/today/blocks/{$block->id}", ['label' => 'Gimnasio', 'duration_min' => 60])->assertRedirect();
-    expect($block->fresh()->label)->toBe('Gimnasio');
-    expect($block->fresh()->duration_min)->toBe(60);
+    $this->post('/today/blocks', ['label' => 'Proyecto', 'weekday' => 3, 'start_time' => '19:00', 'duration_min' => 90])
+        ->assertNotFound();
+    $this->patch('/today/blocks/1', ['label' => 'Gimnasio'])->assertNotFound();
+    $this->delete('/today/blocks/1')->assertNotFound();
 
     $props = $this->get('/today/week')->assertOk()->viewData('page')['props'];
-    expect(collect($props['blocks'])->pluck('label')->all())->toContain('Gimnasio');
-
-    $this->delete("/today/blocks/{$block->id}")->assertRedirect();
-    expect(Block::count())->toBe(0);
-});
-
-test('bloques validan campos y solo el dueño puede editar', function () {
-    $owner = User::factory()->create();
-    $block = Block::factory()->create(['user_id' => $owner->id]);
-
-    $user = User::factory()->create();
-    $this->actingAs($user);
-
-    $this->post('/today/blocks', ['label' => '', 'weekday' => 9, 'start_time' => '19:00', 'duration_min' => 1])
-        ->assertInvalid(['label', 'weekday', 'duration_min']);
-
-    $this->patch("/today/blocks/{$block->id}", ['label' => 'Ajeno'])->assertNotFound();
-    $this->delete("/today/blocks/{$block->id}")->assertNotFound();
-    expect($block->fresh()->label)->not->toBe('Ajeno');
+    expect($props)->not->toHaveKey('blocks');
 });

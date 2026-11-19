@@ -1,9 +1,9 @@
 <?php
 
-use App\Models\Day;
 use App\Models\QueueItem;
 use App\Models\User;
 use App\Services\Media\DailyPickService;
+use Illuminate\Support\Facades\Schema;
 
 test('pick es determinístico por usuario fecha y tipo', function () {
     $user = User::factory()->create();
@@ -50,28 +50,20 @@ test('surprise sin items del tipo responde 204', function () {
 test('surprise devuelve un item distinto al pick diario cuando hay mas de uno del tipo', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
-    Day::factory()->create(['user_id' => $user->id, 'date' => now()->toDateString(), 'pick_type' => 'libro']);
-    QueueItem::factory()->count(3)->create(['user_id' => $user->id, 'type' => 'libro']);
+    QueueItem::factory()->count(3)->create(['user_id' => $user->id, 'type' => 'pelicula']);
 
     $props = $this->get(route('dashboard'))->assertOk()->viewData('page')['props'];
     expect($props['pick']['title'])->not->toBeNull();
 
-    $res = $this->getJson('/today/surprise?type=libro')->assertOk()->json();
+    $res = $this->getJson('/today/surprise?type=pelicula')->assertOk()->json();
     expect($res['title'])->not->toBe($props['pick']['title']);
 });
 
-test('cambiar pick type persiste en el day de hoy y crea el day si no existe', function () {
+test('el pick type por dia ya no existe ni se persiste', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    $this->post('/today/pick-type', ['type' => 'libro'])->assertRedirect();
+    $this->post('/today/pick-type', ['type' => 'libro'])->assertNotFound();
 
-    $day = Day::where('user_id', $user->id)->whereDate('date', now()->toDateString())->first();
-    expect($day)->not->toBeNull();
-    expect($day->pick_type)->toBe('libro');
-
-    $this->post('/today/pick-type', ['type' => 'juego'])->assertRedirect();
-    expect($day->fresh()->pick_type)->toBe('juego');
-
-    $this->post('/today/pick-type', ['type' => 'series'])->assertInvalid(['type']);
+    expect(Schema::hasColumn('days', 'pick_type'))->toBeFalse();
 });

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
-use App\Models\Block;
 use App\Models\ProjectTask;
 use App\Services\Today\TaskFilterService;
 use Illuminate\Http\Request;
@@ -41,16 +40,10 @@ class WeekController extends Controller
         $hasMoreCandidates = $candidateRows->count() > $limit;
         $candidates = $candidateRows->take($limit)->values();
 
-        $blocks = Block::where('user_id', $userId)
-            ->orderBy('weekday')
-            ->orderBy('start_time')
-            ->get(['id', 'label', 'weekday', 'start_time', 'duration_min', 'active']);
-
         return Inertia::render('today/Week', [
             'pool' => $pool,
             'overloaded' => $pool->count() > 7,
             'candidates' => $candidates,
-            'blocks' => $blocks,
             'projects' => $options['projects'],
             'availableTags' => $options['tags'],
             'filters' => $filters,

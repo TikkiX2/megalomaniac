@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 
 test('no existe campo tabla ni endpoint de rachas puntos o niveles', function () {
     $columns = [];
-    foreach (['days', 'day_items', 'project_tasks', 'blocks', 'queue_items'] as $table) {
+    foreach (['days', 'day_items', 'project_tasks', 'plan_rules', 'queue_items'] as $table) {
         if (Schema::hasTable($table)) {
             $columns = array_merge($columns, Schema::getColumnListing($table));
         }
