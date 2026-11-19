@@ -292,13 +292,21 @@ function MediaDetailPane({
      */
     const reviewRef = useRef<YooptaValue | undefined>(undefined);
     const reviewSavedRef = useRef<string | null>(null);
-    const reviewSendingRef = useRef<string | null>(null);
-    const reviewQueueRef = useRef<{
-        value: YooptaValue;
-        keepalive: boolean;
-    } | null>(null);
+    const reviewQueueRef = useRef<{ value: YooptaValue } | null>(null);
     const autosaveTimerRef = useRef<number | null>(null);
     const autosaveInFlightRef = useRef(false);
+
+    /**
+     * Invalidates whatever the autosave is doing.
+     *
+     * Bumped by every write that owns the review (explicit save, repeat,
+     * delete), by the reseed and by the unmount flush. A response from an
+     * older generation must not touch the state: applying it would move the
+     * saved baseline back, and its queued value would resurrect a review the
+     * newer write already cleared.
+     */
+    const autosaveGenerationRef = useRef(0);
+    const autosaveAbortRef = useRef<AbortController | null>(null);
 
     // Set when the entry is being deleted: the cleanup flush would otherwise
     // patch a row that no longer exists.
@@ -322,28 +330,42 @@ function MediaDetailPane({
     };
 
     /**
+     * Drops the debounce, the queued value and the request in flight, so the
+     * next send starts from the current document instead of a stale one.
+     *
+     * The abort is best effort — the server may already have the request — so
+     * the generation counter is the real guard: late `then`/`catch`/`finally`
+     * callbacks of an invalidated send are no-ops.
+     */
+    const invalidateAutosave = (): void => {
+        autosaveGenerationRef.current += 1;
+        cancelAutosave();
+        reviewQueueRef.current = null;
+        autosaveInFlightRef.current = false;
+        autosaveAbortRef.current?.abort();
+        autosaveAbortRef.current = null;
+    };
+
+    /**
      * Writes the given review, and only the review, over the autosave endpoint.
      *
      * The response body is not merged anywhere: the editor already holds the
      * value, and `updated_at` moves on notes and progress too, so it cannot be
      * used as the "saved" signal. A 2xx is.
+     *
+     * `keepalive` is on for every send: it lets the request outlive a closing
+     * sheet, and browsers cap such bodies at ~64 KiB, far above any review.
+     * `force` marks the unmount flush, which must not wait for another write.
      */
-    const sendReview = (value: YooptaValue, keepalive: boolean): void => {
+    const sendReview = (value: YooptaValue, force = false): void => {
         const payload = reviewPayload(value);
         const signature = reviewSignature(value);
 
         if (autosaveInFlightRef.current) {
-            // Keep only the newest value: the queued one is sent as soon as
-            // the request in flight answers, so an older body never lands
-            // after a newer one. A value equal to the last stored one still
-            // queues: it is an undo of the write in flight, not a no-op.
-            if (signature !== reviewSendingRef.current) {
-                reviewQueueRef.current = {
-                    value,
-                    keepalive:
-                        keepalive || reviewQueueRef.current?.keepalive === true,
-                };
-            }
+            // Always keep the newest value, even when it matches the one in
+            // flight: reverting to it is a real correction (an undo), and the
+            // queued send is skipped below if it already matches the baseline.
+            reviewQueueRef.current = { value };
 
             return;
         }
@@ -351,7 +373,7 @@ function MediaDetailPane({
         // Another write owns the sheet (explicit save, repeat, notes): keep the
         // debounce alive instead of interleaving two writes. The retry sends
         // the newest value from the ref, not the one that triggered it.
-        if (!keepalive && busyRef.current) {
+        if (!force && busyRef.current) {
             scheduleAutosave();
 
             return;
@@ -363,8 +385,11 @@ function MediaDetailPane({
             return;
         }
 
+        const generation = autosaveGenerationRef.current;
+        const controller = new AbortController();
+
+        autosaveAbortRef.current = controller;
         autosaveInFlightRef.current = true;
-        reviewSendingRef.current = signature;
         setAutosave('saving');
 
         fetch(media.review(entryId).url, {
@@ -375,10 +400,17 @@ function MediaDetailPane({
                 ...csrfHeaders(),
             },
             credentials: 'same-origin',
-            keepalive,
+            keepalive: true,
+            signal: controller.signal,
             body: JSON.stringify({ review: payload }),
         })
             .then((response) => {
+                // The document was replaced under this request (save, repeat,
+                // reseed, delete): its answer describes an older editor.
+                if (generation !== autosaveGenerationRef.current) {
+                    return;
+                }
+
                 if (!response.ok) {
                     throw new Error(String(response.status));
                 }
@@ -387,31 +419,39 @@ function MediaDetailPane({
                 setAutosave('saved');
             })
             .catch(() => {
+                if (generation !== autosaveGenerationRef.current) {
+                    return;
+                }
+
                 // The baseline is untouched, so the next keystroke retries
                 // with the whole document instead of only the delta.
                 setAutosave('error');
             })
             .finally(() => {
+                if (generation !== autosaveGenerationRef.current) {
+                    return;
+                }
+
                 autosaveInFlightRef.current = false;
-                reviewSendingRef.current = null;
+                autosaveAbortRef.current = null;
 
                 const queued = reviewQueueRef.current;
                 reviewQueueRef.current = null;
 
                 if (queued !== null) {
-                    sendReview(queued.value, queued.keepalive);
+                    sendReview(queued.value);
                 }
             });
     };
 
-    const flushAutosave = (keepalive: boolean) => {
+    const flushAutosave = (force: boolean) => {
         const value = reviewRef.current;
 
         if (value === undefined) {
             return;
         }
 
-        sendReview(value, keepalive);
+        sendReview(value, force);
     };
 
     const scheduleAutosave = () => {
@@ -430,8 +470,9 @@ function MediaDetailPane({
      * persist.
      */
     const seedReview = (value: YooptaValue) => {
-        cancelAutosave();
-        reviewQueueRef.current = null;
+        // The server just replaced the document (first load or a new cycle):
+        // an autosave from the previous one is stale, even if it is in flight.
+        invalidateAutosave();
         reviewRef.current = value;
         reviewSavedRef.current = reviewSignature(value);
         setAutosave('idle');
@@ -543,13 +584,12 @@ function MediaDetailPane({
     }, [autosave]);
 
     // Closing the sheet unmounts the pane, so Escape right after a keystroke
-    // would otherwise drop the last sentence. The flush is `keepalive`, which
-    // survives the unmount; when a request is already in flight it keeps the
-    // newest value queued and sends it when the current one answers, so the
-    // older body never lands last.
+    // would otherwise drop the last sentence. Invalidate first — a request in
+    // flight belongs to the editor that is going away — then flush the newest
+    // document; the send is `keepalive`, which survives the unmount.
     useEffect(() => {
         return () => {
-            cancelAutosave();
+            invalidateAutosave();
 
             if (!discardAutosaveRef.current) {
                 flushAutosave(true);
@@ -671,9 +711,9 @@ function MediaDetailPane({
         setTitleError(null);
 
         // The full payload also carries the review, so a pending autosave
-        // would only write the same document twice.
-        cancelAutosave();
-        reviewQueueRef.current = null;
+        // would only write the same document twice. Invalidating also makes a
+        // late autosave response stale, so it cannot move the baseline back.
+        invalidateAutosave();
         setAutosave('idle');
 
         router.patch(media.update(entryId).url, payload, {
@@ -710,9 +750,9 @@ function MediaDetailPane({
         setFormError(null);
 
         // The new cycle resets the review on the server, so a queued autosave
-        // would write a document the action is about to clear.
-        cancelAutosave();
-        reviewQueueRef.current = null;
+        // would write a document the action is about to clear, and a late
+        // response would restore it. Invalidate both before the request.
+        invalidateAutosave();
         setAutosave('idle');
 
         router.post(
@@ -745,6 +785,12 @@ function MediaDetailPane({
         setDeleting(true);
         setDeleteError(null);
 
+        // The row is about to go away: a response from an autosave sent before
+        // the delete would announce "saved" for a document that no longer has
+        // a row, and the close flush is suppressed separately.
+        invalidateAutosave();
+        setAutosave('idle');
+
         router.delete(media.destroy(entryId).url, {
             preserveScroll: true,
             onSuccess: () => {
@@ -756,6 +802,9 @@ function MediaDetailPane({
                 onClose();
             },
             onError: () => {
+                // The entry survived: resume the debounce so the invalidation
+                // above does not drop a review the user just typed.
+                scheduleAutosave();
                 // The confirmation stays open so the user can retry or back
                 // out without losing the context of what is being deleted.
                 setDeleteError(
