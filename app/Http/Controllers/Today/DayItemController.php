@@ -11,6 +11,7 @@ use App\Models\ProjectTask;
 use App\Services\Today\PlanDayService;
 use App\Services\Today\PlanItemService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DayItemController extends Controller
 {
@@ -68,48 +69,53 @@ class DayItemController extends Controller
 
         $data = $request->validated();
 
-        if (array_key_exists('after_item_id', $data)) {
-            $itemService->validateChain(
-                $item->day,
-                $data['after_item_id'] === null ? null : (int) $data['after_item_id'],
-                $item->id,
-            );
-        }
-
-        $attributes = [];
-
-        foreach (['title', 'closing_note', 'start_time', 'duration_min', 'after_item_id', 'anchor'] as $key) {
-            if (array_key_exists($key, $data)) {
-                $attributes[$key] = $data[$key];
+        // La regla y la ocurrencia se escriben juntas: si una falla, la otra no
+        // queda con datos a medias.
+        DB::transaction(function () use ($item, $data, $itemService): void {
+            if (array_key_exists('after_item_id', $data)) {
+                $itemService->validateChain(
+                    $item->day,
+                    $data['after_item_id'] === null ? null : (int) $data['after_item_id'],
+                    $item->id,
+                );
             }
-        }
 
-        if (($data['apply_to_rule'] ?? false) === true) {
-            $itemService->applyToRule($item, $attributes);
-        }
+            $attributes = [];
 
-        $effectiveAfterItemId = array_key_exists('after_item_id', $attributes)
-            ? $attributes['after_item_id']
-            : $item->after_item_id;
+            foreach (['title', 'closing_note', 'start_time', 'duration_min', 'after_item_id', 'anchor'] as $key) {
+                if (array_key_exists($key, $data)) {
+                    $attributes[$key] = $data[$key];
+                }
+            }
 
-        if ($effectiveAfterItemId !== null) {
-            $attributes['anchor'] = 'no_anchor';
-        }
+            if (($data['apply_to_rule'] ?? false) === true) {
+                $itemService->applyToRule($item, $attributes);
+            }
 
-        if (array_key_exists('state', $data)) {
-            $attributes['state'] = $data['state'];
-            $attributes['done_at'] = $data['state'] === 'done' ? now() : null;
-        }
+            $effectiveAfterItemId = array_key_exists('after_item_id', $attributes)
+                ? $attributes['after_item_id']
+                : $item->after_item_id;
 
-        if ($attributes !== []) {
-            $item->update($attributes);
-        }
+            if ($effectiveAfterItemId !== null) {
+                $attributes['anchor'] = 'no_anchor';
+            }
 
-        // Un solo toque: completar la ocurrencia acredita el avance en la obra
-        // vinculada. Desmarcar no resta y el servicio evita doble crédito.
-        if (($attributes['state'] ?? null) === 'done') {
-            $itemService->awardMediaProgress($item);
-        }
+            if (array_key_exists('state', $data)) {
+                $attributes['state'] = $data['state'];
+                $attributes['done_at'] = $data['state'] === 'done' ? now() : null;
+            }
+
+            if ($attributes !== []) {
+                $item->update($attributes);
+            }
+
+            // Un solo toque: completar la ocurrencia acredita el avance en la
+            // obra vinculada. Desmarcar no resta y el servicio evita doble
+            // crédito.
+            if (($attributes['state'] ?? null) === 'done') {
+                $itemService->awardMediaProgress($item);
+            }
+        });
 
         return back()->with('success', 'Actualizado.');
     }
@@ -127,7 +133,7 @@ class DayItemController extends Controller
     public function skip(Request $request, DayItem $item)
     {
         abort_if($item->day->user_id !== $request->user()->id, 403);
-        $item->update(['state' => 'released']);
+        $item->update(['state' => 'released', 'done_at' => null]);
 
         return back()->with('success', 'Soltado.');
     }
@@ -135,7 +141,7 @@ class DayItemController extends Controller
     public function restore(Request $request, DayItem $item)
     {
         abort_if($item->day->user_id !== $request->user()->id, 403);
-        $item->update(['state' => 'pending']);
+        $item->update(['state' => 'pending', 'done_at' => null]);
 
         return back()->with('success', 'Restaurado.');
     }

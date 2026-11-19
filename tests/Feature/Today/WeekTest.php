@@ -146,6 +146,20 @@ test('week busqueda respeta filtros', function () {
     expect($resultados->pluck('title')->all())->not->toContain('foo Baja', 'bar Otra');
 });
 
+test('week busqueda trata comodines como texto y es insensible a mayusculas', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    ProjectTask::factory()->create(['user_id' => $user->id, 'project_id' => null, 'title' => '100% Wolf', 'in_week' => false, 'is_done' => false]);
+    ProjectTask::factory()->create(['user_id' => $user->id, 'project_id' => null, 'title' => 'Zelda', 'in_week' => false, 'is_done' => false]);
+
+    $comodin = collect($this->getJson('/today/week/search?q=%25')->assertOk()->json());
+    expect($comodin->pluck('title')->all())->toBe(['100% Wolf']);
+
+    $mayusculas = collect($this->getJson('/today/week/search?q=ZELDA')->assertOk()->json());
+    expect($mayusculas->pluck('title')->all())->toBe(['Zelda']);
+});
+
 test('week expone proyectos y etiquetas disponibles', function () {
     $user = User::factory()->create();
     $this->actingAs($user);

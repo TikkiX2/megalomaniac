@@ -141,13 +141,21 @@ class WeekController extends Controller
         $userId = $request->user()->id;
         $filters = $taskFilters->resolve($request, 'week');
         $q = $request->get('q', '');
+        $q = is_string($q) ? trim($q) : '';
 
         $tasks = ProjectTask::where('user_id', $userId)
             ->notArchived()
             ->notDone()
             ->where('in_week', false)
             ->applyFilters($filters)
-            ->when($q, fn ($query) => $query->where('title', 'like', "%{$q}%"))
+            ->when($q !== '', function ($query) use ($q): void {
+                // `%` y `_` escritos por el usuario son literales, no comodines.
+                // `LOWER(...) LIKE` es insensible a mayúsculas en SQLite y
+                // Postgres, a diferencia del `LIKE` sin `LOWER`.
+                $term = '%'.mb_strtolower(addcslashes($q, '%_\\')).'%';
+
+                $query->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [$term]);
+            })
             ->with('project:id,name,color')
             ->orderByDesc('created_at')
             ->limit(20)

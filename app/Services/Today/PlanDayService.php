@@ -6,6 +6,7 @@ use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\PlanRule;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -25,8 +26,20 @@ class PlanDayService
             $day = Day::query()
                 ->where('user_id', $user->id)
                 ->whereDate('date', $normalized)
-                ->first()
-                ?? Day::create(['user_id' => $user->id, 'date' => $normalized]);
+                ->first();
+
+            if ($day === null) {
+                try {
+                    $day = Day::create(['user_id' => $user->id, 'date' => $normalized]);
+                } catch (UniqueConstraintViolationException) {
+                    // Otra request creó el día entre el `select` y el `insert`:
+                    // se usa la fila existente en vez de devolver un 500.
+                    $day = Day::query()
+                        ->where('user_id', $user->id)
+                        ->whereDate('date', $normalized)
+                        ->firstOrFail();
+                }
+            }
 
             if (! $this->canMaterialize($user, $normalized)) {
                 return $day;

@@ -70,6 +70,10 @@ class TomorrowController extends Controller
     public function putToday(Request $request, DayItem $item): RedirectResponse
     {
         abort_if($item->day->user_id !== $request->user()->id, 403);
+        // Mover un ítem ya hecho lo volvería a creditar al marcarlo de nuevo en
+        // el día destino: solo viajan los pendientes.
+        abort_if($item->state !== 'pending', 422, 'Solo se pueden mover ítems pendientes.');
+
         $userId = $request->user()->id;
         $today = Day::firstOrCreate([
             'user_id' => $userId,

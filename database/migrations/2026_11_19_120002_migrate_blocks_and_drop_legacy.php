@@ -29,7 +29,11 @@ return new class extends Migration
                             'anchor' => 'no_anchor',
                             'after_rule_id' => null,
                             'start_time' => $block->start_time,
-                            'duration_min' => $block->duration_min,
+                            // `blocks.duration_min` es un entero sin tope y
+                            // `plan_rules.duration_min` es unsignedSmallInteger.
+                            'duration_min' => $block->duration_min === null
+                                ? null
+                                : min((int) $block->duration_min, 65535),
                             'position' => 0,
                             'active' => (bool) $block->active,
                             'created_at' => $block->created_at,
@@ -73,7 +77,46 @@ return new class extends Migration
             });
         }
 
-        // Los datos no se reconstruyen: el rollback deja `blocks` vacía y las
-        // reglas migradas siguen en `plan_rules` (no se borran para no perderlas).
+        // Se reconstruyen las reglas que parecen blocks migrados: obligación,
+        // un único weekday, con hora y sin vínculos. Es sobreinclusivo a
+        // propósito: una regla creada después de la migración con un solo
+        // weekday también se copia, lo cual es inofensivo.
+        if (Schema::hasTable('plan_rules')) {
+            $rules = DB::table('plan_rules')
+                ->where('kind', 'obligation')
+                ->whereNull('task_id')
+                ->whereNull('media_entry_id')
+                ->whereNotNull('start_time')
+                ->orderBy('id')
+                ->get(['user_id', 'title', 'weekdays', 'start_time', 'duration_min', 'active', 'created_at', 'updated_at']);
+
+            $blocks = [];
+
+            foreach ($rules as $rule) {
+                $weekdays = json_decode((string) $rule->weekdays, true);
+
+                if (! is_array($weekdays) || count($weekdays) !== 1) {
+                    continue;
+                }
+
+                $blocks[] = [
+                    'user_id' => $rule->user_id,
+                    'label' => $rule->title,
+                    'weekday' => (int) array_values($weekdays)[0],
+                    'start_time' => $rule->start_time,
+                    'duration_min' => $rule->duration_min === null ? 0 : (int) $rule->duration_min,
+                    'active' => (bool) $rule->active,
+                    'created_at' => $rule->created_at,
+                    'updated_at' => $rule->updated_at,
+                ];
+            }
+
+            if ($blocks !== []) {
+                DB::table('blocks')->insert($blocks);
+            }
+        }
+
+        // Las reglas migradas siguen en `plan_rules` (no se borran para no
+        // perderlas si se vuelve a migrar).
     }
 };

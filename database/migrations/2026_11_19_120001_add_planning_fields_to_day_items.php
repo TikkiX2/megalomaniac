@@ -38,6 +38,30 @@ return new class extends Migration
             $table->dropColumn(['kind', 'start_time', 'duration_min', 'progress_awarded']);
         });
 
+        // Las ocurrencias de regla comparten `position = 0` (y sus variantes):
+        // sin renumerar, el índice único parcial rechaza el rollback. Se
+        // renumera 1..n por día en PHP para no depender del driver.
+        $rows = DB::table('day_items')
+            ->where('state', '!=', 'released')
+            ->orderBy('day_id')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'day_id']);
+
+        $currentDay = null;
+        $position = 0;
+
+        foreach ($rows as $row) {
+            if ((int) $row->day_id !== $currentDay) {
+                $currentDay = (int) $row->day_id;
+                $position = 0;
+            }
+
+            $position++;
+
+            DB::table('day_items')->where('id', $row->id)->update(['position' => $position]);
+        }
+
         DB::statement("CREATE UNIQUE INDEX day_items_day_position_visible ON day_items (day_id, position) WHERE state != 'released'");
     }
 };

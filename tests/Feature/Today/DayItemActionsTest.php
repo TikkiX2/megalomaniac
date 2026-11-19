@@ -69,6 +69,30 @@ test('apply_to_rule actualiza la regla', function () {
     expect($rule->fresh()->title)->toBe('Lavar ropa');
 });
 
+test('apply_to_rule rechaza un titulo de mas de 160 caracteres', function () {
+    $rule = PlanRule::factory()->create(['user_id' => $this->user->id, 'title' => 'Lavar', 'weekdays' => [2]]);
+    $item = DayItem::factory()->create([
+        'day_id' => $this->day->id,
+        'rule_id' => $rule->id,
+        'title' => str_repeat('a', 200),
+    ]);
+
+    $this->patch("/today/items/{$item->id}", ['title' => str_repeat('b', 200), 'apply_to_rule' => true])
+        ->assertSessionHasErrors('apply_to_rule');
+
+    expect($rule->fresh()->title)->toBe('Lavar');
+});
+
+test('no se puede agregar una tarea archivada o hecha', function () {
+    $archivada = ProjectTask::factory()->create(['user_id' => $this->user->id, 'archived_at' => now()]);
+    $hecha = ProjectTask::factory()->create(['user_id' => $this->user->id, 'is_done' => true]);
+
+    $this->post('/today/items', ['date' => '2026-11-24', 'kind' => 'task', 'task_id' => $archivada->id])
+        ->assertSessionHasErrors('task_id');
+    $this->post('/today/items', ['date' => '2026-11-24', 'kind' => 'task', 'task_id' => $hecha->id])
+        ->assertSessionHasErrors('task_id');
+});
+
 test('apply_to_rule falla si la cadena apunta a un suelto', function () {
     $rule = PlanRule::factory()->create(['user_id' => $this->user->id, 'weekdays' => [2]]);
     $item = DayItem::factory()->create(['day_id' => $this->day->id, 'rule_id' => $rule->id]);
@@ -86,6 +110,21 @@ test('skip y restore cambian el estado', function () {
 
     $this->post("/today/items/{$item->id}/restore")->assertRedirect();
     expect($item->fresh()->state)->toBe('pending');
+});
+
+test('skip y restore limpian done_at', function () {
+    $item = DayItem::factory()->create([
+        'day_id' => $this->day->id,
+        'state' => 'done',
+        'done_at' => now(),
+    ]);
+
+    $this->post("/today/items/{$item->id}/skip")->assertRedirect();
+    expect($item->fresh()->done_at)->toBeNull();
+
+    $item->update(['state' => 'done', 'done_at' => now()]);
+    $this->post("/today/items/{$item->id}/restore")->assertRedirect();
+    expect($item->fresh()->done_at)->toBeNull();
 });
 
 test('no se borra una ocurrencia de regla', function () {

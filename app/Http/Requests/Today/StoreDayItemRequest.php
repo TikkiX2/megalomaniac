@@ -25,7 +25,12 @@ class StoreDayItemRequest extends FormRequest
                 'nullable',
                 'required_if:kind,task',
                 'integer',
-                Rule::exists('project_tasks', 'id')->where('user_id', $userId),
+                // El booleano va en un closure: serializado como parámetro del
+                // rule se convierte en cadena vacía y SQLite/Postgres no lo
+                // comparan igual contra `0`/`false`.
+                Rule::exists('project_tasks', 'id')
+                    ->where('user_id', $userId)
+                    ->where(fn ($query) => $query->whereNull('archived_at')->where('is_done', false)),
             ],
             'media_entry_id' => [
                 'nullable',

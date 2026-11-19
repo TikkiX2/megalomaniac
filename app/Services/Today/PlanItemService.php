@@ -7,6 +7,7 @@ use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PlanItemService
@@ -70,8 +71,18 @@ class PlanItemService
             ]);
         }
 
+        $title = $attributes['title'] ?? $rule->title;
+
+        // El título del ítem admite 255 caracteres y el de la regla 160: se
+        // rechaza antes de escribir para no fallar en Postgres con un 500.
+        if (mb_strlen((string) $title) > 160) {
+            throw ValidationException::withMessages([
+                'apply_to_rule' => 'El título de una regla no puede superar los 160 caracteres.',
+            ]);
+        }
+
         $updates = [
-            'title' => $attributes['title'] ?? $rule->title,
+            'title' => $title,
             'anchor' => $attributes['anchor'] ?? $rule->anchor,
             'start_time' => array_key_exists('start_time', $attributes) ? $attributes['start_time'] : $rule->start_time,
             'duration_min' => array_key_exists('duration_min', $attributes) ? $attributes['duration_min'] : $rule->duration_min,
@@ -130,9 +141,11 @@ class PlanItemService
             return;
         }
 
-        $this->media->setProgress($entry, $entry->progress_current + $delta);
+        DB::transaction(function () use ($item, $entry, $delta): void {
+            $this->media->setProgress($entry, $entry->progress_current + $delta);
 
-        $item->update(['progress_awarded' => $delta]);
+            $item->update(['progress_awarded' => $delta]);
+        });
     }
 
     /**
@@ -182,9 +195,12 @@ class PlanItemService
         [$ids[$index], $ids[$targetIndex]] = [$ids[$targetIndex], $ids[$index]];
 
         // Re-indexa todo el grupo: las posiciones empatadas (p. ej. todas en 0)
-        // también se ordenan de forma determinista.
-        foreach ($ids as $position => $id) {
-            DayItem::whereKey($id)->update(['position' => $position]);
-        }
+        // también se ordenan de forma determinista. La transacción evita que un
+        // índice único vea el grupo a medio reescribir.
+        DB::transaction(function () use ($ids): void {
+            foreach ($ids as $position => $id) {
+                DayItem::whereKey($id)->update(['position' => $position]);
+            }
+        });
     }
 }

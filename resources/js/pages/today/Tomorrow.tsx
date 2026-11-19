@@ -108,7 +108,9 @@ export default function Tomorrow({
         const nextState = item.state === 'done' ? 'pending' : 'done';
         const body: Record<string, unknown> = { state: nextState };
 
-        if (nextState === 'done') {
+        // Solo se limpia el campo cuando el ítem no tenía nota: re-marcar hecho
+        // un ítem con nota no debe borrarla.
+        if (nextState === 'done' && !item.closing_note) {
             body.closing_note = null;
         }
 

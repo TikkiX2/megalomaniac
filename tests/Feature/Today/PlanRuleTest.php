@@ -41,6 +41,17 @@ test('rechaza kind y weekdays invalidos', function () {
         ->toThrow(ValidationException::class);
 });
 
+test('rechaza titulos de mas de 160 caracteres', function () {
+    $user = User::factory()->create();
+
+    expect(fn () => PlanRule::factory()->create(['user_id' => $user->id, 'title' => str_repeat('a', 161)]))
+        ->toThrow(ValidationException::class);
+
+    $rule = PlanRule::factory()->create(['user_id' => $user->id, 'title' => str_repeat('a', 160)]);
+
+    expect(mb_strlen($rule->title))->toBe(160);
+});
+
 test('rechaza anchor invalido', function () {
     $user = User::factory()->create();
 

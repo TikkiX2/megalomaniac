@@ -55,6 +55,26 @@ test('poner hoy conserva kind, media y tiempos del item', function () {
     expect($item->fresh()->state)->toBe('released');
 });
 
+test('poner hoy rechaza items que no estan pendientes', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    $this->actingAs($user);
+
+    $ayer = Day::factory()->create(['user_id' => $user->id, 'date' => now()->subDay()->toDateString()]);
+    $item = DayItem::factory()->create([
+        'day_id' => $ayer->id,
+        'title' => 'Ver Peli',
+        'kind' => 'media',
+        'state' => 'done',
+        'done_at' => now(),
+        'anchor' => 'no_anchor',
+    ]);
+
+    $this->post("/today/tomorrow/{$item->id}/put-today")->assertStatus(422);
+
+    expect($item->fresh()->state)->toBe('done');
+    expect(DayItem::whereHas('day', fn ($q) => $q->whereDate('date', now()->toDateString()))->count())->toBe(0);
+});
+
 test('poner hoy no arrastra cadenas de otro dia', function () {
     $user = User::factory()->create(['timezone' => 'UTC']);
     $this->actingAs($user);

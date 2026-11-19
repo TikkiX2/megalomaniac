@@ -80,6 +80,15 @@ class PlanRule extends Model
     protected static function booted(): void
     {
         static::saving(function (PlanRule $rule): void {
+            // `plan_rules.title` es `string(160)`: SQLite no lo hace cumplir y
+            // Postgres sí, así que la longitud se valida en todo camino de
+            // escritura para no depender del driver.
+            if (mb_strlen((string) $rule->title) > 160) {
+                throw ValidationException::withMessages([
+                    'title' => 'The title cannot exceed 160 characters.',
+                ]);
+            }
+
             if (! in_array($rule->kind, self::KINDS, true)) {
                 throw ValidationException::withMessages([
                     'kind' => 'Invalid kind.',
