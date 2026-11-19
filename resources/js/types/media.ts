@@ -202,6 +202,20 @@ export interface MediaPagination {
 }
 
 /**
+ * State the paginated views share to paint "Cargar más".
+ *
+ * `loaded` is the number of summaries already merged into the page (the client
+ * dedupes by id, so it can lag behind `current_page * per_page` after a bump
+ * reorders rows); `loading` disables the button while page+1 is in flight.
+ */
+export interface MediaPaginationControls {
+    pagination: MediaPagination | null;
+    loaded: number;
+    loading: boolean;
+    onLoadMore: () => void;
+}
+
+/**
  * Short preview of one console shelf.
  *
  * `items` is capped at twelve summaries and `total` is the number of filtered

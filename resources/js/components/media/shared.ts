@@ -192,6 +192,19 @@ export function formatProgress(entry: MediaEntrySummary): string {
     return `${entry.progress_current} / ${total} ${unit}`.trim();
 }
 
+/**
+ * `60 de 65 obras`: how many rows are painted against the filtered total.
+ *
+ * `loaded` counts the rows merged so far; it is clamped to `total`, because a
+ * stale merge could otherwise claim more rows than the library holds. The
+ * singular keeps the copy grammatical for a one-entry library.
+ */
+export function paginationSummary(loaded: number, total: number): string {
+    const shown = Math.max(0, Math.min(loaded, total));
+
+    return `${shown} de ${total} ${total === 1 ? 'obra' : 'obras'}`;
+}
+
 /** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
 export function formatCandidateMeta(
     candidate: Pick<MediaCandidate, 'year' | 'creator'>,

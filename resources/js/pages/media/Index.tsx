@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { LibraryBig, Plus, SearchX, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AddMediaDialog from '@/components/media/AddMediaDialog';
 import MediaDetailSheet from '@/components/media/MediaDetailSheet';
 import MediaHero from '@/components/media/MediaHero';
@@ -27,18 +27,46 @@ import type {
     MediaViewMode,
 } from '@/types/media';
 
-/**
- * Props that a filter navigation may refresh. The hero always speaks for the
- * whole library and the options only change on write (a new tag, a new
- * entry), so the partial reload asks for the filter-bearing props plus the
- * tag options the toolbar paints.
- */
-const PARTIAL_PROPS = ['entries', 'counts', 'filters', 'options', 'hero'];
-
 const SEARCH_DEBOUNCE_MS = 300;
 
 /** Id of the page title, the focus fallback when an incremented card is gone. */
 const MEDIA_TITLE_ID = 'media-library-title';
+
+/**
+ * Props a filter or view navigation refreshes.
+ *
+ * The hero always speaks for the whole library and the options only change on
+ * write, so they ride along with the filter-bearing props; the row payload is
+ * the one the target view actually paints (the console ships shelves, the
+ * paginated views ship a page plus its pagination block).
+ *
+ * @return array<int, string>
+ */
+function partialPropsFor(view: MediaViewMode): string[] {
+    const shared = ['view', 'counts', 'filters', 'options', 'hero'];
+
+    return view === 'console'
+        ? [...shared, 'shelves']
+        : [...shared, 'entries', 'pagination'];
+}
+
+/**
+ * Merged rows without repeated ids.
+ *
+ * Inertia appends page 2 to page 1, but the server orders by `updated_at`, so a
+ * quick `+1` between the two requests can shift a row into both pages. The map
+ * keeps the position of the first copy and the data of the last one: the row
+ * never repeats and the stale snapshot loses.
+ */
+function dedupeEntries(entries: MediaEntrySummary[]): MediaEntrySummary[] {
+    const byId = new Map<number, MediaEntrySummary>();
+
+    entries.forEach((entry) => {
+        byId.set(entry.id, entry);
+    });
+
+    return Array.from(byId.values());
+}
 
 /**
  * Focuses the overlay of the card that sent a quick `+1`, or the page title
@@ -77,14 +105,16 @@ function hasActiveFilters(filters: MediaFilters): boolean {
 }
 
 export default function Index({
+    view,
     entries,
+    pagination,
+    shelves,
     hero,
     counts,
     filters,
     options,
     flash,
 }: MediaIndexProps) {
-    const [view, setView] = useState<MediaViewMode>(readStoredView);
     const [search, setSearch] = useState(filters.q);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [addOpen, setAddOpen] = useState(false);
@@ -99,6 +129,11 @@ export default function Index({
         ReadonlySet<number>
     >(() => new Set());
     const pendingIncrementsRef = useRef<Set<number>>(new Set());
+
+    // "Cargar más" in flight. Same ref/state pair as the `+1` chips: a double
+    // click must not request the same page twice and append it twice.
+    const [loadingMore, setLoadingMore] = useState(false);
+    const loadingMoreRef = useRef(false);
 
     // Id of the card that must recover focus once the refreshed entries land.
     const focusAfterIncrement = useRef<number | null>(null);
@@ -117,6 +152,12 @@ export default function Index({
     // instead of on a stale render.
     const filtersRef = useRef<MediaFilters>(filters);
 
+    // The stored view preference is reconciled once per mount: the URL wins
+    // when it carries `view`, otherwise a different stored mode triggers one
+    // request. The ref keeps React's strict-mode double effect from doing it
+    // twice.
+    const viewPreferenceApplied = useRef(false);
+
     // Flash banners can be dismissed; the key pairs the message with the
     // library total, so dismissing "Obra añadida." never hides the banner of
     // the next successful add (even with identical copy).
@@ -124,6 +165,21 @@ export default function Index({
     const flashMessage = flash?.success ?? flash?.error ?? null;
     const flashKey = `${flash?.success ?? ''}|${flash?.error ?? ''}|${counts.total}`;
     const showFlash = flashMessage !== null && dismissedFlash !== flashKey;
+
+    const rows = useMemo(() => dedupeEntries(entries), [entries]);
+
+    const consoleTotal = useMemo(
+        () =>
+            shelves === null
+                ? 0
+                : Object.values(shelves).reduce(
+                      (total, shelf) => total + shelf.total,
+                      0,
+                  ),
+        [shelves],
+    );
+
+    const hasEntries = view === 'console' ? consoleTotal > 0 : rows.length > 0;
 
     useEffect(() => {
         filtersRef.current = filters;
@@ -134,43 +190,97 @@ export default function Index({
         }
     }, [filters]);
 
-    const navigate = useCallback((next: Partial<MediaFilters>) => {
-        const merged: MediaFilters = { ...filtersRef.current, ...next };
-        const query: Record<string, string | number> = {};
+    /** Query string of one navigation: active filters plus the layout. */
+    const buildQuery = useCallback(
+        (
+            merged: MediaFilters,
+            targetView: MediaViewMode,
+        ): Record<string, string | number> => {
+            const query: Record<string, string | number> = {
+                view: targetView,
+            };
 
-        if (merged.q !== '') {
-            query.q = merged.q;
+            if (merged.q !== '') {
+                query.q = merged.q;
+            }
+
+            if (merged.type !== null) {
+                query.type = merged.type;
+            }
+
+            if (merged.status !== null) {
+                query.status = merged.status;
+            }
+
+            if (merged.favorite) {
+                query.favorite = 1;
+            }
+
+            if (merged.tag !== null) {
+                query.tag = merged.tag;
+            }
+
+            return query;
+        },
+        [],
+    );
+
+    /**
+     * Navigates to the library with new filters and/or another layout.
+     *
+     * The view travels in the query because it changes the server payload, and
+     * `entries` is always reset: it is a merge prop, so without the reset every
+     * filter change would append the new rows to the ones already painted.
+     */
+    const navigate = useCallback(
+        (next: Partial<MediaFilters>, targetView: MediaViewMode = view) => {
+            const merged: MediaFilters = { ...filtersRef.current, ...next };
+            filtersRef.current = merged;
+
+            router.get(media.index().url, buildQuery(merged, targetView), {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                only: partialPropsFor(targetView),
+                reset: ['entries'],
+            });
+        },
+        [buildQuery, view],
+    );
+
+    // First mount: the URL carries `view` when the person followed a link
+    // (e.g. a console shelf), and that choice wins. Without it, the last view
+    // they picked in the toolbar is restored with one request.
+    useEffect(() => {
+        if (viewPreferenceApplied.current) {
+            return;
         }
 
-        if (merged.type !== null) {
-            query.type = merged.type;
+        viewPreferenceApplied.current = true;
+
+        const url = new URL(window.location.href);
+        const stored = readStoredView();
+
+        if (url.searchParams.has('view')) {
+            storeView(view);
+
+            return;
         }
 
-        if (merged.status !== null) {
-            query.status = merged.status;
+        if (stored === view) {
+            return;
         }
 
-        if (merged.favorite) {
-            query.favorite = 1;
-        }
+        storeView(stored);
 
-        if (merged.tag !== null) {
-            query.tag = merged.tag;
-        }
-
-        filtersRef.current = merged;
-
-        router.get(media.index().url, query, {
+        router.get(media.index().url, buildQuery(filtersRef.current, stored), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: PARTIAL_PROPS,
-            // `entries` is not a merge prop today, but Task 11 turns it into
-            // one: without `reset`, every filter change would append the new
-            // rows to the old list instead of replacing it.
-            reset: PARTIAL_PROPS,
+            only: partialPropsFor(stored),
+            reset: ['entries'],
         });
-    }, []);
+    }, [view, buildQuery]);
 
     // 300 ms debounce: typing does not fire one request per keystroke.
     useEffect(() => {
@@ -217,9 +327,60 @@ export default function Index({
         navigate({ q: search.trim(), tag });
 
     const changeView = (next: MediaViewMode) => {
-        setView(next);
+        if (next === view) {
+            return;
+        }
+
         storeView(next);
+        navigate({}, next);
     };
+
+    /**
+     * "Ver todas" on a console shelf: the paginated grid narrowed to that
+     * status, keeping any search, type, favorite or tag filter already active.
+     */
+    const seeAll = useCallback(
+        (status: MediaStatusValue) => {
+            storeView('grid');
+            navigate({ status }, 'grid');
+        },
+        [navigate],
+    );
+
+    /**
+     * Appends the next page. No `reset`: the whole point is that Inertia merges
+     * the new summaries after the sixty already painted. The button vanishes
+     * once `next_page` is null, so this never asks for a page that isn't there.
+     */
+    const loadMore = useCallback(() => {
+        const nextPage = pagination?.next_page ?? null;
+
+        if (nextPage === null || loadingMoreRef.current) {
+            return;
+        }
+
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+
+        router.get(
+            media.index().url,
+            { ...buildQuery(filtersRef.current, view), page: nextPage },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                // The merged rows live in the client cache, not in the URL:
+                // keeping the address bar on page 1 means a later `+1` (whose
+                // redirect returns to the current URL) still lands on page 1
+                // after its merge reset.
+                preserveUrl: true,
+                only: ['entries', 'pagination'],
+                onFinish: () => {
+                    loadingMoreRef.current = false;
+                    setLoadingMore(false);
+                },
+            },
+        );
+    }, [buildQuery, pagination, view]);
 
     const resetFilters = () => {
         setSearch('');
@@ -243,49 +404,64 @@ export default function Index({
      * Quick `+1` from a card. The clicked card carries the `progress_current`
      * it painted, so the request only moves one unit forward; the server clamps
      * it against the total and derives the started/finished dates. Only the
-     * three props the cards and the hero paint come back, so the library does
-     * not flash through a full reload.
+     * props the cards and the hero paint come back, so the library does not
+     * flash through a full reload.
      *
      * The card holds the only copy of `current`, so a second click inside the
      * same round trip would resend the same number and silently lose the bump:
      * the pending set makes further clicks on that entry a no-op while other
      * entries stay free.
+     *
+     * `entries` is reset here too: the merge prop would otherwise keep the
+     * bumped row in its old slot and append the fresh copy, painting it twice.
+     * The console has no rows and refreshes its shelves instead.
      */
-    const handleIncrement = useCallback((entry: MediaEntrySummary) => {
-        if (pendingIncrementsRef.current.has(entry.id)) {
-            return;
-        }
+    const handleIncrement = useCallback(
+        (entry: MediaEntrySummary) => {
+            if (pendingIncrementsRef.current.has(entry.id)) {
+                return;
+            }
 
-        pendingIncrementsRef.current.add(entry.id);
-        setPendingIncrements(new Set(pendingIncrementsRef.current));
+            pendingIncrementsRef.current.add(entry.id);
+            setPendingIncrements(new Set(pendingIncrementsRef.current));
 
-        // The chip is disabled while the request runs and a card can change
-        // shelf, so focus is recovered from the effect below once the DOM
-        // shows the refreshed entries.
-        focusAfterIncrement.current = entry.id;
-        setProgressMessage(incrementAnnouncement(entry));
+            // The chip is disabled while the request runs and a card can
+            // change shelf, so focus is recovered from the effect below once
+            // the DOM shows the refreshed entries.
+            focusAfterIncrement.current = entry.id;
+            setProgressMessage(incrementAnnouncement(entry));
 
-        router.post(
-            media.progress(entry.id).url,
-            { current: entry.progress_current + 1 },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                only: ['entries', 'counts', 'hero'],
-                onError: () => {
-                    // The entries do not change on an error, so the effect
-                    // cannot recover focus: do it here instead.
-                    focusAfterIncrement.current = null;
-                    setProgressMessage('No se pudo actualizar el progreso.');
-                    recoverCardFocus(entry.id);
+            router.post(
+                media.progress(entry.id).url,
+                { current: entry.progress_current + 1 },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only:
+                        view === 'console'
+                            ? ['shelves', 'counts', 'hero']
+                            : ['entries', 'pagination', 'counts', 'hero'],
+                    reset: ['entries'],
+                    onError: () => {
+                        // The entries do not change on an error, so the effect
+                        // cannot recover focus: do it here instead.
+                        focusAfterIncrement.current = null;
+                        setProgressMessage(
+                            'No se pudo actualizar el progreso.',
+                        );
+                        recoverCardFocus(entry.id);
+                    },
+                    onFinish: () => {
+                        pendingIncrementsRef.current.delete(entry.id);
+                        setPendingIncrements(
+                            new Set(pendingIncrementsRef.current),
+                        );
+                    },
                 },
-                onFinish: () => {
-                    pendingIncrementsRef.current.delete(entry.id);
-                    setPendingIncrements(new Set(pendingIncrementsRef.current));
-                },
-            },
-        );
-    }, []);
+            );
+        },
+        [view],
+    );
 
     /**
      * Gives focus back to the card that sent the `+1`. The console view can
@@ -303,7 +479,7 @@ export default function Index({
 
         focusAfterIncrement.current = null;
         recoverCardFocus(id);
-    }, [entries]);
+    }, [entries, shelves]);
 
     /**
      * The sheet confirms its own writes, so the page flash that comes with the
@@ -325,12 +501,16 @@ export default function Index({
         setAddOpen(true);
     }, []);
 
-    const viewProps = {
-        entries,
+    const paginatedProps = {
+        entries: rows,
         onSelect: setSelectedId,
         onIncrement: handleIncrement,
         pendingIncrementIds: pendingIncrements,
         selectedId,
+        pagination,
+        loaded: rows.length,
+        loading: loadingMore,
+        onLoadMore: loadMore,
     };
 
     return (
@@ -401,15 +581,13 @@ export default function Index({
                     </div>
                 )}
 
-                {hero !== null &&
-                    entries.length > 0 &&
-                    !hasActiveFilters(filters) && (
-                        <MediaHero
-                            hero={hero}
-                            onOpen={setSelectedId}
-                            selected={selectedId === hero.id}
-                        />
-                    )}
+                {hero !== null && hasEntries && !hasActiveFilters(filters) && (
+                    <MediaHero
+                        hero={hero}
+                        onOpen={setSelectedId}
+                        selected={selectedId === hero.id}
+                    />
+                )}
 
                 <MediaTabs
                     types={options.types}
@@ -432,7 +610,7 @@ export default function Index({
                     onTagChange={changeTag}
                 />
 
-                {entries.length === 0 ? (
+                {!hasEntries ? (
                     <EmptyState
                         hasFilters={hasFilters}
                         onReset={resetFilters}
@@ -441,13 +619,20 @@ export default function Index({
                 ) : (
                     <div>
                         {view === 'grid' ? (
-                            <GridView {...viewProps} />
+                            <GridView {...paginatedProps} />
                         ) : view === 'shelf' ? (
-                            <ShelfView {...viewProps} />
+                            <ShelfView {...paginatedProps} />
                         ) : view === 'list' ? (
-                            <ListView {...viewProps} />
+                            <ListView {...paginatedProps} />
                         ) : (
-                            <ConsoleView {...viewProps} />
+                            <ConsoleView
+                                shelves={shelves}
+                                onSelect={setSelectedId}
+                                onIncrement={handleIncrement}
+                                pendingIncrementIds={pendingIncrements}
+                                selectedId={selectedId}
+                                onSeeAll={seeAll}
+                            />
                         )}
                     </div>
                 )}

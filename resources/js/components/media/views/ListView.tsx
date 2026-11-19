@@ -1,6 +1,7 @@
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import type { MediaEntrySummary } from '@/types/media';
+import type { MediaEntrySummary, MediaPaginationControls } from '@/types/media';
+import MediaLoadMore from '../MediaLoadMore';
 import { CoverImage } from '../MediaPoster';
 import MediaTagList from '../MediaTagList';
 import {
@@ -19,7 +20,7 @@ import {
 } from '../shared';
 import StatusBadge from '../StatusBadge';
 
-interface ListViewProps {
+interface ListViewProps extends MediaPaginationControls {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
     onIncrement?: (entry: MediaEntrySummary) => void;
@@ -49,6 +50,7 @@ export default function ListView({
     onIncrement,
     pendingIncrementIds,
     selectedId,
+    ...pagination
 }: ListViewProps) {
     const isIncrementing = (id: number): boolean =>
         pendingIncrementIds?.has(id) ?? false;
@@ -196,6 +198,8 @@ export default function ListView({
                     </li>
                 ))}
             </ul>
+
+            <MediaLoadMore {...pagination} />
         </div>
     );
 }
