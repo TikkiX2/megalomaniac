@@ -1,34 +1,43 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { ANCHOR_LABELS } from '@/components/today/DayItemRow';
+import DayItemDialog from '@/components/today/DayItemDialog';
+import DaySequence from '@/components/today/DaySequence';
 import ProjectCards from '@/components/today/ProjectCards';
+import RulePreviewList from '@/components/today/RulePreviewList';
 import TaskFilterBar from '@/components/today/TaskFilterBar';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { ActiveFilters, FilterOption, TaskRow } from '@/types/today';
-
-const ANCHORS = ['wake_up', 'after_meal', 'after_gym', 'after_shower', 'before_sleep', 'no_anchor'];
+import { csrfHeaders } from '@/lib/csrf';
+import type {
+    ActiveFilters,
+    DayPayload,
+    DayPreview,
+    FilterOption,
+    PlanItem,
+    PlanItemKind,
+    TaskRow,
+    TaskSearchResult,
+} from '@/types/today';
 
 const TARGETS = [
     { value: 'today', label: 'Hoy' },
     { value: 'tomorrow', label: 'Mañana' },
 ] as const;
 
+const ADD_ACTIONS: { kind: PlanItemKind; label: string }[] = [
+    { kind: 'task', label: 'Tarea' },
+    { kind: 'obligation', label: 'Obligación' },
+    { kind: 'media', label: 'Media' },
+];
+
 const NO_FILTER_MATCHES = 'No hay tareas que coincidan con los filtros.';
 
-interface PendingItem { id: number; title: string; task_id: number | null; anchor: string; }
-interface DayItemShape { id: number; title: string; task_id: number | null; anchor: string; position: number; state?: string; }
-interface SelectedItem { title: string; anchor: string; task_id: number | null; }
-interface Props {
-    fecha: string;
-    target: 'today' | 'tomorrow';
-    pool: TaskRow[];
-    pendientesAyer: PendingItem[];
-    dia: { items?: DayItemShape[]; visible_items?: DayItemShape[]; visibleItems?: DayItemShape[] } | null;
-    projects: FilterOption[];
-    availableTags: string[];
-    filters: ActiveFilters;
+interface PendingYesterday {
+    id: number;
+    title: string;
 }
+
+/** Se evalúa en cada request: la cookie XSRF rota en cada respuesta. */
+const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() });
 
 /** Quita claves undefined o vacías para no mandar params de filtro inútiles. */
 function cleanFilters(params: ActiveFilters): Record<string, string | number> {
@@ -42,9 +51,27 @@ function cleanFilters(params: ActiveFilters): Record<string, string | number> {
     return cleaned;
 }
 
+interface Props {
+    fecha: string;
+    target: 'today' | 'tomorrow';
+    preview: DayPreview;
+    pool: TaskRow[];
+    pendientesAyer: PendingYesterday[];
+    dia: DayPayload | null;
+    projects: FilterOption[];
+    availableTags: string[];
+    filters: ActiveFilters;
+}
+
+/**
+ * Vista de un día futuro (por defecto mañana): lo que el patrón va a generar,
+ * los ítems sueltos ya guardados para esa fecha y los pendientes de ayer.
+ * No hay selección múltiple ni guardado masivo: cada ítem se crea suelto.
+ */
 export default function Tomorrow({
     fecha,
     target,
+    preview,
     pool,
     pendientesAyer,
     dia,
@@ -52,37 +79,55 @@ export default function Tomorrow({
     availableTags,
     filters,
 }: Props) {
-    const existentes: DayItemShape[] = dia?.items ?? dia?.visible_items ?? dia?.visibleItems ?? [];
-    const [sel, setSel] = useState<Record<number, SelectedItem>>(() => {
-        const m: Record<number, SelectedItem> = {};
-        existentes.forEach((it, i) => { m[i] = { title: it.title, anchor: it.anchor, task_id: it.task_id }; });
-        return m;
-    });
-    const count = Object.keys(sel).filter((k) => sel[Number(k)]?.title).length;
+    const items = dia?.items ?? [];
+    const [dialog, setDialog] = useState<{ kind: PlanItemKind; item: PlanItem | null; task: TaskSearchResult | null } | null>(
+        null,
+    );
 
-    const toggle = (t: TaskRow) => {
-        const entries = Object.entries(sel);
-        const found = entries.find(([, v]) => v.task_id === t.id);
-        if (found) {
-            const n = { ...sel };
-            delete n[Number(found[0])];
-            setSel(n);
-        } else if (count < 3) {
-            const idx = [0, 1, 2].find((i) => !(i in sel)) ?? 0;
-            setSel({ ...sel, [idx]: { title: t.title, anchor: 'no_anchor', task_id: t.id } });
+    const refresh = () => router.reload({ only: ['dia', 'pendientesAyer'] });
+
+    const send = async (url: string, method: 'POST' | 'PATCH' | 'DELETE', body?: Record<string, unknown>) => {
+        await fetch(url, {
+            method,
+            headers: jsonHeaders(),
+            body: body === undefined ? undefined : JSON.stringify(body),
+            redirect: 'manual',
+        });
+        await refresh();
+    };
+
+    const patchItem = (item: PlanItem, body: Record<string, unknown>) => send(`/today/items/${item.id}`, 'PATCH', body);
+
+    const toggleDone = (item: PlanItem, closingNote?: string | null) => {
+        // Guardar la nota de cierre siempre deja el ítem hecho; el checkbox solo alterna.
+        if (closingNote !== undefined) {
+            void patchItem(item, { state: 'done', closing_note: closingNote });
+            return;
         }
+
+        const nextState = item.state === 'done' ? 'pending' : 'done';
+        const body: Record<string, unknown> = { state: nextState };
+
+        if (nextState === 'done') {
+            body.closing_note = null;
+        }
+
+        void patchItem(item, body);
     };
 
-    const guardar = () => {
-        const items = Object.entries(sel).map(([k, v], i) => ({
-            task_id: v.task_id, title: v.title, anchor: v.anchor, position: Number(k) + 1 > 3 ? i + 1 : Number(k) + 1,
-        }));
-        router.post('/today/tomorrow', { items, target });
+    const removeItem = (item: PlanItem) => {
+        if (!window.confirm(`¿Eliminar "${item.title}"?`)) {
+            return;
+        }
+
+        void send(`/today/items/${item.id}`, 'DELETE');
     };
 
-    const dejarVacio = () => router.post('/today/tomorrow', { items: [], target });
+    const openCreate = (kind: PlanItemKind, task: TaskSearchResult | null = null) => {
+        setDialog({ kind, item: null, task });
+    };
 
-    /** Cambiar de día remonta el planner (sin preserveState) y reinicia la selección desde el día destino. */
+    /** Cambiar de día remonta el planner (sin preserveState). */
     const cambiarTarget = (next: 'today' | 'tomorrow') => {
         if (next === target) {
             return;
@@ -103,88 +148,140 @@ export default function Tomorrow({
 
     const hasActiveFilters = Object.keys(filters).length > 0;
 
-    const renderPoolRow = (task: TaskRow) => {
-        const active = Object.values(sel).some((v) => v.task_id === task.id);
-        return (
-            <button
-                type="button"
-                onClick={() => toggle(task)}
-                className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${active ? 'border-primary bg-primary/10' : 'border-border'}`}
-            >
-                <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{task.title}</span>
-                <span className="text-xs text-muted-foreground">{active ? 'Elegida' : 'Elegir'}</span>
-            </button>
-        );
-    };
+    const fechaLarga = new Date(`${fecha}T00:00:00`).toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+    });
+
+    const renderPoolRow = (task: TaskRow) => (
+        <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{task.title}</span>
+            <Button size="sm" variant="ghost" onClick={() => openCreate('task', task)}>
+                Agregar
+            </Button>
+        </div>
+    );
 
     return (
         <>
             <Head title={target === 'today' ? 'Hoy' : 'Mañana'} />
-            <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 md:p-6">
-                <div className="flex items-baseline justify-between">
-                    <h2 className="text-xl font-black text-white">Elegí hasta 3 <span className="text-sm font-bold text-muted-foreground">· {fecha}</span></h2>
-                    <span className="text-xs font-bold text-muted-foreground">{count} de 3 elegidas</span>
-                </div>
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 md:p-6">
+                <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                    <div className="flex flex-col gap-1">
+                        <h2 className="text-xl font-black tracking-tight text-white">{target === 'today' ? 'Hoy' : 'Mañana'}</h2>
+                        <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{fechaLarga}</span>
+                    </div>
+                    <div className="flex gap-2" role="group" aria-label="Día a planificar">
+                        {TARGETS.map((option) => (
+                            <Button
+                                key={option.value}
+                                size="sm"
+                                variant={target === option.value ? 'default' : 'outline'}
+                                aria-pressed={target === option.value}
+                                onClick={() => cambiarTarget(option.value)}
+                                className="h-11"
+                            >
+                                {option.label}
+                            </Button>
+                        ))}
+                    </div>
+                </header>
 
-                <div className="flex gap-2" role="group" aria-label="Día a planificar">
-                    {TARGETS.map((t) => (
-                        <Button
-                            key={t.value}
-                            size="sm"
-                            variant={target === t.value ? 'default' : 'outline'}
-                            aria-pressed={target === t.value}
-                            onClick={() => cambiarTarget(t.value)}
-                        >
-                            {t.label}
-                        </Button>
-                    ))}
-                </div>
-
-                <TaskFilterBar
-                    filters={filters}
-                    projects={projects}
-                    tags={availableTags}
-                    onChange={applyFilters}
-                    onClear={clearFilters}
-                />
+                <RulePreviewList rules={preview.rules} />
 
                 {pendientesAyer.length > 0 && (
-                    <div className="flex flex-col gap-2 rounded-xl bg-card border border-border p-4">
+                    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
                         <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Ayer quedó pendiente</p>
-                        {pendientesAyer.map((p) => (
-                            <div key={p.id} className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-bold text-foreground">{p.title}</span>
-                                <div className="flex gap-2">
-                                    <Button size="sm" variant="outline" onClick={() => router.post(`/today/tomorrow/${p.id}/put-today`)}>Ponerlo hoy</Button>
-                                    <Button size="sm" variant="ghost" onClick={() => router.post(`/today/items/${p.id}/release`)}>Soltarlo</Button>
+                        {pendientesAyer.map((pending) => (
+                            <div key={pending.id} className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{pending.title}</span>
+                                <div className="flex shrink-0 gap-2">
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-11"
+                                        onClick={() => router.post(`/today/tomorrow/${pending.id}/put-today`, {}, { preserveScroll: true })}
+                                    >
+                                        Ponerlo hoy
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-11"
+                                        onClick={() => router.post(`/today/items/${pending.id}/skip`, {}, { preserveScroll: true })}
+                                    >
+                                        Soltarlo
+                                    </Button>
                                 </div>
                             </div>
                         ))}
-                    </div>
+                    </section>
                 )}
 
-                {pool.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                        {hasActiveFilters ? NO_FILTER_MATCHES : 'No hay tareas en la semana. Agregalas desde Semana.'}
-                    </p>
-                )}
-                {pool.length > 0 && <ProjectCards items={pool} renderRow={renderPoolRow} showCount collapsible order="count" />}
+                <section className="flex flex-col gap-3">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Sueltos del día</h3>
 
-                {Object.entries(sel).map(([k, v]) => (
-                    <div key={k} className="flex gap-2">
-                        <span className="text-xs font-black text-muted-foreground pt-2">{Number(k) + 1}</span>
-                        <span className="flex-1 text-sm font-bold text-foreground">{v.title}</span>
-                        <Select value={v.anchor} onValueChange={(a) => setSel({ ...sel, [k]: { ...v, anchor: a } })}>
-                            <SelectTrigger className="w-44 bg-card border-border"><SelectValue /></SelectTrigger>
-                            <SelectContent>{ANCHORS.map((a) => <SelectItem key={a} value={a}>{ANCHOR_LABELS[a] ?? a}</SelectItem>)}</SelectContent>
-                        </Select>
+                    <DaySequence
+                        items={items}
+                        onDone={toggleDone}
+                        onSkip={(item) => void send(`/today/items/${item.id}/skip`, 'POST', {})}
+                        onRestore={(item) => void send(`/today/items/${item.id}/restore`, 'POST', {})}
+                        onEdit={(item) => setDialog({ kind: item.kind, item, task: null })}
+                        onDelete={removeItem}
+                        onMove={(item, direction) => void send(`/today/items/${item.id}/move`, 'PATCH', { direction })}
+                        onAddObligation={() => openCreate('obligation')}
+                        emptyMessage="No hay ítems sueltos para este día."
+                    />
+
+                    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                        {ADD_ACTIONS.map((action) => (
+                            <button
+                                key={action.kind}
+                                type="button"
+                                onClick={() => openCreate(action.kind)}
+                                className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary"
+                            >
+                                + {action.label}
+                            </button>
+                        ))}
                     </div>
-                ))}
+                </section>
 
-                <div className="flex gap-3">
-                    <Button onClick={guardar} className="bg-primary font-black">{target === 'today' ? 'Guardar hoy' : 'Guardar mañana'}</Button>
-                    <Button variant="ghost" onClick={dejarVacio}>Dejarlo vacío</Button>
-                </div>
+                <section className="flex flex-col gap-4 border-t border-border pt-6">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Tareas de la semana</h3>
+                    <TaskFilterBar
+                        filters={filters}
+                        projects={projects}
+                        tags={availableTags}
+                        onChange={applyFilters}
+                        onClear={clearFilters}
+                    />
+
+                    {pool.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            {hasActiveFilters ? NO_FILTER_MATCHES : 'No hay tareas en la semana. Agregalas desde Semana.'}
+                        </p>
+                    )}
+                    {pool.length > 0 && <ProjectCards items={pool} renderRow={renderPoolRow} showCount collapsible order="count" />}
+                </section>
+
+                {dialog && (
+                    <DayItemDialog
+                        open
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                setDialog(null);
+                            }
+                        }}
+                        date={fecha}
+                        items={items}
+                        item={dialog.item}
+                        initialKind={dialog.kind}
+                        initialTask={dialog.task}
+                        reloadOnly={['dia']}
+                    />
+                )}
             </div>
         </>
     );

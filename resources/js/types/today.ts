@@ -79,6 +79,49 @@ export interface TaskSearchResult {
     project: ProjectBrief | null;
 }
 
+/** Regla del patrón semanal tal como la arma `WeekController@index`. */
+export interface PlanRule {
+    id: number;
+    title: string;
+    kind: PlanItemKind;
+    weekdays: number[];
+    anchor: string;
+    after_rule_id: number | null;
+    start_time: string | null;
+    duration_min: number | null;
+    position: number;
+    active: boolean;
+    task: PlanItemTask | null;
+    media: MediaOption | null;
+}
+
+/** Sección de un día de la semana con sus reglas ya ordenadas. */
+export interface WeekdayPattern {
+    weekday: number;
+    label: string;
+    rules: PlanRule[];
+}
+
+/** Regla proyectada a la fecha por `PlanDayService::preview` (sin persistir). */
+export interface PlanPreviewRule {
+    rule_id: number;
+    title: string;
+    kind: PlanItemKind;
+    anchor: string;
+    after_rule_id: number | null;
+    start_time: string | null;
+    duration_min: number | null;
+    position: number;
+    task: PlanItemTask | null;
+    media: MediaOption | null;
+}
+
+/** Vista previa de las reglas que aplicarían a una fecha. */
+export interface DayPreview {
+    date: string;
+    rules: PlanPreviewRule[];
+}
+
 export interface ActiveFilters {
     project_id?: number;
     priority?: string;

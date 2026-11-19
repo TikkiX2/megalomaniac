@@ -10,17 +10,28 @@ interface Props {
     onDelete: (item: PlanItem) => void;
     onMove: (item: PlanItem, direction: 'up' | 'down') => void;
     onAddObligation: () => void;
+    emptyMessage?: string;
 }
 
 /**
  * Secuencia del día: los ítems sin cadena se agrupan por momento; los que
  * apuntan a otro ítem del día se anidan debajo de su disparador.
  */
-export default function DaySequence({ items, onDone, onSkip, onRestore, onEdit, onDelete, onMove, onAddObligation }: Props) {
+export default function DaySequence({
+    items,
+    onDone,
+    onSkip,
+    onRestore,
+    onEdit,
+    onDelete,
+    onMove,
+    onAddObligation,
+    emptyMessage = 'No hay nada planificado para hoy.',
+}: Props) {
     if (items.length === 0) {
         return (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border px-4 py-3">
-                <p className="text-sm font-medium text-muted-foreground">No hay nada planificado para hoy.</p>
+                <p className="text-sm font-medium text-muted-foreground">{emptyMessage}</p>
                 <button
                     type="button"
                     onClick={onAddObligation}

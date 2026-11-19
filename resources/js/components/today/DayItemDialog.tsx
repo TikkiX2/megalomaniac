@@ -35,6 +35,10 @@ interface Props {
     items: PlanItem[];
     item: PlanItem | null;
     initialKind: PlanItemKind;
+    /** Tarea ya elegida al abrir el alta (por ejemplo, desde la bandeja). */
+    initialTask?: TaskSearchResult | null;
+    /** Props de Inertia a refrescar tras guardar; `null` no refresca nada. */
+    reloadOnly?: string[] | null;
 }
 
 /**
@@ -42,12 +46,21 @@ interface Props {
  * la biblioteca; obligación es título libre. La cadena se elige en un solo
  * selector: momento del día o "después de…" otro ítem.
  */
-export default function DayItemDialog({ open, onOpenChange, date, items, item, initialKind }: Props) {
+export default function DayItemDialog({
+    open,
+    onOpenChange,
+    date,
+    items,
+    item,
+    initialKind,
+    initialTask = null,
+    reloadOnly = ['day'],
+}: Props) {
     const isEdit = item !== null;
     const [kind, setKind] = useState<PlanItemKind>(item?.kind ?? initialKind);
     const [title, setTitle] = useState(item?.title ?? '');
     const [task, setTask] = useState<TaskSearchResult | null>(
-        item?.task ? { id: item.task.id, title: item.task.title, project: item.project } : null,
+        item?.task ? { id: item.task.id, title: item.task.title, project: item.project } : initialTask,
     );
     const [media, setMedia] = useState<MediaOption | null>(item?.media ?? null);
     const [trigger, setTrigger] = useState(
@@ -195,7 +208,10 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
         }
 
         onOpenChange(false);
-        await router.reload({ only: ['day'] });
+
+        if (reloadOnly !== null) {
+            await router.reload({ only: reloadOnly });
+        }
     };
 
     const selectedTask = task && (

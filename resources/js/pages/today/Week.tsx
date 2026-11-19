@@ -1,39 +1,36 @@
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import DayItemDialog from '@/components/today/DayItemDialog';
 import ProjectCards from '@/components/today/ProjectCards';
 import TaskFilterBar from '@/components/today/TaskFilterBar';
+import WeekPattern from '@/components/today/WeekPattern';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { csrfHeaders } from '@/lib/csrf';
-import type { ActiveFilters, FilterOption, TaskRow } from '@/types/today';
-
-interface BlockPayload {
-    id: number;
-    label: string;
-    weekday: number;
-    start_time: string;
-    duration_min: number;
-    active: boolean;
-}
+import type { ActiveFilters, FilterOption, PlanRule, TaskRow, WeekdayPattern } from '@/types/today';
 
 interface Props {
     pool: TaskRow[];
     overloaded: boolean;
     candidates: TaskRow[];
-    blocks: BlockPayload[];
     projects: FilterOption[];
     availableTags: string[];
     filters: ActiveFilters;
     limit: number;
     hasMoreCandidates: boolean;
+    weekdays: WeekdayPattern[];
+    rules: PlanRule[];
 }
 
-const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-
-const EMPTY_BLOCK = { label: '', weekday: 0, start_time: '19:00', duration_min: 60, active: true };
-
 const NO_FILTER_MATCHES = 'No hay tareas que coincidan con los filtros.';
+const FIELD_LABEL_CLASS = 'text-[10px] font-black uppercase tracking-widest text-muted-foreground';
+
+/** Fecha local en `Y-m-d`, sin pasar por UTC. */
+function todayIso(): string {
+    const now = new Date();
+
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
 /** Quita claves undefined o vacías para no mandar params de filtro inútiles. */
 function cleanFilters(params: ActiveFilters): Record<string, string | number> {
@@ -51,19 +48,20 @@ export default function Week({
     pool,
     overloaded,
     candidates,
-    blocks,
     projects,
     availableTags,
     filters,
     limit,
     hasMoreCandidates,
+    weekdays,
+    rules,
 }: Props) {
     const [q, setQ] = useState('');
     const [res, setRes] = useState<TaskRow[]>([]);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const [form, setForm] = useState(EMPTY_BLOCK);
-    const [editingId, setEditingId] = useState<number | null>(null);
+    const [dayDate, setDayDate] = useState(todayIso);
+    const [dayDialogOpen, setDayDialogOpen] = useState(false);
 
     // Clave derivada de filters: cambia cuando cambia un filtro, así el efecto de búsqueda
     // re-fetchea (el server aplica los filtros recordados en /today/week/search) y sirve
@@ -143,145 +141,79 @@ export default function Week({
         </div>
     );
 
-    const submitBlock = async () => {
-        const url = editingId === null ? '/today/blocks' : `/today/blocks/${editingId}`;
-        await fetch(url, {
-            method: editingId === null ? 'POST' : 'PATCH',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() },
-            body: JSON.stringify(form),
-        });
-        setForm(EMPTY_BLOCK);
-        setEditingId(null);
-        router.reload({ only: ['blocks'] });
-    };
-
-    const editBlock = (block: BlockPayload) => {
-        setEditingId(block.id);
-        setForm({
-            label: block.label,
-            weekday: block.weekday,
-            start_time: block.start_time.slice(0, 5),
-            duration_min: block.duration_min,
-            active: block.active,
-        });
-    };
-
-    const deleteBlock = async (id: number) => {
-        await fetch(`/today/blocks/${id}`, { method: 'DELETE', headers: csrfHeaders() });
-        if (editingId === id) {
-            setForm(EMPTY_BLOCK);
-            setEditingId(null);
-        }
-        router.reload({ only: ['blocks'] });
-    };
-
-    const toggleActive = async (block: BlockPayload) => {
-        await fetch(`/today/blocks/${block.id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() },
-            body: JSON.stringify({ active: !block.active }),
-        });
-        router.reload({ only: ['blocks'] });
-    };
-
     return (
         <>
             <Head title="Semana" />
-            <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
-                <h2 className="text-xl font-black text-white">Pool semanal</h2>
-                <TaskFilterBar
-                    filters={filters}
-                    projects={projects}
-                    tags={availableTags}
-                    onChange={applyFilters}
-                    onClear={clearFilters}
-                />
-                {overloaded && <p className="text-sm text-muted-foreground">El pool funciona con 5-7. ¿Sacamos alguna?</p>}
-                {pool.length === 0 && hasActiveFilters && <p className="text-sm text-muted-foreground">{NO_FILTER_MATCHES}</p>}
-                {pool.length > 0 && <ProjectCards items={pool} renderRow={renderPoolRow} showCount collapsible order="count" />}
-                <div className="flex gap-2">
-                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en backlog…" className="bg-card border-border" />
-                </div>
-                <h3 className="text-sm font-black text-foreground">Pendientes para agregar</h3>
-                {!searching && candidates.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                        {hasActiveFilters ? NO_FILTER_MATCHES : 'No hay pendientes para agregar.'}
-                    </p>
-                )}
-                {searching && res.length === 0 && hasActiveFilters && (
-                    <p className="text-sm text-muted-foreground">{NO_FILTER_MATCHES}</p>
-                )}
-                {pendingTasks.length > 0 && <ProjectCards items={pendingTasks} renderRow={renderAddRow} showCount collapsible order="count" />}
-                {hasMoreCandidates && limit < 100 && !searching && <Button variant="outline" onClick={showMore}>Mostrar más</Button>}
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4">
+                <section className="flex flex-col gap-3">
+                    <h2 className="text-xl font-black text-white">Patrón semanal</h2>
+                    <WeekPattern weekdays={weekdays} rules={rules} />
+                </section>
 
-                <h2 className="mt-4 text-xl font-black text-white">Bloques</h2>
-                {blocks.length === 0 && <p className="text-sm text-muted-foreground">No hay bloques cargados.</p>}
-                {blocks.map((b) => (
-                    <div key={b.id} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
-                        <input type="checkbox" checked={b.active} onChange={() => toggleActive(b)} title="Activo" />
-                        <span className={`flex-1 text-sm ${b.active ? 'font-bold text-foreground' : 'text-muted-foreground line-through'}`}>
-                            {b.label}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            {WEEKDAYS[b.weekday]} · {b.start_time.slice(0, 5)} · {b.duration_min} min
-                        </span>
-                        <Button size="sm" variant="ghost" onClick={() => editBlock(b)}>Editar</Button>
-                        <Button size="sm" variant="ghost" onClick={() => deleteBlock(b.id)}>Borrar</Button>
-                    </div>
-                ))}
-
-                <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
-                    <p className="text-sm font-bold text-foreground">{editingId === null ? 'Nuevo bloque' : 'Editar bloque'}</p>
-                    <Input
-                        value={form.label}
-                        onChange={(e) => setForm({ ...form, label: e.target.value })}
-                        placeholder="Etiqueta (ej. Proyecto)"
-                        className="bg-background border-border"
+                <section className="flex flex-col gap-4 border-t border-border pt-6">
+                    <h2 className="text-xl font-black text-white">Pool semanal</h2>
+                    <TaskFilterBar
+                        filters={filters}
+                        projects={projects}
+                        tags={availableTags}
+                        onChange={applyFilters}
+                        onClear={clearFilters}
                     />
-                    <Select value={String(form.weekday)} onValueChange={(v) => setForm({ ...form, weekday: Number(v) })}>
-                        <SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            {WEEKDAYS.map((d, i) => <SelectItem key={d} value={String(i)}>{d}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                            Hora
-                            <Input
-                                type="time"
-                                value={form.start_time}
-                                onChange={(e) => setForm({ ...form, start_time: e.target.value })}
-                                className="w-28 bg-background border-border"
-                            />
-                        </label>
-                        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                            Duración (min)
-                            <Input
-                                type="number"
-                                min={5}
-                                value={form.duration_min}
-                                onChange={(e) => setForm({ ...form, duration_min: Number(e.target.value) })}
-                                className="w-24 bg-background border-border"
-                            />
-                        </label>
-                        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <input
-                                type="checkbox"
-                                checked={form.active}
-                                onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                            />
-                            Activo
-                        </label>
-                    </div>
+                    {overloaded && <p className="text-sm text-muted-foreground">El pool funciona con 5-7. ¿Sacamos alguna?</p>}
+                    {pool.length === 0 && hasActiveFilters && <p className="text-sm text-muted-foreground">{NO_FILTER_MATCHES}</p>}
+                    {pool.length > 0 && <ProjectCards items={pool} renderRow={renderPoolRow} showCount collapsible order="count" />}
                     <div className="flex gap-2">
-                        <Button onClick={submitBlock} disabled={!form.label.trim()} className="bg-primary font-bold">
-                            {editingId === null ? 'Agregar' : 'Guardar'}
-                        </Button>
-                        {editingId !== null && (
-                            <Button variant="outline" onClick={() => { setEditingId(null); setForm(EMPTY_BLOCK); }}>Cancelar</Button>
-                        )}
+                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en backlog…" className="bg-card border-border" />
                     </div>
-                </div>
+                    <h3 className="text-sm font-black text-foreground">Pendientes para agregar</h3>
+                    {!searching && candidates.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            {hasActiveFilters ? NO_FILTER_MATCHES : 'No hay pendientes para agregar.'}
+                        </p>
+                    )}
+                    {searching && res.length === 0 && hasActiveFilters && (
+                        <p className="text-sm text-muted-foreground">{NO_FILTER_MATCHES}</p>
+                    )}
+                    {pendingTasks.length > 0 && <ProjectCards items={pendingTasks} renderRow={renderAddRow} showCount collapsible order="count" />}
+                    {hasMoreCandidates && limit < 100 && !searching && <Button variant="outline" onClick={showMore}>Mostrar más</Button>}
+                </section>
+
+                <section className="flex flex-wrap items-end gap-3 border-t border-border pt-6">
+                    <label htmlFor="week-day-date" className="flex flex-col gap-1.5">
+                        <span className={FIELD_LABEL_CLASS}>Agregar a un día</span>
+                        <Input
+                            id="week-day-date"
+                            type="date"
+                            value={dayDate}
+                            onChange={(e) => setDayDate(e.target.value)}
+                            className="h-11 w-44 border-border bg-background"
+                        />
+                    </label>
+                    <button
+                        type="button"
+                        onClick={() => setDayDialogOpen(true)}
+                        disabled={dayDate === ''}
+                        className="h-11 rounded-lg border border-border bg-background px-4 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary disabled:opacity-40"
+                    >
+                        Elegir tarea
+                    </button>
+                </section>
+
+                {dayDialogOpen && (
+                    <DayItemDialog
+                        open
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                setDayDialogOpen(false);
+                            }
+                        }}
+                        date={dayDate}
+                        items={[]}
+                        item={null}
+                        initialKind="task"
+                        reloadOnly={null}
+                    />
+                )}
             </div>
         </>
     );
