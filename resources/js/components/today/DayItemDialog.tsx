@@ -207,7 +207,7 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
             <button
                 type="button"
                 onClick={() => setTask(null)}
-                className="shrink-0 text-xs font-bold text-muted-foreground hover:text-foreground"
+                className="-my-2 flex h-11 shrink-0 items-center px-2 text-xs font-bold text-muted-foreground hover:text-foreground"
             >
                 Quitar
             </button>
@@ -222,7 +222,7 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
             <button
                 type="button"
                 onClick={() => setMedia(null)}
-                className="shrink-0 text-xs font-bold text-muted-foreground hover:text-foreground"
+                className="-my-2 flex h-11 shrink-0 items-center px-2 text-xs font-bold text-muted-foreground hover:text-foreground"
             >
                 Quitar
             </button>
@@ -293,9 +293,12 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
 
                     {searching && kind === 'task' && (
                         <div className="flex flex-col gap-2">
-                            <span className={FIELD_LABEL_CLASS}>Tarea</span>
+                            <label htmlFor="day-item-task-search" className={FIELD_LABEL_CLASS}>
+                                Tarea
+                            </label>
                             {selectedTask}
                             <Input
+                                id="day-item-task-search"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Buscar en pendientes…"
@@ -334,9 +337,12 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
 
                     {searching && kind === 'media' && (
                         <div className="flex flex-col gap-2">
-                            <span className={FIELD_LABEL_CLASS}>Obra</span>
+                            <label htmlFor="day-item-media-search" className={FIELD_LABEL_CLASS}>
+                                Obra
+                            </label>
                             {selectedMedia}
                             <Input
+                                id="day-item-media-search"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Buscar en la biblioteca…"
@@ -377,9 +383,11 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
                     )}
 
                     <div className="flex flex-col gap-1.5">
-                        <span className={FIELD_LABEL_CLASS}>Momento</span>
+                        <label htmlFor="day-item-trigger" className={FIELD_LABEL_CLASS}>
+                            Momento
+                        </label>
                         <Select value={trigger} onValueChange={setTrigger}>
-                            <SelectTrigger className="h-11 w-full border-border bg-background">
+                            <SelectTrigger id="day-item-trigger" className="h-11 w-full border-border bg-background">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -433,7 +441,11 @@ export default function DayItemDialog({ open, onOpenChange, date, items, item, i
                         </label>
                     )}
 
-                    {error && <p className="text-xs font-bold text-primary">{error}</p>}
+                    {error && (
+                        <p role="alert" className="text-xs font-bold text-primary">
+                            {error}
+                        </p>
+                    )}
                 </div>
 
                 <DialogFooter>
