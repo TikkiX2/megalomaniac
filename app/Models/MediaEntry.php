@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class MediaEntry extends Model
@@ -61,6 +62,16 @@ class MediaEntry extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Finished cycles, newest first: the detail sheet only shows recent ones.
+     */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(MediaSession::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     public function scopeForUser(Builder $query, User|int $user): Builder

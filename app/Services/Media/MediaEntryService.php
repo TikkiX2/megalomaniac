@@ -9,8 +9,11 @@ use App\Media\Enums\MediaStatus;
 use App\Media\Enums\MediaType;
 use App\Media\Enums\ProgressUnit;
 use App\Models\MediaEntry;
+use App\Models\MediaSession;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Owns the write rules of a library entry so the controller stays a thin
@@ -148,6 +151,46 @@ class MediaEntryService
         $entry->save();
 
         return $entry;
+    }
+
+    /**
+     * Freezes the finished cycle in a session and restarts the entry.
+     *
+     * Only a completed entry can be repeated. The total and the unit are kept
+     * on the entry so the new cycle can advance without re-entering them, while
+     * the rating and the review belong to the closed cycle and are cleared.
+     */
+    public function repeat(MediaEntry $entry): MediaSession
+    {
+        return DB::transaction(function () use ($entry): MediaSession {
+            if ($entry->status !== MediaStatus::Completed) {
+                throw ValidationException::withMessages([
+                    'status' => 'Solo se puede repetir una obra terminada.',
+                ]);
+            }
+
+            $session = new MediaSession;
+            $session->fill([
+                'started_at' => $entry->started_at,
+                'finished_at' => $entry->finished_at,
+                'rating' => $entry->rating,
+                'review' => $entry->review,
+                'progress_total' => $entry->progress_total,
+                'progress_unit' => $entry->progress_unit,
+            ]);
+            $session->mediaEntry()->associate($entry);
+            $session->save();
+
+            $entry->status = MediaStatus::InProgress;
+            $entry->progress_current = 0;
+            $entry->started_at = today();
+            $entry->finished_at = null;
+            $entry->rating = null;
+            $entry->review = null;
+            $entry->save();
+
+            return $session;
+        });
     }
 
     public function delete(MediaEntry $entry): void

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Media;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\StoreMediaEntryRequest;
+use App\Http\Requests\Media\StoreMediaSessionRequest;
 use App\Http\Requests\Media\UpdateMediaEntryRequest;
 use App\Http\Requests\Media\UpdateMediaProgressRequest;
 use App\Http\Resources\MediaEntryResource;
@@ -56,6 +57,13 @@ class MediaEntryController extends Controller
         $service->setProgress($mediaEntry, (int) $request->validated('current'));
 
         return back()->with('success', 'Progreso actualizado.');
+    }
+
+    public function repeat(StoreMediaSessionRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
+    {
+        $service->repeat($mediaEntry);
+
+        return back()->with('success', 'Nuevo ciclo iniciado.');
     }
 
     public function destroy(MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
