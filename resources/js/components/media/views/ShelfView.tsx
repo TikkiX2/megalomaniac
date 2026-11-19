@@ -6,6 +6,7 @@ import { cardEntrance, formatMeta, staggerStyle } from '../shared';
 interface ShelfViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
+    onIncrement?: (entry: MediaEntrySummary) => void;
     selectedId: number | null;
 }
 
@@ -16,6 +17,7 @@ interface ShelfViewProps {
 export default function ShelfView({
     entries,
     onSelect,
+    onIncrement,
     selectedId,
 }: ShelfViewProps) {
     return (
@@ -29,6 +31,7 @@ export default function ShelfView({
                     <MediaPoster
                         entry={entry}
                         onSelect={onSelect}
+                        onIncrement={onIncrement}
                         selected={selectedId === entry.id}
                         caption={false}
                         className="border-border/80 shadow-[0_20px_35px_-18px_rgba(239,68,68,0.55)]"

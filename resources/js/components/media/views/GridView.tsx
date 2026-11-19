@@ -5,6 +5,7 @@ import { cardEntrance, staggerStyle } from '../shared';
 interface GridViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
+    onIncrement?: (entry: MediaEntrySummary) => void;
     selectedId: number | null;
 }
 
@@ -12,6 +13,7 @@ interface GridViewProps {
 export default function GridView({
     entries,
     onSelect,
+    onIncrement,
     selectedId,
 }: GridViewProps) {
     return (
@@ -25,6 +27,7 @@ export default function GridView({
                     <MediaPoster
                         entry={entry}
                         onSelect={onSelect}
+                        onIncrement={onIncrement}
                         selected={selectedId === entry.id}
                     />
                 </div>

@@ -12,10 +12,10 @@ interface MediaTagListProps {
 /**
  * Read-only tag chips of a card.
  *
- * Every card is a single button, so the chips are presentational: they are
- * hidden from assistive technology and their names travel inside the
- * `aria-label` built by `cardAriaLabel()`. The `+N` chip keeps the names of
- * the collapsed tags in a `title` for pointer users.
+ * A card is an article with one labeled overlay button, so the chips are
+ * presentational: they are hidden from assistive technology and their names
+ * travel inside the `aria-label` built by `cardAriaLabel()`. The `+N` chip
+ * keeps the names of the collapsed tags in a `title` for pointer users.
  */
 export default function MediaTagList({
     tags,

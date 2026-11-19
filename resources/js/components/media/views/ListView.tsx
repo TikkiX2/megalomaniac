@@ -4,13 +4,16 @@ import type { MediaEntrySummary } from '@/types/media';
 import { CoverImage } from '../MediaPoster';
 import MediaTagList from '../MediaTagList';
 import {
+    canIncrementProgress,
     cardAriaLabel,
     cardEntrance,
     formatMeta,
     formatProgress,
     formatRatingValue,
+    incrementAriaLabel,
     progressAriaLabel,
     progressFillMotion,
+    quickIncrementClass,
     staggerStyle,
 } from '../shared';
 import StatusBadge from '../StatusBadge';
@@ -18,19 +21,30 @@ import StatusBadge from '../StatusBadge';
 interface ListViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
+    onIncrement?: (entry: MediaEntrySummary) => void;
     selectedId: number | null;
 }
 
+/**
+ * Seven data columns plus a fixed `2rem` slot that reserves room for the
+ * absolute `+1` chip, so the button never sits on top of the last column.
+ */
 const rowGrid =
-    'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 md:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(0,1fr))]';
+    'grid grid-cols-[auto_minmax(0,1fr)_2rem] items-center gap-3 md:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(0,1fr))_2rem]';
 
 /**
  * Dense table-like view. On phones the six metadata columns collapse into the
  * title block; from `md` up every column gets its own cell.
+ *
+ * Each row is an `<article>`: the overlay button opens the detail, the grid
+ * content is `pointer-events-none` and hidden from assistive technology (the
+ * overlay's `cardAriaLabel` is the single accessible name) and the `+1` chip
+ * floats above both.
  */
 export default function ListView({
     entries,
     onSelect,
+    onIncrement,
     selectedId,
 }: ListViewProps) {
     return (
@@ -58,82 +72,114 @@ export default function ListView({
                         className={cardEntrance}
                         style={staggerStyle(index)}
                     >
-                        <button
-                            type="button"
-                            onClick={() => onSelect(entry.id)}
-                            aria-label={cardAriaLabel(entry)}
-                            aria-current={
-                                selectedId === entry.id ? 'true' : undefined
-                            }
+                        <article
                             className={cn(
-                                rowGrid,
-                                'w-full rounded-lg border bg-card px-3 py-2 text-left transition-colors outline-none hover:border-primary/50 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none',
+                                'group relative rounded-lg border bg-card transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background hover:border-primary/50 hover:bg-muted/40 motion-reduce:transition-none',
                                 selectedId === entry.id
                                     ? 'border-primary ring-2 ring-primary/30'
                                     : 'border-border',
                             )}
                         >
-                            <div className="h-14 w-10 overflow-hidden rounded">
-                                <CoverImage entry={entry} />
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => onSelect(entry.id)}
+                                aria-label={cardAriaLabel(entry)}
+                                aria-current={
+                                    selectedId === entry.id ? 'true' : undefined
+                                }
+                                className="absolute inset-0 z-0 cursor-pointer outline-none"
+                            />
 
-                            <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-foreground">
-                                    {entry.title}
-                                </p>
-                                <p className="truncate text-[11px] text-muted-foreground">
-                                    {formatMeta(entry)}
-                                </p>
-                                <MediaTagList
-                                    tags={entry.tags}
-                                    className="mt-1"
-                                />
-                                <div className="mt-1 flex items-center gap-2 md:hidden">
+                            <div
+                                aria-hidden
+                                className={cn(
+                                    rowGrid,
+                                    'pointer-events-none relative z-10 px-3 py-2',
+                                )}
+                            >
+                                <div className="h-14 w-10 overflow-hidden rounded">
+                                    <CoverImage entry={entry} />
+                                </div>
+
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-bold text-foreground">
+                                        {entry.title}
+                                    </p>
+                                    <p className="truncate text-[11px] text-muted-foreground">
+                                        {formatMeta(entry)}
+                                    </p>
+                                    <MediaTagList
+                                        tags={entry.tags}
+                                        className="mt-1"
+                                    />
+                                    <div className="mt-1 flex items-center gap-2 md:hidden">
+                                        <StatusBadge
+                                            status={entry.status}
+                                            label={entry.status_label}
+                                        />
+                                        <span className="truncate text-[10px] font-bold text-muted-foreground">
+                                            {formatProgress(entry)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <span className="hidden text-xs text-muted-foreground md:block">
+                                    {entry.type_label}
+                                </span>
+
+                                <span className="hidden md:block">
                                     <StatusBadge
                                         status={entry.status}
                                         label={entry.status_label}
                                     />
-                                    <span className="truncate text-[10px] font-bold text-muted-foreground">
-                                        {formatProgress(entry)}
-                                    </span>
+                                </span>
+
+                                <div className="hidden space-y-1 md:block">
+                                    <Progress
+                                        value={entry.progress_percent}
+                                        aria-label={progressAriaLabel(entry)}
+                                        aria-valuenow={entry.progress_percent}
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        className={cn(
+                                            'h-1',
+                                            progressFillMotion,
+                                        )}
+                                    />
+                                    <p className="truncate text-[10px] font-bold text-muted-foreground">
+                                        {formatProgress(entry) || '—'}
+                                    </p>
                                 </div>
+
+                                <span className="hidden text-xs font-bold text-foreground md:block">
+                                    {entry.rating === null
+                                        ? '—'
+                                        : formatRatingValue(entry.rating)}
+                                </span>
+
+                                <span className="hidden truncate text-xs text-muted-foreground md:block">
+                                    {entry.external_source_label}
+                                </span>
                             </div>
 
-                            <span className="hidden text-xs text-muted-foreground md:block">
-                                {entry.type_label}
-                            </span>
-
-                            <span className="hidden md:block">
-                                <StatusBadge
-                                    status={entry.status}
-                                    label={entry.status_label}
-                                />
-                            </span>
-
-                            <div className="hidden space-y-1 md:block">
-                                <Progress
-                                    value={entry.progress_percent}
-                                    aria-label={progressAriaLabel(entry)}
-                                    aria-valuenow={entry.progress_percent}
-                                    aria-valuemin={0}
-                                    aria-valuemax={100}
-                                    className={cn('h-1', progressFillMotion)}
-                                />
-                                <p className="truncate text-[10px] font-bold text-muted-foreground">
-                                    {formatProgress(entry) || '—'}
-                                </p>
-                            </div>
-
-                            <span className="hidden text-xs font-bold text-foreground md:block">
-                                {entry.rating === null
-                                    ? '—'
-                                    : formatRatingValue(entry.rating)}
-                            </span>
-
-                            <span className="hidden truncate text-xs text-muted-foreground md:block">
-                                {entry.external_source_label}
-                            </span>
-                        </button>
+                            {onIncrement !== undefined &&
+                                canIncrementProgress(entry) && (
+                                    <button
+                                        type="button"
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            onIncrement(entry);
+                                        }}
+                                        aria-label={incrementAriaLabel(entry)}
+                                        className={cn(
+                                            quickIncrementClass,
+                                            'pointer-events-auto absolute top-1/2 right-2 z-20 -translate-y-1/2',
+                                        )}
+                                    >
+                                        +1
+                                    </button>
+                                )}
+                        </article>
                     </li>
                 ))}
             </ul>

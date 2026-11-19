@@ -14,6 +14,7 @@ import ShelfView from '@/components/media/views/ShelfView';
 import { Button } from '@/components/ui/button';
 import media from '@/routes/media';
 import type {
+    MediaEntrySummary,
     MediaFilters,
     MediaFlashProps,
     MediaIndexProps,
@@ -194,6 +195,25 @@ export default function Index({
     }, []);
 
     /**
+     * Quick `+1` from a card. The clicked card carries the `progress_current`
+     * it painted, so the request only moves one unit forward; the server clamps
+     * it against the total and derives the started/finished dates. Only the
+     * three props the cards and the hero paint come back, so the library does
+     * not flash through a full reload.
+     */
+    const handleIncrement = useCallback((entry: MediaEntrySummary) => {
+        router.post(
+            media.progress(entry.id).url,
+            { current: entry.progress_current + 1 },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['entries', 'counts', 'hero'],
+            },
+        );
+    }, []);
+
+    /**
      * The sheet confirms its own writes, so the page flash that comes with the
      * same redirect is marked as seen: closing the sheet does not repeat the
      * success copy. A later flash (another message or another total) still
@@ -216,6 +236,7 @@ export default function Index({
     const viewProps = {
         entries,
         onSelect: setSelectedId,
+        onIncrement: handleIncrement,
         selectedId,
     };
 

@@ -15,6 +15,7 @@ import type { CSSProperties } from 'react';
 import type {
     MediaCandidate,
     MediaEntrySummary,
+    MediaProgressUnit,
     MediaSourceValue,
     MediaStatusValue,
     MediaTag,
@@ -298,6 +299,56 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
 
     return parts.join(', ');
 }
+
+/**
+ * Whether a card offers the quick `+1`.
+ *
+ * A finished or abandoned cycle never moves again, and an entry that already
+ * reached its total has nothing left to advance. When the total is unknown
+ * (or zero, which the server treats as unknown) the next unit is always valid.
+ */
+export function canIncrementProgress(entry: MediaEntrySummary): boolean {
+    if (entry.status === 'completed' || entry.status === 'dropped') {
+        return false;
+    }
+
+    return (
+        entry.progress_total === null ||
+        entry.progress_total <= 0 ||
+        entry.progress_current < entry.progress_total
+    );
+}
+
+/** Singular of each unit: `+1` advances “un episodio”, never “un episodios”. */
+const unitSingular: Record<MediaProgressUnit, string> = {
+    views: 'vista',
+    tracks: 'pista',
+    pages: 'página',
+    chapters: 'capítulo',
+    episodes: 'episodio',
+    hours: 'hora',
+};
+
+/**
+ * Accessible name of the quick `+1` button, e.g. `Avanzar un episodio de
+ * Frieren`. The unit is part of the name because the visible chip is only
+ * `+1`; entries without a known unit fall back to the generic copy.
+ */
+export function incrementAriaLabel(entry: MediaEntrySummary): string {
+    const unit =
+        entry.progress_unit === null ? null : unitSingular[entry.progress_unit];
+
+    return unit === null
+        ? `Avanzar el progreso de ${entry.title}`
+        : `Avanzar un ${unit} de ${entry.title}`;
+}
+
+/**
+ * Look of the card `+1`: a compact round chip that stays readable over any
+ * cover. Cards add their own position on top of it.
+ */
+export const quickIncrementClass =
+    'inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border border-primary/50 bg-background/85 px-1 text-[10px] leading-none font-black text-primary backdrop-blur-sm transition-colors outline-none hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none';
 
 /** Characters of the hero review quoted in its accessible name. */
 export const HERO_REVIEW_LABEL_LIMIT = 120;

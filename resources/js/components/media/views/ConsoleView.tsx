@@ -6,6 +6,7 @@ import { cardEntrance, staggerStyle } from '../shared';
 interface ConsoleViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
+    onIncrement?: (entry: MediaEntrySummary) => void;
     selectedId: number | null;
 }
 
@@ -35,6 +36,7 @@ const shelves: { status: MediaStatusValue; title: string; hint: string }[] = [
 export default function ConsoleView({
     entries,
     onSelect,
+    onIncrement,
     selectedId,
 }: ConsoleViewProps) {
     const groups = shelves
@@ -82,6 +84,7 @@ export default function ConsoleView({
                                 <MediaTile
                                     entry={entry}
                                     onSelect={onSelect}
+                                    onIncrement={onIncrement}
                                     selected={selectedId === entry.id}
                                 />
                             </div>
