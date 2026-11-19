@@ -48,15 +48,26 @@ test('surprise sin items del tipo responde 204', function () {
 });
 
 test('surprise devuelve un item distinto al pick diario cuando hay mas de uno del tipo', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['timezone' => 'UTC']);
     $this->actingAs($user);
-    QueueItem::factory()->count(3)->create(['user_id' => $user->id, 'type' => 'pelicula']);
 
-    $props = $this->get(route('dashboard'))->assertOk()->viewData('page')['props'];
-    expect($props['pick']['title'])->not->toBeNull();
+    collect(['Uno', 'Dos', 'Tres'])->each(fn (string $title) => QueueItem::factory()->create([
+        'user_id' => $user->id,
+        'type' => 'pelicula',
+        'title' => $title,
+    ]));
+
+    $items = QueueItem::where('user_id', $user->id)
+        ->where('type', 'pelicula')
+        ->orderBy('position')
+        ->orderBy('id')
+        ->get();
+
+    $daily = app(DailyPickService::class)->pick($user->id, now('UTC')->toDateString(), 'pelicula', $items);
+    expect($daily?->title)->not->toBeNull();
 
     $res = $this->getJson('/today/surprise?type=pelicula')->assertOk()->json();
-    expect($res['title'])->not->toBe($props['pick']['title']);
+    expect($res['title'])->not->toBe($daily->title);
 });
 
 test('el pick type por dia ya no existe ni se persiste', function () {

@@ -7,7 +7,7 @@ use App\Models\ProjectTask;
 use App\Models\Routine;
 use App\Models\User;
 
-test('dashboard incluye dia y rutina sin backlog', function () {
+test('dashboard incluye dia y rutina sin backlog ni pick', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -17,8 +17,15 @@ test('dashboard incluye dia y rutina sin backlog', function () {
 
     $props = $this->get(route('dashboard'))->assertOk()->viewData('page')['props'];
     expect($props['day']['items'])->toHaveCount(1);
+    expect($props['day']['items'][0])->toHaveKeys([
+        'id', 'title', 'kind', 'anchor', 'position', 'state', 'closing_note',
+        'done_at', 'rule_id', 'after_item_id', 'start_time', 'duration_min',
+        'progress_awarded', 'task', 'project', 'media',
+    ]);
     expect($props['routine']['name'])->toBe('Push');
     expect($props)->not->toHaveKey('block');
+    expect($props)->not->toHaveKey('pick');
+    expect($props)->not->toHaveKey('pickTypes');
 });
 
 test('items de hoy incluyen el proyecto de su tarea', function () {

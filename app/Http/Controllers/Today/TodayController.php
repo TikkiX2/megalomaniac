@@ -6,105 +6,81 @@ use App\Http\Controllers\Controller;
 use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MealLog;
-use App\Models\QueueItem;
 use App\Models\Routine;
 use App\Models\Supplement;
 use App\Models\Workout;
-use App\Services\Media\DailyPickService;
+use App\Services\Today\PlanDayService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class TodayController extends Controller
 {
-    /**
-     * Tipo de media por defecto mientras `days.pick_type` está retirado y la
-     * línea de media no se ha reemplazado por reglas de tipo media.
-     */
-    private const DEFAULT_PICK_TYPE = 'pelicula';
-
-    public function index(Request $request, DailyPickService $pickService)
+    public function index(Request $request, PlanDayService $planDayService)
     {
-        $userId = $request->user()->id;
-        $timezone = $request->user()->localTimezone();
-        $today = now($timezone)->toDateString();
+        $user = $request->user();
+        $userId = $user->id;
+        $timezone = $user->localTimezone();
+        $date = now($timezone)->toDateString();
 
-        $day = Day::with([
-            'items' => fn ($q) => $q->where('state', '!=', 'released'),
-            'items.task.project',
-        ])
-            ->where('user_id', $userId)
-            ->whereDate('date', $today)
-            ->first();
+        $day = $planDayService->ensure($user, $date)->load([
+            'items.task:id,title,project_id',
+            'items.task.project:id,name,color',
+            'items.mediaEntry:id,title,type,cover_url,progress_current,progress_total,progress_unit',
+        ]);
 
         $routine = Routine::where('user_id', $userId)
             ->where('scheduled_date', now($timezone)->format('l'))
             ->first();
 
-        // `days.pick_type` se retiró con el legado; la línea de media se reemplaza
-        // por reglas de tipo media en una fase posterior.
-        $pickType = self::DEFAULT_PICK_TYPE;
-        $queueItems = QueueItem::where('user_id', $userId)
-            ->where('type', $pickType)
-            ->orderBy('position')
-            ->orderBy('id')
-            ->get();
-        $pick = $pickService->pick($userId, $today, $pickType, $queueItems);
-
         return Inertia::render('fitness/dashboard', array_merge(
             $this->dashboardProps($userId, $timezone),
             [
-                'date' => $today,
+                'date' => $date,
                 'day' => $this->dayPayload($day),
                 'routine' => $routine ? ['id' => $routine->id, 'name' => $routine->name, 'focus' => $routine->focus] : null,
-                'pick' => $pick ? [
-                    'title' => $pick->title,
-                    'type' => $pick->type,
-                    'cover_url' => $pick->cover_url,
-                ] : null,
-                'pickTypes' => $this->pickTypes(),
             ]
         ));
     }
 
     /**
-     * Opciones del selector de tipo de la línea de media.
-     *
-     * @return array<int, array{value: string, label: string}>
+     * @return array{id: int, date: string, items: array<int, array<string, mixed>>}
      */
-    private function pickTypes(): array
+    private function dayPayload(Day $day): array
     {
-        return collect(QueueItem::TYPES)
-            ->map(fn (string $type): array => [
-                'value' => $type,
-                'label' => QueueItem::TYPE_LABELS[$type] ?? $type,
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array{id: int, pick_type: string, items: array<int, array{id: int, title: string, anchor: string, position: int, state: string, closing_note: string|null, project: array{id: int, name: string, color: string|null}|null}>}|null
-     */
-    private function dayPayload(?Day $day): ?array
-    {
-        if (! $day) {
-            return null;
-        }
-
         return [
             'id' => $day->id,
-            'pick_type' => self::DEFAULT_PICK_TYPE,
-            'items' => $day->items->map(fn (DayItem $item) => [
+            'date' => $day->date->toDateString(),
+            'items' => $day->items->map(fn (DayItem $item): array => [
                 'id' => $item->id,
                 'title' => $item->title,
+                'kind' => $item->kind,
                 'anchor' => $item->anchor,
                 'position' => $item->position,
                 'state' => $item->state,
                 'closing_note' => $item->closing_note,
+                'done_at' => $item->done_at?->toIso8601String(),
+                'rule_id' => $item->rule_id,
+                'after_item_id' => $item->after_item_id,
+                'start_time' => $item->start_time,
+                'duration_min' => $item->duration_min,
+                'progress_awarded' => $item->progress_awarded,
+                'task' => $item->task ? [
+                    'id' => $item->task->id,
+                    'title' => $item->task->title,
+                ] : null,
                 'project' => $item->task?->project ? [
                     'id' => $item->task->project->id,
                     'name' => $item->task->project->name,
                     'color' => $item->task->project->color,
+                ] : null,
+                'media' => $item->mediaEntry ? [
+                    'id' => $item->mediaEntry->id,
+                    'title' => $item->mediaEntry->title,
+                    'type' => $item->mediaEntry->type?->value,
+                    'cover_url' => $item->mediaEntry->cover_url,
+                    'progress_current' => $item->mediaEntry->progress_current,
+                    'progress_total' => $item->mediaEntry->progress_total,
+                    'progress_unit' => $item->mediaEntry->progress_unit?->value,
                 ] : null,
             ])->values()->all(),
         ];
