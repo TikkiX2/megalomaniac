@@ -121,21 +121,30 @@ class CacheMediaCover implements ShouldQueue
                 ])
                 ->get($current);
 
-            if (! $response->redirect()) {
-                return $response;
+            if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
+                if ($redirects >= $maxRedirects) {
+                    throw new RuntimeException('Cover download exceeded the maximum number of redirects.');
+                }
+
+                $location = $response->header('Location');
+
+                if (! is_string($location) || $location === '') {
+                    throw new RuntimeException('Cover redirect is missing a Location header.');
+                }
+
+                $current = (string) UriResolver::resolve(new Uri($current), new Uri($location));
+
+                continue;
             }
 
-            if ($redirects >= $maxRedirects) {
-                throw new RuntimeException('Cover download exceeded the maximum number of redirects.');
+            // A complete response must be 2xx: a 304 (not a redirect here) or
+            // a 404/500 that still carries image headers and an image body must
+            // never become the poster.
+            if (! $response->successful()) {
+                throw new RuntimeException("Cover download returned HTTP {$response->status()}.");
             }
 
-            $location = $response->header('Location');
-
-            if (! is_string($location) || $location === '') {
-                throw new RuntimeException('Cover redirect is missing a Location header.');
-            }
-
-            $current = (string) UriResolver::resolve(new Uri($current), new Uri($location));
+            return $response;
         }
     }
 

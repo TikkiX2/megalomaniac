@@ -6,6 +6,7 @@ namespace App\Observers;
 
 use App\Jobs\Media\CacheMediaCover;
 use App\Models\MediaEntry;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -47,7 +48,7 @@ class MediaEntryObserver
 
     public function deleted(MediaEntry $entry): void
     {
-        $this->deleteFile($entry->cover_path);
+        $this->deleteAfterCommit($entry->cover_path);
     }
 
     /**
@@ -72,17 +73,32 @@ class MediaEntryObserver
     /**
      * Drop the cached file and clear the internal path when the remote URL is
      * removed, so the resource stops pointing at the local route immediately.
+     *
+     * The row change commits with the surrounding transaction; the file is
+     * only removed afterwards, so a rollback cannot leave the entry without
+     * its cover file.
      */
     private function forget(MediaEntry $entry): void
     {
-        $this->deleteFile($entry->cover_path);
+        $path = $entry->cover_path;
 
-        if ($entry->cover_path === null) {
+        if ($entry->cover_path !== null) {
+            $entry->cover_path = null;
+            $entry->saveQuietly();
+        }
+
+        $this->deleteAfterCommit($path);
+    }
+
+    private function deleteAfterCommit(?string $path): void
+    {
+        if (! is_string($path) || $path === '') {
             return;
         }
 
-        $entry->cover_path = null;
-        $entry->saveQuietly();
+        DB::afterCommit(function () use ($path): void {
+            $this->deleteFile($path);
+        });
     }
 
     private function deleteFile(?string $path): void

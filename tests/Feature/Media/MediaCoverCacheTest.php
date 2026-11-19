@@ -11,6 +11,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -211,6 +212,34 @@ it('keeps a successful download when a redirect stays public', function () {
 it('refuses a response that is not an image', function () {
     Storage::fake('local');
     Http::fake(['*' => Http::response('<html>nope</html>', 200, ['Content-Type' => 'text/html'])]);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBeNull();
+
+    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.png');
+});
+
+it('refuses a 404 even when it carries image headers and an image body', function () {
+    Storage::fake('local');
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png(), 404, ['Content-Type' => 'image/png'])]);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBeNull();
+
+    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.png');
+});
+
+it('refuses a 304 instead of treating it as a redirect', function () {
+    Storage::fake('local');
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png(), 304, ['Content-Type' => 'image/png'])]);
 
     $user = User::factory()->create();
     $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
@@ -468,6 +497,35 @@ it('clears the cached cover when the remote cover url is removed', function () {
     expect(MediaEntryResource::summary($entry)['cover_url'])->toBeNull();
 
     Queue::assertNotPushed(CacheMediaCover::class);
+});
+
+it('keeps the cached file when the update that clears the cover rolls back', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    $entry = mediaCoverEntry($user);
+    $path = 'media/covers/'.$entry->id.'.jpg';
+
+    Storage::disk('local')->put($path, MediaCoverFixtures::jpeg());
+    mediaCoverLocal($entry, $path);
+    mediaCoverRemote($entry, 'https://93.184.216.34/cover.jpg');
+
+    try {
+        DB::transaction(function () use ($entry): void {
+            $entry->update(['cover_url' => null]);
+
+            throw new RuntimeException('forced rollback');
+        });
+    } catch (RuntimeException) {
+        // Expected: the transaction is rolled back below.
+    }
+
+    $entry->refresh();
+
+    expect($entry->cover_url)->toBe('https://93.184.216.34/cover.jpg')
+        ->and($entry->cover_path)->toBe($path);
+
+    Storage::disk('local')->assertExists($path);
 });
 
 it('returns the local route from the resource when a cover is cached', function () {
