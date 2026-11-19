@@ -55,6 +55,23 @@ class MediaEntryResource extends JsonResource
     }
 
     /**
+     * The list shape of a whole page or shelf.
+     *
+     * @param  iterable<int, MediaEntry>  $entries
+     * @return array<int, array<string, mixed>>
+     */
+    public static function summaries(iterable $entries): array
+    {
+        $summaries = [];
+
+        foreach ($entries as $entry) {
+            $summaries[] = self::summary($entry);
+        }
+
+        return $summaries;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array

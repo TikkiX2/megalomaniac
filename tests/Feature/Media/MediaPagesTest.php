@@ -59,7 +59,7 @@ it('renders the multimedia library page with the pinned props', function () {
         'status' => MediaStatus::Pending,
     ]);
 
-    $this->actingAs($user)->get('/multimedia')
+    $this->actingAs($user)->get('/multimedia?view=grid')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)

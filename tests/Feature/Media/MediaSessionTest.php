@@ -212,7 +212,7 @@ it('counts the cycles of every entry in the library summaries', function () {
 
     MediaSession::factory()->count(2)->create(['media_entry_id' => $entry->id]);
 
-    $this->actingAs($user)->get('/multimedia')
+    $this->actingAs($user)->get('/multimedia?view=grid')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries

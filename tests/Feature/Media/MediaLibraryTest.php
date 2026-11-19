@@ -68,7 +68,7 @@ it('lists only the entries of the current user', function () {
     mediaLibraryEntry($user, ['title' => 'Hades', 'type' => MediaType::Game, 'progress_unit' => ProgressUnit::Hours]);
     mediaLibraryEntry($other, ['title' => 'Frankenstein', 'type' => MediaType::Book]);
 
-    $this->actingAs($user)->get('/multimedia')
+    $this->actingAs($user)->get('/multimedia?view=grid')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)
@@ -99,17 +99,17 @@ it('filters by type, status and favorite', function () {
         'favorite' => true,
     ]);
 
-    $this->actingAs($user)->get('/multimedia?type=anime')
+    $this->actingAs($user)->get('/multimedia?view=grid&type=anime')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->all() === ['Frieren'])
             ->where('filters.type', 'anime'));
 
-    $this->actingAs($user)->get('/multimedia?status=completed')
+    $this->actingAs($user)->get('/multimedia?view=grid&status=completed')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->sort()->values()->all() === ['Frieren', 'Hades'])
             ->where('filters.status', 'completed'));
 
-    $this->actingAs($user)->get('/multimedia?favorite=1')
+    $this->actingAs($user)->get('/multimedia?view=grid&favorite=1')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->sort()->values()->all() === ['Frieren', 'Hades'])
             ->where('filters.favorite', true));
@@ -126,16 +126,16 @@ it('searches titles, creators and review text', function () {
     ]);
     mediaLibraryEntry($user, ['title' => 'Hades']);
 
-    $this->actingAs($user)->get('/multimedia?q=dune')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=dune')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->all() === ['Dune'])
             ->where('filters.q', 'dune'));
 
-    $this->actingAs($user)->get('/multimedia?q=villeneuve')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=villeneuve')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->all() === ['Arrival']));
 
-    $this->actingAs($user)->get('/multimedia?q=arrakis')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=arrakis')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entries', fn ($entries): bool => $entries->pluck('title')->all() === ['Annihilation']));
 });
@@ -148,16 +148,16 @@ it('does not treat the search text as a like pattern', function () {
 
     // Before escaping, `%` matched the whole library and `_` matched any
     // single character, so a literal search widened instead of narrowing.
-    $this->actingAs($user)->get('/multimedia?q=%')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=%')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('entries', 0)
             ->where('filters.q', '%'));
 
-    $this->actingAs($user)->get('/multimedia?q=D_ne')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=D_ne')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('entries', 0));
 
-    $this->actingAs($user)->get('/multimedia?q=Dune')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=Dune')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('entries', 1));
 });
@@ -169,7 +169,7 @@ it('counts every entry of the user regardless of filters', function () {
     mediaLibraryEntry($user, ['type' => MediaType::Movie, 'status' => MediaStatus::Pending]);
     mediaLibraryEntry(User::factory()->create(), ['type' => MediaType::Anime, 'status' => MediaStatus::Completed]);
 
-    $this->actingAs($user)->get('/multimedia?type=movie')
+    $this->actingAs($user)->get('/multimedia?view=grid&type=movie')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('entries', 1)
             ->where('counts.total', 2)
@@ -192,7 +192,7 @@ it('ignores malformed filter values instead of failing', function () {
 
     mediaLibraryEntry($user, ['title' => 'Dune']);
 
-    $this->actingAs($user)->get('/multimedia?q[]=dune&type[]=movie&status[]=completed&tag[]=3&tag[]=4')
+    $this->actingAs($user)->get('/multimedia?view=grid&q[]=dune&type[]=movie&status[]=completed&tag[]=3&tag[]=4')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('entries', 1)
@@ -261,7 +261,7 @@ it('renders the pinned index props', function () {
         'progress_unit' => ProgressUnit::Episodes,
     ]);
 
-    $this->actingAs($user)->get('/multimedia?q=one&type=anime&status=in_progress&favorite=1')
+    $this->actingAs($user)->get('/multimedia?view=grid&q=one&type=anime&status=in_progress&favorite=1')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)

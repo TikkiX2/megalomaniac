@@ -167,7 +167,7 @@ it('exposes the tags in the library summary and the detail payload', function ()
     app(MediaTagService::class)->sync($entry, ['Ciencia ficción', 'Ópera']);
     $tagIds = $entry->tags()->orderBy('name')->pluck('media_tags.id')->all();
 
-    $this->actingAs($user)->get('/multimedia')
+    $this->actingAs($user)->get('/multimedia?view=grid')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)
             ->has('entries', 1)
@@ -201,7 +201,7 @@ it('filters the library by tag and lists the options with global counts', functi
     $opera = MediaTag::query()->where('user_id', $user->id)->where('name', 'ópera')->sole();
     $favorite = MediaTag::query()->where('user_id', $user->id)->where('name', 'favorito')->sole();
 
-    $this->actingAs($user)->get('/multimedia?tag='.$opera->id)
+    $this->actingAs($user)->get('/multimedia?view=grid&tag='.$opera->id)
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)
             ->has('entries', 2)
@@ -212,7 +212,7 @@ it('filters the library by tag and lists the options with global counts', functi
                 ['id' => $opera->id, 'name' => 'ópera', 'count' => 2],
             ]));
 
-    $this->actingAs($user)->get('/multimedia')
+    $this->actingAs($user)->get('/multimedia?view=grid')
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('filters.tag', null)
             ->has('entries', 3)
@@ -234,7 +234,7 @@ it('ignores a tag that belongs to another user', function () {
 
     $foreignTag = MediaTag::query()->where('user_id', $other->id)->sole();
 
-    $this->actingAs($user)->get('/multimedia?tag='.$foreignTag->id)
+    $this->actingAs($user)->get('/multimedia?view=grid&tag='.$foreignTag->id)
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)
             ->has('entries', 0));
@@ -331,7 +331,7 @@ it('ignores malformed tag filters instead of failing', function (string $value) 
     mediaTagEntry($user, ['title' => 'Dune']);
     mediaTagEntry($user, ['title' => 'Hades']);
 
-    $this->actingAs($user)->get('/multimedia?tag='.$value)
+    $this->actingAs($user)->get('/multimedia?view=grid&tag='.$value)
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)

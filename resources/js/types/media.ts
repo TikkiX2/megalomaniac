@@ -186,8 +186,45 @@ export interface MediaFlashProps {
     error?: string | null;
 }
 
+/**
+ * One page of the paginated views.
+ *
+ * Mirrors the `pagination` prop of `MediaLibraryController`: `next_page` is
+ * `null` on the last page and the whole block is `null` on the console, which
+ * ships {@link MediaShelves} instead.
+ */
+export interface MediaPagination {
+    current_page: number;
+    last_page: number;
+    next_page: number | null;
+    total: number;
+    per_page: number;
+}
+
+/**
+ * Short preview of one console shelf.
+ *
+ * `items` is capped at twelve summaries and `total` is the number of filtered
+ * entries of that status, so "Ver todas" can point at the full list even when
+ * the shelf only paints a handful.
+ */
+export interface MediaShelf {
+    items: MediaEntrySummary[];
+    total: number;
+}
+
+/** One shelf per status, in `MediaStatus` order. */
+export type MediaShelves = Record<MediaStatusValue, MediaShelf>;
+
 export interface MediaIndexProps {
+    /** Layout requested through `?view=`; unknown values fall back to console. */
+    view: MediaViewMode;
+    /** Console ships none; the paginated views ship one page of summaries. */
     entries: MediaEntrySummary[];
+    /** `null` on the console. */
+    pagination: MediaPagination | null;
+    /** `null` on the paginated views. */
+    shelves: MediaShelves | null;
     hero: MediaEntrySummary | null;
     counts: MediaCounts;
     filters: MediaFilters;
