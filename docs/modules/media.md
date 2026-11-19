@@ -43,7 +43,7 @@ Prefijo `/multimedia`, middleware `auth` + `verified`, nombres `media.*`.
 - `media.review` acepta `review` **presente** y `object|null`; un documento vacío (`[]`) se normaliza a `null`. Responde 200 con exactamente las tres claves derivadas; no toca rating, estado, progreso ni favorito.
 - `media.progress` acepta `current` entero ≥0 sin tope: el servicio recorta al `progress_total` guardado (con total `null` o `0` solo aplica el piso 0), así que pasarse de un total positivo significa "terminada" y no un 422.
 - `media.notes.store` acepta `unit_index` entero ≥1 sin tope superior y `body` string ≤2000 (se le aplica trim en `prepareForValidation`; vacío = 422).
-- `media.update` mantiene todas las reglas en `sometimes`: solo se copian las claves enviadas y un `null` explícito limpia únicamente los campos nullable (`rating`, `review`, `progress_total`, `original_title`, `year`, `creator`, `synopsis`, `cover_url`, `genres`, `tags`). En cambio `title`, `status`, `favorite`, `progress_current` y `progress_unit` rechazan `null` con 422: `status` y `progress_unit` son `required`, y los otros tres lo rechazan por su tipo. `type`, `external_source` y `external_id` no son editables.
+- `media.update` mantiene todas las reglas en `sometimes`: solo se copian las claves enviadas y un `null` explícito limpia únicamente los campos nullable (`rating`, `review`, `progress_total`, `original_title`, `year`, `creator`, `synopsis`, `cover_url`, `genres`, `tags`). En cambio `title`, `status` y `progress_unit` usan `required`, y `favorite` y `progress_current` rechazan `null` por su tipo; cualquiera de ellos responde 422. `type`, `external_source` y `external_id` no son editables.
 
 ## Tablas
 
