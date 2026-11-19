@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Today\UpdateDayItemRequest;
 use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MealLog;
@@ -65,26 +64,6 @@ class TodayController extends Controller
                 'pickTypes' => $this->pickTypes(),
             ]
         ));
-    }
-
-    public function update(UpdateDayItemRequest $request, DayItem $item)
-    {
-        $validated = $request->validated();
-        $item->update([
-            'state' => $validated['state'],
-            'closing_note' => $validated['closing_note'] ?? null,
-            'done_at' => $validated['state'] === 'done' ? now() : null,
-        ]);
-
-        return back()->with('success', 'Listo.');
-    }
-
-    public function release(Request $request, DayItem $item)
-    {
-        abort_if($item->day->user_id !== $request->user()->id, 403);
-        $item->update(['state' => 'released']);
-
-        return back()->with('success', 'Soltado.');
     }
 
     /**

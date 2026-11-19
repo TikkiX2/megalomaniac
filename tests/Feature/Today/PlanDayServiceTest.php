@@ -61,6 +61,18 @@ test('resuelve la cadena regla a ocurrencia', function () {
     expect($zelda->anchor)->toBe('no_anchor');
 });
 
+test('no re-encadena una ocurrencia existente cuyo after_item_id fue quitado', function () {
+    $a = PlanRule::factory()->create(['user_id' => $this->user->id, 'weekdays' => [2], 'title' => 'Cenar', 'position' => 1]);
+    $b = PlanRule::factory()->create(['user_id' => $this->user->id, 'weekdays' => [2], 'title' => 'Zelda', 'position' => 2, 'after_rule_id' => $a->id]);
+
+    $day = $this->service->ensure($this->user, $this->martes);
+    $zelda = $day->items()->where('rule_id', $b->id)->first();
+    $zelda->update(['after_item_id' => null]);
+
+    $this->service->ensure($this->user, $this->martes);
+    expect($zelda->fresh()->after_item_id)->toBeNull();
+});
+
 test('si la regla destino no corre ese dia la ocurrencia nace sin cadena', function () {
     $a = PlanRule::factory()->create(['user_id' => $this->user->id, 'weekdays' => [1], 'title' => 'Lunes']);
     PlanRule::factory()->create(['user_id' => $this->user->id, 'weekdays' => [2], 'title' => 'Zelda', 'after_rule_id' => $a->id]);

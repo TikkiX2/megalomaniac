@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Http\Controllers\Today;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Today\StoreDayItemRequest;
+use App\Http\Requests\Today\UpdateDayItemRequest;
+use App\Models\DayItem;
+use App\Models\MediaEntry;
+use App\Models\ProjectTask;
+use App\Services\Today\PlanDayService;
+use App\Services\Today\PlanItemService;
+use Illuminate\Http\Request;
+
+class DayItemController extends Controller
+{
+    public function store(
+        StoreDayItemRequest $request,
+        PlanDayService $planDayService,
+        PlanItemService $itemService,
+    ) {
+        $user = $request->user();
+        $data = $request->validated();
+
+        $day = $planDayService->ensure($user, $data['date']);
+        abort_if($day->user_id !== $user->id, 403);
+
+        $afterItemId = $data['after_item_id'] ?? null;
+
+        if ($afterItemId !== null) {
+            $itemService->validateChain($day, (int) $afterItemId);
+        }
+
+        $kind = $data['kind'];
+        $title = $data['title'] ?? null;
+
+        if ($kind === 'task') {
+            $title = ProjectTask::find($data['task_id'])?->title;
+        } elseif ($kind === 'media') {
+            $title = MediaEntry::find($data['media_entry_id'])?->title;
+        }
+
+        $position = $data['position'] ?? ((int) DayItem::where('day_id', $day->id)->max('position') + 1);
+
+        $day->items()->create([
+            'task_id' => $kind === 'task' ? $data['task_id'] : null,
+            'media_entry_id' => $kind === 'media' ? $data['media_entry_id'] : null,
+            'after_item_id' => $afterItemId,
+            'title' => $title,
+            'kind' => $kind,
+            'anchor' => $afterItemId !== null ? 'no_anchor' : ($data['anchor'] ?? 'no_anchor'),
+            'position' => $position,
+            'state' => 'pending',
+            'start_time' => $data['start_time'] ?? null,
+            'duration_min' => $data['duration_min'] ?? null,
+            'progress_awarded' => 0,
+        ]);
+
+        return back()->with('success', 'Agregado.');
+    }
+
+    public function update(
+        UpdateDayItemRequest $request,
+        DayItem $item,
+        PlanItemService $itemService,
+    ) {
+        abort_if($item->day->user_id !== $request->user()->id, 403);
+
+        $data = $request->validated();
+
+        if (array_key_exists('after_item_id', $data)) {
+            $itemService->validateChain(
+                $item->day,
+                $data['after_item_id'] === null ? null : (int) $data['after_item_id'],
+                $item->id,
+            );
+        }
+
+        $attributes = [];
+
+        foreach (['title', 'closing_note', 'start_time', 'duration_min', 'after_item_id', 'anchor'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $attributes[$key] = $data[$key];
+            }
+        }
+
+        if (($data['apply_to_rule'] ?? false) === true) {
+            $itemService->applyToRule($item, $attributes);
+        }
+
+        if (($attributes['after_item_id'] ?? null) !== null) {
+            $attributes['anchor'] = 'no_anchor';
+        }
+
+        if (array_key_exists('state', $data)) {
+            $attributes['state'] = $data['state'];
+            $attributes['done_at'] = $data['state'] === 'done' ? now() : null;
+        }
+
+        if ($attributes !== []) {
+            $item->update($attributes);
+        }
+
+        return back()->with('success', 'Actualizado.');
+    }
+
+    public function destroy(Request $request, DayItem $item)
+    {
+        abort_if($item->day->user_id !== $request->user()->id, 403);
+        abort_if($item->rule_id !== null, 422, 'Las ocurrencias de una regla se saltean, no se borran.');
+
+        $item->delete();
+
+        return back()->with('success', 'Quitado.');
+    }
+
+    public function skip(Request $request, DayItem $item)
+    {
+        abort_if($item->day->user_id !== $request->user()->id, 403);
+        $item->update(['state' => 'released']);
+
+        return back()->with('success', 'Soltado.');
+    }
+
+    public function restore(Request $request, DayItem $item)
+    {
+        abort_if($item->day->user_id !== $request->user()->id, 403);
+        $item->update(['state' => 'pending']);
+
+        return back()->with('success', 'Restaurado.');
+    }
+
+    public function move(Request $request, DayItem $item, PlanItemService $itemService)
+    {
+        abort_if($item->day->user_id !== $request->user()->id, 403);
+
+        $data = $request->validate([
+            'direction' => ['required', 'in:up,down'],
+        ]);
+
+        $itemService->move($item, $data['direction']);
+
+        return back()->with('success', 'Reordenado.');
+    }
+}

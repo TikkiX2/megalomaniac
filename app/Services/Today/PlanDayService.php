@@ -40,6 +40,9 @@ class PlanDayService
                 ->get()
                 ->keyBy(fn (DayItem $item): int => (int) $item->rule_id);
 
+            /** @var Collection<int, DayItem> $createdItems */
+            $createdItems = collect();
+
             foreach ($rules as $rule) {
                 if ($itemsByRule->has((int) $rule->id)) {
                     continue;
@@ -62,9 +65,13 @@ class PlanDayService
                 );
 
                 $itemsByRule->put((int) $rule->id, $item);
+
+                if ($item->wasRecentlyCreated) {
+                    $createdItems->put($item->id, $item);
+                }
             }
 
-            $this->resolveChains($rules, $itemsByRule);
+            $this->resolveChains($rules, $itemsByRule, $createdItems);
 
             return $day;
         });
@@ -135,13 +142,15 @@ class PlanDayService
     }
 
     /**
-     * Segunda pasada: encadena cada ocurrencia a la ocurrencia de su regla
-     * destino si ambas existen ese día. Nunca pisa una cadena ya fijada.
+     * Segunda pasada: encadena cada ocurrencia recién creada a la ocurrencia de
+     * su regla destino si ambas existen ese día. Nunca toca ocurrencias que ya
+     * existían (el usuario puede haber quitado la cadena a propósito).
      *
      * @param  Collection<int, PlanRule>  $rules
      * @param  Collection<int, DayItem>  $itemsByRule
+     * @param  Collection<int, DayItem>  $createdItems
      */
-    private function resolveChains(Collection $rules, Collection $itemsByRule): void
+    private function resolveChains(Collection $rules, Collection $itemsByRule, Collection $createdItems): void
     {
         foreach ($rules as $rule) {
             if ($rule->after_rule_id === null) {
@@ -151,7 +160,7 @@ class PlanDayService
             $item = $itemsByRule->get((int) $rule->id);
             $target = $itemsByRule->get((int) $rule->after_rule_id);
 
-            if ($item === null || $target === null || $item->after_item_id !== null) {
+            if ($item === null || $target === null || ! $createdItems->has($item->id)) {
                 continue;
             }
 

@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services\Today;
+
+use App\Models\Day;
+use App\Models\DayItem;
+use Illuminate\Validation\ValidationException;
+
+class PlanItemService
+{
+    /**
+     * Valida que la cadena apunte a un ítem del mismo día y que no forme un ciclo.
+     *
+     * @throws ValidationException
+     */
+    public function validateChain(Day $day, ?int $afterItemId, ?int $ignoreItemId = null): void
+    {
+        if ($afterItemId === null) {
+            return;
+        }
+
+        $target = DayItem::find($afterItemId);
+
+        if ($target === null || $target->day_id !== $day->id) {
+            throw ValidationException::withMessages([
+                'after_item_id' => 'El ítem destino debe ser del mismo día.',
+            ]);
+        }
+
+        $visited = [];
+        $cursor = $target;
+
+        while ($cursor !== null) {
+            if ($ignoreItemId !== null && $cursor->id === $ignoreItemId) {
+                throw ValidationException::withMessages([
+                    'after_item_id' => 'La cadena no puede contener ciclos.',
+                ]);
+            }
+
+            if (isset($visited[$cursor->id]) || count($visited) >= 10) {
+                throw ValidationException::withMessages([
+                    'after_item_id' => 'La cadena no puede contener ciclos.',
+                ]);
+            }
+
+            $visited[$cursor->id] = true;
+            $cursor = $cursor->afterItem;
+        }
+    }
+
+    /**
+     * Copia los cambios de una ocurrencia a su regla de planificación.
+     *
+     * @param  array<string, mixed>  $attributes
+     *
+     * @throws ValidationException
+     */
+    public function applyToRule(DayItem $item, array $attributes): void
+    {
+        $rule = $item->rule;
+
+        if ($rule === null) {
+            throw ValidationException::withMessages([
+                'apply_to_rule' => 'Solo las ocurrencias de una regla se pueden aplicar a la regla.',
+            ]);
+        }
+
+        $afterItemId = array_key_exists('after_item_id', $attributes)
+            ? $attributes['after_item_id']
+            : $item->after_item_id;
+
+        $afterRuleId = null;
+
+        if ($afterItemId !== null) {
+            $target = DayItem::find($afterItemId);
+
+            if ($target?->rule_id === null) {
+                throw ValidationException::withMessages([
+                    'apply_to_rule' => 'La cadena debe apuntar a otra ocurrencia de regla.',
+                ]);
+            }
+
+            $afterRuleId = $target->rule_id;
+        }
+
+        $rule->update([
+            'title' => $attributes['title'] ?? $rule->title,
+            'anchor' => $afterRuleId !== null
+                ? 'no_anchor'
+                : ($attributes['anchor'] ?? $rule->anchor),
+            'start_time' => array_key_exists('start_time', $attributes) ? $attributes['start_time'] : $rule->start_time,
+            'duration_min' => array_key_exists('duration_min', $attributes) ? $attributes['duration_min'] : $rule->duration_min,
+            'after_rule_id' => $afterRuleId,
+        ]);
+    }
+
+    /**
+     * Mueve el ítem una posición arriba o abajo dentro de su grupo de hermanos.
+     */
+    public function move(DayItem $item, string $direction): void
+    {
+        $query = DayItem::query()->where('day_id', $item->day_id);
+
+        if ($item->after_item_id === null) {
+            $query->whereNull('after_item_id')->where('anchor', $item->anchor);
+        } else {
+            $query->where('after_item_id', $item->after_item_id);
+        }
+
+        $siblings = $query->orderBy('position')->orderBy('id')->get()->values();
+        $index = $siblings->search(fn (DayItem $sibling): bool => $sibling->id === $item->id);
+
+        if ($index === false) {
+            return;
+        }
+
+        $target = $siblings->get($direction === 'up' ? $index - 1 : $index + 1);
+
+        if ($target === null) {
+            return;
+        }
+
+        $position = $item->position;
+
+        $item->update(['position' => $target->position]);
+        $target->update(['position' => $position]);
+    }
+}
