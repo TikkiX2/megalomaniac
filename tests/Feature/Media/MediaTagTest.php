@@ -71,6 +71,24 @@ it('replaces the tags of an entry on update', function () {
     expect(mediaTagNames($entry))->toBe(['dos', 'tres']);
 });
 
+it('clears every tag when the update sends an empty list', function () {
+    $user = User::factory()->create();
+    $entry = mediaTagEntry($user);
+
+    app(MediaTagService::class)->sync($entry, ['Uno', 'Dos']);
+
+    $this->actingAs($user)
+        ->patch('/multimedia/'.$entry->id, ['tags' => []])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    expect(mediaTagNames($entry))->toBe([])
+        ->and($entry->tags()->count())->toBe(0)
+        // The tag rows survive: another entry may still carry them, and the
+        // filter options skip the ones without entries.
+        ->and(MediaTag::query()->where('user_id', $user->id)->count())->toBe(2);
+});
+
 it('leaves the tags untouched when the update does not send them', function () {
     $user = User::factory()->create();
     $entry = mediaTagEntry($user);

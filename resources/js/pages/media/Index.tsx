@@ -119,6 +119,10 @@ export default function Index({
             preserveScroll: true,
             replace: true,
             only: PARTIAL_PROPS,
+            // `entries` is not a merge prop today, but Task 11 turns it into
+            // one: without `reset`, every filter change would append the new
+            // rows to the old list instead of replacing it.
+            reset: PARTIAL_PROPS,
         });
     }, []);
 
