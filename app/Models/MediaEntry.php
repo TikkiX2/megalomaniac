@@ -90,6 +90,15 @@ class MediaEntry extends Model
     }
 
     /**
+     * Per-unit notes, in the order the units are read or watched.
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(MediaProgressNote::class)
+            ->orderBy('unit_index');
+    }
+
+    /**
      * Number of finished cycles of the entry.
      *
      * Prefers the eager-loaded count (`withCount`) and then the loaded

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Media;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\StoreMediaEntryRequest;
+use App\Http\Requests\Media\StoreMediaProgressNoteRequest;
 use App\Http\Requests\Media\StoreMediaSessionRequest;
 use App\Http\Requests\Media\UpdateMediaEntryRequest;
 use App\Http\Requests\Media\UpdateMediaProgressRequest;
@@ -15,6 +16,7 @@ use App\Media\Enums\MediaType;
 use App\Media\MediaSourceManager;
 use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
+use App\Services\Media\MediaProgressNoteService;
 use Illuminate\Http\RedirectResponse;
 
 /**
@@ -42,10 +44,10 @@ class MediaEntryController extends Controller
 
     public function show(MediaEntry $mediaEntry): MediaEntryResource
     {
-        // History, its counter and the tags travel together: the resource
-        // renders all three, so loading them here keeps the sheet at one query
-        // per relation.
-        $mediaEntry->load(['sessions', 'tags'])->loadCount('sessions');
+        // History, its counter, the tags and the per-unit notes travel
+        // together: the resource renders all four, so loading them here keeps
+        // the sheet at one query per relation.
+        $mediaEntry->load(['sessions', 'tags', 'notes'])->loadCount('sessions');
 
         return new MediaEntryResource($mediaEntry);
     }
@@ -76,6 +78,24 @@ class MediaEntryController extends Controller
         $service->delete($mediaEntry);
 
         return redirect()->route('media.index')->with('success', 'Obra eliminada.');
+    }
+
+    public function storeNote(StoreMediaProgressNoteRequest $request, MediaEntry $mediaEntry, MediaProgressNoteService $service): RedirectResponse
+    {
+        $service->upsert(
+            $mediaEntry,
+            (int) $request->validated('unit_index'),
+            (string) $request->validated('body'),
+        );
+
+        return back()->with('success', 'Nota guardada.');
+    }
+
+    public function destroyNote(MediaEntry $mediaEntry, string $unit, MediaProgressNoteService $service): RedirectResponse
+    {
+        $service->delete($mediaEntry, (int) $unit);
+
+        return back()->with('success', 'Nota eliminada.');
     }
 
     /**

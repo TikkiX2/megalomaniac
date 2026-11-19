@@ -27,4 +27,11 @@ Route::middleware(['auth', 'verified'])->prefix('multimedia')->name('media.')->g
     Route::delete('{mediaEntry}', [MediaEntryController::class, 'destroy'])->name('destroy');
     Route::post('{mediaEntry}/progreso', [MediaEntryController::class, 'progress'])->name('progress');
     Route::post('{mediaEntry}/repetir', [MediaEntryController::class, 'repeat'])->name('repeat');
+
+    // Per-unit notes: the unit is a 1-based position, never a row id, and a
+    // non-numeric segment is a 404 instead of reaching the controller.
+    Route::post('{mediaEntry}/notas', [MediaEntryController::class, 'storeNote'])->name('notes.store');
+    Route::delete('{mediaEntry}/notas/{unit}', [MediaEntryController::class, 'destroyNote'])
+        ->whereNumber('unit')
+        ->name('notes.destroy');
 });

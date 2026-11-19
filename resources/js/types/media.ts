@@ -81,6 +81,19 @@ export interface MediaSessionItem {
 }
 
 /**
+ * One note pinned to a numbered unit of the entry.
+ *
+ * Mirrors the `notes` block of `MediaEntryResource::toArray()`; `unit_index`
+ * is the 1-based episode, chapter or page the note belongs to.
+ */
+export interface MediaProgressNoteItem {
+    id: number;
+    unit_index: number;
+    body: string;
+    updated_at: string | null;
+}
+
+/**
  * Detail endpoint payload: the summary block plus the heavy fields the list
  * never needs (full Yoopta review, synopsis, genres, source metadata).
  */
@@ -98,6 +111,7 @@ export interface MediaEntryDetail extends MediaEntrySummary {
     finished_at: string | null;
     created_at: string | null;
     sessions: MediaSessionItem[];
+    notes: MediaProgressNoteItem[];
 }
 
 /**

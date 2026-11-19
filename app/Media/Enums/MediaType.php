@@ -53,4 +53,20 @@ enum MediaType: string
             self::Game => ProgressUnit::Hours,
         };
     }
+
+    /**
+     * Types whose progress is split into numbered units, so each unit can
+     * carry a note of its own.
+     *
+     * A movie is one unit and an album is listened to as a whole, and the
+     * hours of a game are not addressable as positions: none of them get
+     * per-unit notes.
+     */
+    public function supportsUnitNotes(): bool
+    {
+        return match ($this) {
+            self::Anime, self::Manga, self::Book => true,
+            self::Movie, self::Album, self::Game => false,
+        };
+    }
 }

@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Media\Enums\MediaSource;
 use App\Models\MediaEntry;
+use App\Models\MediaProgressNote;
 use App\Models\MediaSession;
 use App\Models\MediaTag;
 use Illuminate\Database\Eloquent\Collection;
@@ -86,7 +87,31 @@ class MediaEntryResource extends JsonResource
                     'created_at' => $session->created_at?->toIso8601String(),
                 ])
                 ->all(),
+            'notes' => self::notes($entry),
         ];
+    }
+
+    /**
+     * Per-unit notes of the detail sheet, in unit order.
+     *
+     * The detail query eager-loads the relation; `loadMissing` covers a
+     * standalone model with a single query.
+     *
+     * @return array<int, array{id: int, unit_index: int, body: string, updated_at: string|null}>
+     */
+    private static function notes(MediaEntry $entry): array
+    {
+        $entry->loadMissing('notes');
+
+        return $entry->notes
+            ->map(static fn (MediaProgressNote $note): array => [
+                'id' => (int) $note->id,
+                'unit_index' => (int) $note->unit_index,
+                'body' => $note->body,
+                'updated_at' => $note->updated_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
