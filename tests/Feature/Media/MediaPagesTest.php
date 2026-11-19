@@ -7,11 +7,15 @@ use App\Media\Enums\ProgressUnit;
 use App\Models\MediaEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Queue::fake();
+    Http::preventStrayRequests();
     $this->withoutVite();
 });
 
@@ -26,6 +30,8 @@ function mediaPagesSummaryKeys(): array
         'id', 'type', 'type_label', 'title', 'year', 'creator', 'cover_url',
         'status', 'status_label', 'rating', 'progress_current', 'progress_total',
         'progress_unit', 'unit_label', 'progress_percent', 'favorite',
+        'tags',
+        'session_count',
         'review_excerpt', 'external_source', 'external_source_label', 'updated_at',
     ];
 }
@@ -53,7 +59,7 @@ it('renders the multimedia library page with the pinned props', function () {
         'status' => MediaStatus::Pending,
     ]);
 
-    $this->actingAs($user)->get('/multimedia')
+    $this->actingAs($user)->get('/multimedia?view=grid')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('media/Index', false)

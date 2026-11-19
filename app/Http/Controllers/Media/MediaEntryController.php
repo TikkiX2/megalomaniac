@@ -6,14 +6,19 @@ namespace App\Http\Controllers\Media;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\StoreMediaEntryRequest;
+use App\Http\Requests\Media\StoreMediaProgressNoteRequest;
+use App\Http\Requests\Media\StoreMediaSessionRequest;
 use App\Http\Requests\Media\UpdateMediaEntryRequest;
 use App\Http\Requests\Media\UpdateMediaProgressRequest;
+use App\Http\Requests\Media\UpdateMediaReviewRequest;
 use App\Http\Resources\MediaEntryResource;
 use App\Media\Enums\MediaSource;
 use App\Media\Enums\MediaType;
 use App\Media\MediaSourceManager;
 use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
+use App\Services\Media\MediaProgressNoteService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 /**
@@ -41,6 +46,11 @@ class MediaEntryController extends Controller
 
     public function show(MediaEntry $mediaEntry): MediaEntryResource
     {
+        // History, its counter, the tags and the per-unit notes travel
+        // together: the resource renders all four, so loading them here keeps
+        // the sheet at one query per relation.
+        $mediaEntry->load(['sessions', 'tags', 'notes'])->loadCount('sessions');
+
         return new MediaEntryResource($mediaEntry);
     }
 
@@ -51,6 +61,24 @@ class MediaEntryController extends Controller
         return back()->with('success', 'Obra actualizada.');
     }
 
+    /**
+     * Autosave of the review document from the open sheet.
+     *
+     * Answers JSON instead of redirecting: the editor sends the Yoopta value
+     * while the user types and only needs the derived text back.
+     */
+    public function review(UpdateMediaReviewRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): JsonResponse
+    {
+        $review = $request->validated('review');
+        $entry = $service->updateReview($mediaEntry, is_array($review) ? $review : null);
+
+        return response()->json([
+            'review_text' => $entry->review_text,
+            'review_excerpt' => $entry->reviewExcerpt(),
+            'updated_at' => $entry->updated_at?->toIso8601String(),
+        ]);
+    }
+
     public function progress(UpdateMediaProgressRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
     {
         $service->setProgress($mediaEntry, (int) $request->validated('current'));
@@ -58,11 +86,36 @@ class MediaEntryController extends Controller
         return back()->with('success', 'Progreso actualizado.');
     }
 
+    public function repeat(StoreMediaSessionRequest $request, MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
+    {
+        $service->repeat($mediaEntry);
+
+        return back()->with('success', 'Nuevo ciclo iniciado.');
+    }
+
     public function destroy(MediaEntry $mediaEntry, MediaEntryService $service): RedirectResponse
     {
         $service->delete($mediaEntry);
 
         return redirect()->route('media.index')->with('success', 'Obra eliminada.');
+    }
+
+    public function storeNote(StoreMediaProgressNoteRequest $request, MediaEntry $mediaEntry, MediaProgressNoteService $service): RedirectResponse
+    {
+        $service->upsert(
+            $mediaEntry,
+            (int) $request->validated('unit_index'),
+            (string) $request->validated('body'),
+        );
+
+        return back()->with('success', 'Nota guardada.');
+    }
+
+    public function destroyNote(MediaEntry $mediaEntry, string $unit, MediaProgressNoteService $service): RedirectResponse
+    {
+        $service->delete($mediaEntry, (int) $unit);
+
+        return back()->with('success', 'Nota eliminada.');
     }
 
     /**

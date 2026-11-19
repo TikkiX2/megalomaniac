@@ -15,8 +15,10 @@ import type { CSSProperties } from 'react';
 import type {
     MediaCandidate,
     MediaEntrySummary,
+    MediaProgressUnit,
     MediaSourceValue,
     MediaStatusValue,
+    MediaTag,
     MediaTypeValue,
     MediaViewMode,
 } from '@/types/media';
@@ -190,6 +192,19 @@ export function formatProgress(entry: MediaEntrySummary): string {
     return `${entry.progress_current} / ${total} ${unit}`.trim();
 }
 
+/**
+ * `60 de 65 obras`: how many rows are painted against the filtered total.
+ *
+ * `loaded` counts the rows merged so far; it is clamped to `total`, because a
+ * stale merge could otherwise claim more rows than the library holds. The
+ * singular keeps the copy grammatical for a one-entry library.
+ */
+export function paginationSummary(loaded: number, total: number): string {
+    const shown = Math.max(0, Math.min(loaded, total));
+
+    return `${shown} de ${total} ${total === 1 ? 'obra' : 'obras'}`;
+}
+
 /** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
 export function formatCandidateMeta(
     candidate: Pick<MediaCandidate, 'year' | 'creator'>,
@@ -202,6 +217,25 @@ export function formatCandidateMeta(
 /** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
 export function formatMeta(entry: MediaEntrySummary): string {
     return formatCandidateMeta(entry);
+}
+
+/** Tags painted on a card before collapsing the rest into a `+N` chip. */
+export const CARD_TAG_LIMIT = 3;
+
+/**
+ * Splits the tags of an entry into the ones a card paints and the rest.
+ *
+ * Cards have room for a short row of chips, so the tail collapses into a
+ * single counter; the detail sheet always shows every tag.
+ */
+export function visibleTags(
+    tags: MediaTag[],
+    limit = CARD_TAG_LIMIT,
+): { visible: MediaTag[]; hidden: number } {
+    return {
+        visible: tags.slice(0, Math.max(0, limit)),
+        hidden: Math.max(0, tags.length - limit),
+    };
 }
 
 /** `15 nov 2026`: short label for the started/finished dates. */
@@ -244,8 +278,9 @@ function spokenProgress(entry: MediaEntrySummary): string {
  * Accessible name of a library card.
  *
  * `aria-label` replaces the whole subtree for assistive technology, so the
- * progress and rating that the card paints have to travel inside the label.
- * Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de 10`.
+ * progress, rating and tags that the card paints have to travel inside the
+ * label. Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de
+ * 10, etiquetas: ópera, favorita`.
  */
 export function cardAriaLabel(entry: MediaEntrySummary): string {
     const parts = [`${entry.title} — ${entry.type_label}`, entry.status_label];
@@ -263,7 +298,112 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
         parts.push(`${formatRatingValue(entry.rating)} de 10`);
     }
 
+    const { visible, hidden } = visibleTags(entry.tags);
+
+    if (visible.length > 0) {
+        const names = visible.map((tag) => tag.name).join(', ');
+
+        parts.push(
+            hidden > 0
+                ? `etiquetas: ${names} y ${hidden} más`
+                : `etiquetas: ${names}`,
+        );
+    }
+
     return parts.join(', ');
+}
+
+/**
+ * Whether a card offers the quick `+1`.
+ *
+ * A finished or abandoned cycle never moves again, and an entry that already
+ * reached its total has nothing left to advance. When the total is unknown
+ * (or zero, which the server treats as unknown) the next unit is always valid.
+ */
+export function canIncrementProgress(entry: MediaEntrySummary): boolean {
+    if (entry.status === 'completed' || entry.status === 'dropped') {
+        return false;
+    }
+
+    return (
+        entry.progress_total === null ||
+        entry.progress_total <= 0 ||
+        entry.progress_current < entry.progress_total
+    );
+}
+
+/** Singular of each unit: `+1` advances “un episodio”, never “un episodios”. */
+const unitSingular: Record<MediaProgressUnit, string> = {
+    views: 'vista',
+    tracks: 'pista',
+    pages: 'página',
+    chapters: 'capítulo',
+    episodes: 'episodio',
+    hours: 'hora',
+};
+
+/**
+ * Accessible name of the quick `+1` button, e.g. `Avanzar un episodio de
+ * Frieren`. The unit is part of the name because the visible chip is only
+ * `+1`; entries without a known unit fall back to the generic copy.
+ */
+export function incrementAriaLabel(entry: MediaEntrySummary): string {
+    const unit =
+        entry.progress_unit === null ? null : unitSingular[entry.progress_unit];
+
+    return unit === null
+        ? `Avanzar el progreso de ${entry.title}`
+        : `Avanzar un ${unit} de ${entry.title}`;
+}
+
+/**
+ * Look of the card `+1`: a compact round chip that stays readable over any
+ * cover. Cards add their own position on top of it. A disabled chip keeps its
+ * quiet colours, so a pending bump never looks like a hover affordance.
+ */
+export const quickIncrementClass =
+    'inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border border-primary/50 bg-background/85 px-1 text-[10px] leading-none font-black text-primary backdrop-blur-sm transition-colors outline-none hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none disabled:cursor-wait disabled:opacity-60 disabled:hover:border-primary/50 disabled:hover:bg-background/85 disabled:hover:text-primary';
+
+/**
+ * Full tag names for the card `title`, or `undefined` when every tag is
+ * already painted.
+ *
+ * The visual layer of a card is `pointer-events-none`, so the `+N` chip can
+ * never show its own tooltip; the card-level `title` (set on the overlay
+ * button) is the one pointer users can actually reach.
+ */
+export function cardTagsTitle(
+    entry: MediaEntrySummary,
+    limit = CARD_TAG_LIMIT,
+): string | undefined {
+    const { hidden } = visibleTags(entry.tags, limit);
+
+    if (hidden === 0) {
+        return undefined;
+    }
+
+    return `Etiquetas: ${entry.tags.map((tag) => tag.name).join(', ')}`;
+}
+
+/**
+ * Spoken result of a quick `+1`, e.g. `Progreso actualizado: 12 de 24
+ * episodios de Frieren`. The optimistic counter matches the value the card
+ * just sent; the server clamps it with the same bounds.
+ */
+export function incrementAnnouncement(entry: MediaEntrySummary): string {
+    const current = entry.progress_current + 1;
+    const total = entry.progress_total;
+    const unit = entry.unit_label;
+
+    if (total === null || total <= 0) {
+        return unit === null
+            ? `Progreso actualizado: ${current} en ${entry.title}`
+            : `Progreso actualizado: ${current} ${unit} de ${entry.title}`;
+    }
+
+    return unit === null
+        ? `Progreso actualizado: ${current} de ${total} en ${entry.title}`
+        : `Progreso actualizado: ${current} de ${total} ${unit} de ${entry.title}`;
 }
 
 /** Characters of the hero review quoted in its accessible name. */

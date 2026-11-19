@@ -9,7 +9,13 @@ use App\Models\MediaEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakeMediaProvider;
+
+beforeEach(function (): void {
+    Queue::fake();
+    Http::preventStrayRequests();
+});
 
 uses(RefreshDatabase::class);
 

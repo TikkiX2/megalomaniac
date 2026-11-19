@@ -50,6 +50,10 @@ class StoreMediaEntryRequest extends FormRequest
             'cover_url' => ['nullable', 'url', 'max:2048'],
             'genres' => ['nullable', 'array', 'max:20'],
             'genres.*' => ['string', 'max:60'],
+            'tags' => ['nullable', 'array', 'max:20'],
+            // A numeric name would make a tag indistinguishable from an id in
+            // the payload, so id-shaped labels are rejected outright.
+            'tags.*' => ['string', 'max:40', 'not_regex:/^\d+$/'],
             'metadata' => ['nullable', 'array'],
             'status' => ['nullable', Rule::enum(MediaStatus::class)],
             'rating' => ['nullable', 'numeric', 'between:0,10'],
@@ -93,6 +97,24 @@ class StoreMediaEntryRequest extends FormRequest
                 static fn (mixed $genre): mixed => is_string($genre) ? mb_substr(trim($genre), 0, 60) : $genre,
                 array_values($genres),
             ), 0, 20);
+        }
+
+        $tags = $this->input('tags');
+
+        if (is_array($tags)) {
+            // Normalize to the stored form before validating: `max:40` and the
+            // id-shaped check must see what will actually be persisted, not
+            // the raw text. Blank chips are dropped; the service normalizes
+            // again as a defense for direct callers.
+            $data['tags'] = array_values(array_filter(
+                array_map(
+                    static fn (mixed $tag): mixed => is_string($tag)
+                        ? mb_strtolower(preg_replace('/\s+/u', ' ', trim($tag)) ?? '')
+                        : $tag,
+                    $tags,
+                ),
+                static fn (mixed $tag): bool => $tag !== null && (! is_string($tag) || $tag !== ''),
+            ));
         }
 
         $this->merge($data);
