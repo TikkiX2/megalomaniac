@@ -6,6 +6,7 @@ import MediaDeleteDialog from '@/components/media/MediaDeleteDialog';
 import MediaDetailFields from '@/components/media/MediaDetailFields';
 import MediaDetailFooter from '@/components/media/MediaDetailFooter';
 import MediaDetailSummary from '@/components/media/MediaDetailSummary';
+import MediaNotes from '@/components/media/MediaNotes';
 import MediaSessions from '@/components/media/MediaSessions';
 import MediaTagsInput from '@/components/media/MediaTagsInput';
 import { yooptaToText } from '@/components/tasks/yoopta';
@@ -239,13 +240,15 @@ function MediaDetailPane({
     const [deleting, setDeleting] = useState(false);
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [noteBusy, setNoteBusy] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
     const [formError, setFormError] = useState<string | null>(null);
     const [titleError, setTitleError] = useState<string | null>(null);
 
     // Every write shares this flag: a save cannot start while the sheet is
-    // refreshing or repeating, and the repeat cannot start during a save.
-    const busy = saving || refreshing || repeating;
+    // refreshing or repeating, and the repeat cannot start during a save. The
+    // notes section reports its own writes through `noteBusy`.
+    const busy = saving || refreshing || repeating || noteBusy;
 
     // Distinguishes the first load from a background refresh: only the first
     // one may replace the body with the error panel.
@@ -369,6 +372,16 @@ function MediaDetailPane({
         if (payload?.success != null || payload?.error != null) {
             onFlashConsumed(payload);
         }
+    };
+
+    /**
+     * Confirms a note write in the sheet: the flash of the redirect is marked
+     * as seen and the detail reloads so the list reflects the upsert/delete.
+     */
+    const noteChanged = (flash: unknown, message: string) => {
+        consumeFlash(flash);
+        setNotice(message);
+        refresh();
     };
 
     const save = () => {
@@ -637,6 +650,17 @@ function MediaDetailPane({
                                 patchDraft({ progressTotal })
                             }
                             onChanged={refresh}
+                        />
+
+                        <MediaNotes
+                            entryId={detail.id}
+                            type={detail.type}
+                            progressUnit={detail.progress_unit}
+                            current={detail.progress_current}
+                            notes={detail.notes}
+                            disabled={busy}
+                            onBusyChange={setNoteBusy}
+                            onChanged={noteChanged}
                         />
 
                         <RatingInput
