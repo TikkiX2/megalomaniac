@@ -1,83 +1,66 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import { csrfHeaders } from '@/lib/csrf';
-import type { ProjectBrief } from '@/types/today';
-import DayItemRow from './DayItemRow';
-import MediaLine, { type MediaPick, type PickTypeOption } from './MediaLine';
-import ProjectCards from './ProjectCards';
-
-export interface TodayItem {
-    id: number;
-    title: string;
-    anchor: string;
-    position: number;
-    state: 'pending' | 'done' | 'released';
-    closing_note: string | null;
-    project: ProjectBrief | null;
-}
-
-export interface DayPayload {
-    id: number;
-    pick_type: string;
-    items: TodayItem[];
-}
-
-export interface BlockPayload {
-    label: string;
-    start_time: string;
-    duration_min: number;
-}
-
-export interface RoutinePayload {
-    id: number;
-    name: string;
-    focus: string | null;
-}
+import type { DayPayload, PlanItem, PlanItemKind, RoutinePayload } from '@/types/today';
+import DayItemDialog from './DayItemDialog';
+import DaySequence from './DaySequence';
 
 export interface TodayPanelProps {
     date: string;
     day: DayPayload | null;
-    block: BlockPayload | null;
     routine: RoutinePayload | null;
-    pick: MediaPick | null;
-    pickTypes: PickTypeOption[];
 }
+
+const ADD_ACTIONS: { kind: PlanItemKind; label: string }[] = [
+    { kind: 'task', label: 'Tarea' },
+    { kind: 'obligation', label: 'Obligación' },
+    { kind: 'media', label: 'Media' },
+];
 
 /** Se evalúa en cada request: la cookie XSRF rota en cada respuesta. */
 const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() });
 
-export default function TodayPanel({ date, day, block, routine, pick, pickTypes }: TodayPanelProps) {
+export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
     const items = day?.items ?? [];
+    const [dialog, setDialog] = useState<{ kind: PlanItemKind; item: PlanItem | null } | null>(null);
 
-    const refresh = (only: string[]) => router.reload({ only });
+    const refreshDay = () => router.reload({ only: ['day'] });
 
-    const patchItem = async (id: number, body: Record<string, unknown>) => {
-        await fetch(`/today/items/${id}`, {
-            method: 'PATCH',
+    const send = async (url: string, method: 'POST' | 'PATCH' | 'DELETE', body?: Record<string, unknown>) => {
+        await fetch(url, {
+            method,
             headers: jsonHeaders(),
-            body: JSON.stringify(body),
+            body: body === undefined ? undefined : JSON.stringify(body),
             redirect: 'manual',
         });
-        await refresh(['day']);
+        await refreshDay();
     };
 
-    const releaseItem = async (id: number) => {
-        await fetch(`/today/items/${id}/release`, {
-            method: 'POST',
-            headers: jsonHeaders(),
-            body: JSON.stringify({}),
-            redirect: 'manual',
-        });
-        await refresh(['day']);
+    const patchItem = (item: PlanItem, body: Record<string, unknown>) => send(`/today/items/${item.id}`, 'PATCH', body);
+
+    const toggleDone = (item: PlanItem, closingNote?: string | null) => {
+        // Guardar la nota de cierre siempre deja el ítem hecho; el checkbox solo alterna.
+        if (closingNote !== undefined) {
+            void patchItem(item, { state: 'done', closing_note: closingNote });
+            return;
+        }
+
+        const nextState = item.state === 'done' ? 'pending' : 'done';
+        const body: Record<string, unknown> = { state: nextState };
+
+        if (nextState === 'done') {
+            body.closing_note = null;
+        }
+
+        void patchItem(item, body);
     };
 
-    const nextInQueue = async () => {
-        await fetch('/today/queue/next', {
-            method: 'POST',
-            headers: jsonHeaders(),
-            body: JSON.stringify({}),
-            redirect: 'manual',
-        });
-        await refresh(['pick']);
+    const removeItem = (item: PlanItem) => {
+        if (!window.confirm(`¿Eliminar "${item.title}"?`)) {
+            return;
+        }
+
+        void send(`/today/items/${item.id}`, 'DELETE');
     };
 
     const fecha = new Date(`${date}T00:00:00`).toLocaleDateString('es-ES', {
@@ -93,41 +76,50 @@ export default function TodayPanel({ date, day, block, routine, pick, pickTypes 
                 <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{fecha}</span>
             </header>
 
-            {items.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-background/60 px-4 py-6 text-center">
-                    <p className="text-sm font-medium text-muted-foreground">Hoy no hay nada elegido.</p>
-                    <Link
-                        href="/today/tomorrow?target=today"
-                        className="flex h-11 items-center rounded-lg bg-primary px-5 text-sm font-black text-white transition hover:bg-primary/90 active:scale-95"
+            <DaySequence
+                items={items}
+                onDone={toggleDone}
+                onSkip={(item) => void send(`/today/items/${item.id}/skip`, 'POST', {})}
+                onRestore={(item) => void send(`/today/items/${item.id}/restore`, 'POST', {})}
+                onEdit={(item) => setDialog({ kind: item.kind, item })}
+                onDelete={removeItem}
+                onMove={(item, direction) => void send(`/today/items/${item.id}/move`, 'PATCH', { direction })}
+                onAddObligation={() => setDialog({ kind: 'obligation', item: null })}
+            />
+
+            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                {ADD_ACTIONS.map((action) => (
+                    <button
+                        key={action.kind}
+                        type="button"
+                        onClick={() => setDialog({ kind: action.kind, item: null })}
+                        className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary"
                     >
-                        Elegir
-                    </Link>
-                </div>
-            ) : (
-                <ProjectCards
-                    items={items}
-                    order="appearance"
-                    renderRow={(item) => (
-                        <DayItemRow
-                            item={item}
-                            onPatch={(body) => patchItem(item.id, body)}
-                            onRelease={() => releaseItem(item.id)}
-                        />
-                    )}
-                />
+                        + {action.label}
+                    </button>
+                ))}
+            </div>
+
+            {routine && (
+                <p className="text-xs text-muted-foreground">
+                    Gimnasio <span className="font-bold text-foreground">{routine.name}</span>
+                    {routine.focus ? ` · ${routine.focus}` : ''}
+                </p>
             )}
 
-            <MediaLine pick={pick} pickType={day?.pick_type ?? 'pelicula'} pickTypes={pickTypes} onNext={nextInQueue} />
-
-            {(block || routine) && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    {block && (
-                        <span>
-                            Bloque {block.label} · {block.start_time} · {block.duration_min} min
-                        </span>
-                    )}
-                    {routine && <span>Gimnasio {routine.name}</span>}
-                </div>
+            {dialog && (
+                <DayItemDialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setDialog(null);
+                        }
+                    }}
+                    date={date}
+                    items={items}
+                    item={dialog.item}
+                    initialKind={dialog.kind}
+                />
             )}
         </section>
     );
