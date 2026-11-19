@@ -205,10 +205,20 @@ class MediaEntryService
      * Only a completed entry can be repeated. The total and the unit are kept
      * on the entry so the new cycle can advance without re-entering them, while
      * the rating and the review belong to the closed cycle and are cleared.
+     *
+     * The row is re-read with a write lock inside the transaction: two
+     * overlapping requests would otherwise both see `completed` and snapshot
+     * the same cycle twice. The locked instance is the one mutated and the one
+     * the session points at.
      */
     public function repeat(MediaEntry $entry): MediaSession
     {
         return DB::transaction(function () use ($entry): MediaSession {
+            $entry = MediaEntry::query()
+                ->whereKey($entry->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             if ($entry->status !== MediaStatus::Completed) {
                 throw ValidationException::withMessages([
                     'status' => 'Solo se puede repetir una obra terminada.',

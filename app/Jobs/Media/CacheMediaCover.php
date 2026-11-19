@@ -42,6 +42,13 @@ class CacheMediaCover implements ShouldQueue
     public int $tries = 1;
 
     /**
+     * The entry may be deleted while the download is queued: a missing model
+     * then ends the job instead of marking it failed with a serialization
+     * error.
+     */
+    public bool $deleteWhenMissingModels = true;
+
+    /**
      * Accepted content types and the extension each one is stored with.
      *
      * @var array<string, string>

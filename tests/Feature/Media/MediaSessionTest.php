@@ -5,9 +5,11 @@ use App\Media\Enums\ProgressUnit;
 use App\Models\MediaEntry;
 use App\Models\MediaSession;
 use App\Models\User;
+use App\Services\Media\MediaEntryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
@@ -115,6 +117,28 @@ it('refuses a second repeat until the new cycle is finished', function () {
         ->assertJsonValidationErrors('status');
 
     expect(MediaSession::query()->count())->toBe(1)
+        ->and($entry->refresh()->status)->toBe(MediaStatus::InProgress);
+});
+
+it('re-reads the locked row instead of trusting the instance it is given', function () {
+    $user = User::factory()->create();
+    $entry = mediaSessionEntry($user, ['status' => MediaStatus::Completed]);
+
+    // A copy loaded before another request moved the row on: it still says
+    // `completed`, while the row is already on the next cycle.
+    $stale = MediaEntry::query()->findOrFail($entry->id);
+    $entry->status = MediaStatus::InProgress;
+    $entry->save();
+
+    expect($stale->status)->toBe(MediaStatus::Completed);
+
+    // `lockForUpdate()` is a no-op on SQLite, so the concurrency it protects
+    // cannot be reproduced here; this proves the read inside the transaction
+    // is the one that decides, which is what makes the lock meaningful.
+    expect(fn () => app(MediaEntryService::class)->repeat($stale))
+        ->toThrow(ValidationException::class);
+
+    expect(MediaSession::query()->count())->toBe(0)
         ->and($entry->refresh()->status)->toBe(MediaStatus::InProgress);
 });
 

@@ -10,6 +10,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -483,6 +484,23 @@ it('removes the cached file when the entry is deleted', function () {
     $entry->delete();
 
     Storage::disk('local')->assertMissing($path);
+});
+
+it('marks its failed job for deletion when the entry is gone', function () {
+    $user = User::factory()->create();
+    $entry = mediaCoverEntry($user);
+    $job = new CacheMediaCover($entry);
+    $payload = serialize($job);
+
+    $entry->delete();
+
+    // The worker restores the model while unserializing and consults this flag
+    // when the row is already gone: without it, deleting an entry whose poster
+    // is still queued leaves a failed job behind.
+    expect((new ReflectionClass($job))->getDefaultProperties()['deleteWhenMissingModels'] ?? false)
+        ->toBeTrue();
+
+    expect(fn () => unserialize($payload))->toThrow(ModelNotFoundException::class);
 });
 
 it('deletes an entry whose cached file is already gone', function () {

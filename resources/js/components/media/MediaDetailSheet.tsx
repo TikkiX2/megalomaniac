@@ -353,9 +353,12 @@ function MediaDetailPane({
      * value, and `updated_at` moves on notes and progress too, so it cannot be
      * used as the "saved" signal. A 2xx is.
      *
-     * `keepalive` is on for every send: it lets the request outlive a closing
-     * sheet, and browsers cap such bodies at ~64 KiB, far above any review.
-     * `force` marks the unmount flush, which must not wait for another write.
+     * `force` marks the unmount flush, which must not wait for another write
+     * and is the only send allowed to use `keepalive`: that flag lets the
+     * request outlive a closing sheet, but browsers cap keepalive bodies at
+     * ~64 KiB, so a longer review would be rejected outright. Debounced and
+     * queued sends therefore use a plain fetch, with the document held in the
+     * editor until a 2xx arrives.
      */
     const sendReview = (value: YooptaValue, force = false): void => {
         const payload = reviewPayload(value);
@@ -400,7 +403,7 @@ function MediaDetailPane({
                 ...csrfHeaders(),
             },
             credentials: 'same-origin',
-            keepalive: true,
+            keepalive: force,
             signal: controller.signal,
             body: JSON.stringify({ review: payload }),
         })

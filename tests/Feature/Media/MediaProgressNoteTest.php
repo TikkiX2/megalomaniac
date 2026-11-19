@@ -245,6 +245,24 @@ it('accepts notes for every type with unit progress', function (MediaType $type)
     'book' => MediaType::Book,
 ]);
 
+it('refuses to delete a note for a type without per-unit progress', function (MediaType $type) {
+    $user = User::factory()->create();
+    $entry = mediaNoteEntry($user, ['type' => $type]);
+
+    MediaProgressNote::factory()->create(['media_entry_id' => $entry->id, 'unit_index' => 1]);
+
+    $this->actingAs($user)
+        ->deleteJson('/multimedia/'.$entry->id.'/notas/1')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('unit_index');
+
+    expect(MediaProgressNote::query()->count())->toBe(1);
+})->with([
+    'movie' => MediaType::Movie,
+    'album' => MediaType::Album,
+    'game' => MediaType::Game,
+]);
+
 it('answers 404 for the entry of another user', function () {
     $owner = User::factory()->create();
     $intruder = User::factory()->create();
