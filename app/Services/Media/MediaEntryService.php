@@ -22,11 +22,19 @@ use Illuminate\Validation\ValidationException;
  */
 class MediaEntryService
 {
+    public function __construct(private readonly MediaTagService $tags) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
     public function create(User $user, array $data): MediaEntry
     {
+        $hasTags = array_key_exists('tags', $data);
+        $tags = $data['tags'] ?? null;
+        // `tags` is a relation, not a column: it is synced after the save and
+        // must never reach the mass-assignment fill.
+        unset($data['tags']);
+
         $type = $data['type'] instanceof MediaType
             ? $data['type']
             : MediaType::from((string) $data['type']);
@@ -73,6 +81,10 @@ class MediaEntryService
         $entry->user()->associate($user);
         $entry->save();
 
+        if ($hasTags) {
+            $this->tags->sync($entry, is_array($tags) ? $tags : []);
+        }
+
         return $entry;
     }
 
@@ -87,6 +99,10 @@ class MediaEntryService
      */
     public function update(MediaEntry $entry, array $data): MediaEntry
     {
+        $hasTags = array_key_exists('tags', $data);
+        $tags = $data['tags'] ?? null;
+        unset($data['tags']);
+
         $entry->fill(Arr::only($data, [
             'title', 'original_title', 'year', 'creator', 'synopsis', 'cover_url',
             'genres', 'rating', 'review', 'favorite',
@@ -116,6 +132,10 @@ class MediaEntryService
         }
 
         $entry->save();
+
+        if ($hasTags) {
+            $this->tags->sync($entry, is_array($tags) ? $tags : []);
+        }
 
         return $entry;
     }

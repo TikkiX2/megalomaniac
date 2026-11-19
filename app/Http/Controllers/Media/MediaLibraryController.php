@@ -9,6 +9,7 @@ use App\Http\Resources\MediaEntryResource;
 use App\Media\Enums\MediaStatus;
 use App\Media\Enums\MediaType;
 use App\Models\MediaEntry;
+use App\Models\MediaTag;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -31,9 +32,11 @@ class MediaLibraryController extends Controller
         $type = MediaType::tryFrom($this->queryString($request, 'type'));
         $status = MediaStatus::tryFrom($this->queryString($request, 'status'));
         $favorite = $request->boolean('favorite');
+        $tagId = $this->queryId($request, 'tag');
 
         $entries = MediaEntry::query()
             ->forUser($user)
+            ->with('tags')
             ->withCount('sessions')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 // A literal `%` or `_` is part of the title the user is
@@ -49,6 +52,14 @@ class MediaLibraryController extends Controller
             ->when($type !== null, fn (Builder $query) => $query->where('type', $type))
             ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
             ->when($favorite, fn (Builder $query) => $query->where('favorite', true))
+            ->when($tagId !== null, fn (Builder $query) => $query->whereHas(
+                'tags',
+                fn (Builder $tags) => $tags
+                    ->whereKey($tagId)
+                    // A tag of another library can never match, but scoping
+                    // the relation keeps the guarantee explicit.
+                    ->where('media_tags.user_id', $user->getKey()),
+            ))
             ->latest('updated_at')
             ->latest('id')
             ->get()
@@ -57,6 +68,7 @@ class MediaLibraryController extends Controller
 
         $hero = MediaEntry::query()
             ->forUser($user)
+            ->with('tags')
             ->withCount('sessions')
             ->where('status', MediaStatus::InProgress)
             ->latest('updated_at')
@@ -72,6 +84,7 @@ class MediaLibraryController extends Controller
                 'type' => $type?->value,
                 'status' => $status?->value,
                 'favorite' => $favorite,
+                'tag' => $tagId,
             ],
             'options' => [
                 'types' => array_map(
@@ -82,6 +95,7 @@ class MediaLibraryController extends Controller
                     static fn (MediaStatus $status): array => ['value' => $status->value, 'label' => $status->label()],
                     MediaStatus::cases(),
                 ),
+                'tags' => $this->tagOptions($user),
             ],
         ]);
     }
@@ -98,6 +112,50 @@ class MediaLibraryController extends Controller
         $value = $request->query($key);
 
         return is_string($value) ? trim($value) : '';
+    }
+
+    /**
+     * Reads one filter as a positive id.
+     *
+     * Anything that is not a plain number (a repeated param, a negative id, an
+     * empty string) is treated as absent instead of reaching the query.
+     */
+    private function queryId(Request $request, string $key): ?int
+    {
+        $value = $this->queryString($request, $key);
+
+        if ($value === '' || ! ctype_digit($value)) {
+            return null;
+        }
+
+        $id = (int) $value;
+
+        return $id > 0 ? $id : null;
+    }
+
+    /**
+     * Tags available to the user, with the number of entries of each.
+     *
+     * Counts are global (filters excluded) so the filter keeps offering the
+     * other tags while one is active. Tags without entries are skipped: after
+     * an edit they would only show an empty option.
+     *
+     * @return array<int, array{id: int, name: string, count: int}>
+     */
+    private function tagOptions(User $user): array
+    {
+        return MediaTag::query()
+            ->where('user_id', $user->getKey())
+            ->whereHas('mediaEntries')
+            ->withCount('mediaEntries')
+            ->orderBy('name')
+            ->get()
+            ->map(static fn (MediaTag $tag): array => [
+                'id' => (int) $tag->id,
+                'name' => $tag->name,
+                'count' => (int) $tag->media_entries_count,
+            ])
+            ->all();
     }
 
     /**

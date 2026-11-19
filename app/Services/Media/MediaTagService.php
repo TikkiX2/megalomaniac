@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Media;
+
+use App\Models\MediaEntry;
+use App\Models\MediaTag;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Owns the write rules of the library tags.
+ *
+ * Tag names arrive as free text, so the same label can be spelled with extra
+ * spaces or uppercase. Normalizing before `firstOrCreate` keeps one row per
+ * label per user and the pivot in sync with the submitted list.
+ */
+class MediaTagService
+{
+    public const int MAX_TAGS = 20;
+
+    public const int MAX_NAME_LENGTH = 40;
+
+    /**
+     * Replaces the tags of the entry with the submitted names.
+     *
+     * Tags always belong to the owner of the entry: names are resolved per
+     * user, never by id, so one library can never attach a tag of another.
+     *
+     * @param  array<int, mixed>  $names
+     */
+    public function sync(MediaEntry $entry, array $names): void
+    {
+        DB::transaction(function () use ($entry, $names): void {
+            $ids = [];
+
+            foreach ($this->normalize($names) as $name) {
+                $ids[] = MediaTag::query()
+                    ->firstOrCreate([
+                        'user_id' => $entry->user_id,
+                        'name' => $name,
+                    ])
+                    ->getKey();
+            }
+
+            $entry->tags()->sync($ids);
+        });
+    }
+
+    /**
+     * Trims, collapses whitespace, lowercases, drops empties and duplicates,
+     * and caps both the name width and the number of tags.
+     *
+     * @param  array<int, mixed>  $names
+     * @return array<int, string>
+     */
+    private function normalize(array $names): array
+    {
+        $normalized = [];
+
+        foreach ($names as $name) {
+            if (! is_string($name)) {
+                continue;
+            }
+
+            $name = trim(mb_substr($this->clean($name), 0, self::MAX_NAME_LENGTH));
+
+            if ($name === '') {
+                continue;
+            }
+
+            $normalized[$name] = $name;
+
+            if (count($normalized) >= self::MAX_TAGS) {
+                break;
+            }
+        }
+
+        return array_values($normalized);
+    }
+
+    private function clean(string $name): string
+    {
+        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)) ?? '');
+    }
+}

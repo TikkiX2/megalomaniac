@@ -7,6 +7,8 @@ namespace App\Http\Resources;
 use App\Media\Enums\MediaSource;
 use App\Models\MediaEntry;
 use App\Models\MediaSession;
+use App\Models\MediaTag;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +44,7 @@ class MediaEntryResource extends JsonResource
             'unit_label' => $entry->progress_unit?->label(),
             'progress_percent' => $entry->progressPercent(),
             'favorite' => $entry->favorite,
+            'tags' => self::tags($entry),
             'session_count' => $entry->sessionCount(),
             'review_excerpt' => $entry->reviewExcerpt(),
             'external_source' => $entry->external_source->value,
@@ -60,6 +63,7 @@ class MediaEntryResource extends JsonResource
 
         return [
             ...self::summary($entry),
+            'tag_ids' => array_column(self::tags($entry), 'id'),
             'review' => $entry->review,
             'original_title' => $entry->original_title,
             'synopsis' => $entry->synopsis,
@@ -83,6 +87,28 @@ class MediaEntryResource extends JsonResource
                 ])
                 ->all(),
         ];
+    }
+
+    /**
+     * Tag payload shared by the summary and the detail sheet.
+     *
+     * The list queries eager-load the relation; a standalone model still
+     * resolves its own tags so the helper never serializes an empty list.
+     *
+     * @return array<int, array{id: int, name: string}>
+     */
+    private static function tags(MediaEntry $entry): array
+    {
+        /** @var Collection<int, MediaTag> $tags */
+        $tags = $entry->relationLoaded('tags') ? $entry->tags : $entry->tags()->get();
+
+        return $tags
+            ->map(static fn (MediaTag $tag): array => [
+                'id' => (int) $tag->id,
+                'name' => $tag->name,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

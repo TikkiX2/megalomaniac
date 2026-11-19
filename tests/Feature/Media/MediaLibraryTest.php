@@ -26,6 +26,7 @@ function mediaLibrarySummaryKeys(): array
         'id', 'type', 'type_label', 'title', 'year', 'creator', 'cover_url',
         'status', 'status_label', 'rating', 'progress_current', 'progress_total',
         'progress_unit', 'unit_label', 'progress_percent', 'favorite',
+        'tags',
         'session_count',
         'review_excerpt', 'external_source', 'external_source_label', 'updated_at',
     ];
@@ -187,7 +188,7 @@ it('ignores malformed filter values instead of failing', function () {
 
     mediaLibraryEntry($user, ['title' => 'Dune']);
 
-    $this->actingAs($user)->get('/multimedia?q[]=dune&type[]=movie&status[]=completed')
+    $this->actingAs($user)->get('/multimedia?q[]=dune&type[]=movie&status[]=completed&tag[]=3&tag[]=4')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('entries', 1)
@@ -196,6 +197,7 @@ it('ignores malformed filter values instead of failing', function () {
                 'type' => null,
                 'status' => null,
                 'favorite' => false,
+                'tag' => null,
             ]));
 });
 
@@ -278,6 +280,7 @@ it('renders the pinned index props', function () {
                 'type' => 'anime',
                 'status' => 'in_progress',
                 'favorite' => true,
+                'tag' => null,
             ])
             ->has('counts')
             ->has('hero')

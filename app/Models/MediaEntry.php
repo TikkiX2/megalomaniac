@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -62,6 +63,19 @@ class MediaEntry extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Free-form labels owned by the same user as the entry.
+     *
+     * Ordered by name so every payload (index, detail, filters) lists them in
+     * a stable order without sorting in PHP.
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(MediaTag::class, 'media_entry_tag')
+            ->withTimestamps()
+            ->orderBy('media_tags.name');
     }
 
     /**
