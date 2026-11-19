@@ -73,14 +73,15 @@ class TomorrowController extends Controller
         // Fin del tope de 3: el día admite cualquier cantidad de ítems.
         $position = (int) ($today->items()->where('state', '!=', 'released')->max('position') ?? 0) + 1;
 
-        // El ítem se mueve entero: conserva tipo, obra, cadena y tiempos.
+        // El ítem se mueve entero: conserva tipo, obra y tiempos. La cadena no
+        // viaja entre días (apuntaría a un ítem ajeno al día destino).
         $today->items()->create([
             'task_id' => $item->task_id,
             'media_entry_id' => $item->media_entry_id,
-            'after_item_id' => $item->after_item_id,
+            'after_item_id' => null,
             'title' => $item->title,
             'kind' => $item->kind ?? 'obligation',
-            'anchor' => $item->after_item_id !== null ? 'no_anchor' : ($item->anchor ?? 'no_anchor'),
+            'anchor' => $item->anchor ?? 'no_anchor',
             'position' => $position,
             'state' => 'pending',
             'start_time' => $item->start_time,

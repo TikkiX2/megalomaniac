@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\MediaEntry;
 use App\Models\PlanRule;
+use App\Models\ProjectTask;
 use App\Models\User;
 
 beforeEach(function () {
@@ -55,4 +57,55 @@ test('exige la tarea u obra del tipo elegido', function () {
         ->assertSessionHasErrors('task_id');
     $this->post('/today/week/rules', ['title' => 'Ver', 'kind' => 'media', 'weekdays' => [1]])
         ->assertSessionHasErrors('media_entry_id');
+});
+
+test('actualiza titulo, dias y ancla de una regla existente', function () {
+    $rule = PlanRule::factory()->create([
+        'user_id' => $this->user->id,
+        'title' => 'Vieja',
+        'weekdays' => [1],
+        'anchor' => 'wake_up',
+    ]);
+
+    $this->patch("/today/week/rules/{$rule->id}", [
+        'title' => 'Nueva',
+        'weekdays' => [0, 3],
+        'anchor' => 'after_gym',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $fresh = $rule->fresh();
+
+    expect($fresh->title)->toBe('Nueva');
+    expect($fresh->weekdays)->toBe([0, 3]);
+    expect($fresh->anchor)->toBe('after_gym');
+    expect($fresh->kind)->toBe('obligation');
+});
+
+test('patch no rompe el vinculo entre kind y su enlace', function () {
+    $task = ProjectTask::factory()->create(['user_id' => $this->user->id]);
+    $media = MediaEntry::factory()->create(['user_id' => $this->user->id]);
+
+    $obligation = PlanRule::factory()->create(['user_id' => $this->user->id, 'kind' => 'obligation']);
+
+    $this->patch("/today/week/rules/{$obligation->id}", ['kind' => 'task'])
+        ->assertSessionHasErrors('task_id');
+    expect($obligation->fresh()->kind)->toBe('obligation');
+
+    $taskRule = PlanRule::factory()->create([
+        'user_id' => $this->user->id,
+        'kind' => 'task',
+        'task_id' => $task->id,
+    ]);
+
+    $this->patch("/today/week/rules/{$taskRule->id}", ['title' => 'Renombrada'])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($taskRule->fresh()->task_id)->toBe($task->id);
+    expect($taskRule->fresh()->title)->toBe('Renombrada');
+
+    $this->patch("/today/week/rules/{$taskRule->id}", ['media_entry_id' => $media->id])
+        ->assertSessionHasErrors('media_entry_id');
+
+    expect($taskRule->fresh()->media_entry_id)->toBeNull();
 });

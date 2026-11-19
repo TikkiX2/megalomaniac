@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\MediaEntry;
 use App\Models\PlanRule;
+use App\Models\ProjectTask;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +46,37 @@ test('rechaza anchor invalido', function () {
 
     expect(fn () => PlanRule::factory()->create(['user_id' => $user->id, 'anchor' => 'garbage']))
         ->toThrow(ValidationException::class);
+});
+
+test('el kind manda sobre sus enlaces', function () {
+    $user = User::factory()->create();
+    $task = ProjectTask::factory()->create(['user_id' => $user->id]);
+    $media = MediaEntry::factory()->create(['user_id' => $user->id]);
+
+    expect(fn () => PlanRule::factory()->create(['user_id' => $user->id, 'kind' => 'task']))
+        ->toThrow(ValidationException::class);
+    expect(fn () => PlanRule::factory()->create(['user_id' => $user->id, 'kind' => 'media']))
+        ->toThrow(ValidationException::class);
+    expect(fn () => PlanRule::factory()->create([
+        'user_id' => $user->id,
+        'kind' => 'obligation',
+        'task_id' => $task->id,
+    ]))->toThrow(ValidationException::class);
+    expect(fn () => PlanRule::factory()->create([
+        'user_id' => $user->id,
+        'kind' => 'task',
+        'task_id' => $task->id,
+        'media_entry_id' => $media->id,
+    ]))->toThrow(ValidationException::class);
+
+    $valid = PlanRule::factory()->create([
+        'user_id' => $user->id,
+        'kind' => 'media',
+        'media_entry_id' => $media->id,
+    ]);
+
+    expect($valid->kind)->toBe('media');
+    expect($valid->fresh()->task_id)->toBeNull();
 });
 
 test('rechaza ciclos en after_rule_id', function () {

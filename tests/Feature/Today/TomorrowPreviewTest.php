@@ -52,3 +52,25 @@ test('poner hoy conserva kind, media y tiempos del item', function () {
     expect($hoy->duration_min)->toBe(90);
     expect($item->fresh()->state)->toBe('released');
 });
+
+test('poner hoy no arrastra cadenas de otro dia', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    $this->actingAs($user);
+
+    $ayer = Day::factory()->create(['user_id' => $user->id, 'date' => now()->subDay()->toDateString()]);
+    $padre = DayItem::factory()->create(['day_id' => $ayer->id, 'title' => 'Cenar', 'position' => 1]);
+    $hijo = DayItem::factory()->create([
+        'day_id' => $ayer->id,
+        'title' => 'Lavar',
+        'anchor' => 'no_anchor',
+        'after_item_id' => $padre->id,
+        'position' => 2,
+    ]);
+
+    $this->post("/today/tomorrow/{$hijo->id}/put-today")->assertRedirect();
+
+    $hoy = DayItem::whereHas('day', fn ($q) => $q->where('user_id', $user->id)->whereDate('date', now()->toDateString()))->first();
+
+    expect($hoy->after_item_id)->toBeNull();
+    expect($hoy->anchor)->toBe('no_anchor');
+});

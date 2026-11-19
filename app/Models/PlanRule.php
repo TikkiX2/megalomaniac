@@ -98,12 +98,47 @@ class PlanRule extends Model
                 ]);
             }
 
+            $linkErrors = self::linkErrors($rule->kind, $rule->task_id, $rule->media_entry_id);
+
+            if ($linkErrors !== []) {
+                throw ValidationException::withMessages($linkErrors);
+            }
+
             if (self::createsCycle($rule)) {
                 throw ValidationException::withMessages([
                     'after_rule_id' => 'The chain cannot contain cycles.',
                 ]);
             }
         });
+    }
+
+    /**
+     * El `kind` manda: cada tipo exige su enlace y prohíbe el del otro. Se usa
+     * tanto en el modelo (todo camino de escritura) como en el controlador
+     * (para responder con el campo exacto en vez de nulificarlo en silencio).
+     *
+     * @return array<string, string>
+     */
+    public static function linkErrors(mixed $kind, mixed $taskId, mixed $mediaEntryId): array
+    {
+        if ($kind === 'task') {
+            return array_filter([
+                'task_id' => $taskId === null ? 'A task rule needs a task.' : null,
+                'media_entry_id' => $mediaEntryId !== null ? 'A task rule cannot link media.' : null,
+            ], fn (mixed $message): bool => $message !== null);
+        }
+
+        if ($kind === 'media') {
+            return array_filter([
+                'media_entry_id' => $mediaEntryId === null ? 'A media rule needs a media entry.' : null,
+                'task_id' => $taskId !== null ? 'A media rule cannot link a task.' : null,
+            ], fn (mixed $message): bool => $message !== null);
+        }
+
+        return array_filter([
+            'task_id' => $taskId !== null ? 'An obligation rule cannot link a task.' : null,
+            'media_entry_id' => $mediaEntryId !== null ? 'An obligation rule cannot link media.' : null,
+        ], fn (mixed $message): bool => $message !== null);
     }
 
     private static function hasValidWeekdays(mixed $weekdays): bool

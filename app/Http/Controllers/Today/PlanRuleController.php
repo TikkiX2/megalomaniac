@@ -8,6 +8,7 @@ use App\Http\Requests\Today\UpdatePlanRuleRequest;
 use App\Models\PlanRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Patrón semanal: cada regla describe qué se repite y en qué días. Nunca se
@@ -19,14 +20,22 @@ class PlanRuleController extends Controller
     {
         $data = $request->validated();
         $kind = $data['kind'];
+        $taskId = $data['task_id'] ?? null;
+        $mediaEntryId = $data['media_entry_id'] ?? null;
         $afterRuleId = $data['after_rule_id'] ?? null;
+
+        $linkErrors = PlanRule::linkErrors($kind, $taskId, $mediaEntryId);
+
+        if ($linkErrors !== []) {
+            throw ValidationException::withMessages($linkErrors);
+        }
 
         PlanRule::create([
             'user_id' => $request->user()->id,
             'title' => $data['title'],
             'kind' => $kind,
-            'task_id' => $kind === 'task' ? $data['task_id'] : null,
-            'media_entry_id' => $kind === 'media' ? $data['media_entry_id'] : null,
+            'task_id' => $taskId,
+            'media_entry_id' => $mediaEntryId,
             'weekdays' => $this->weekdays($data['weekdays']),
             'anchor' => $afterRuleId !== null ? 'no_anchor' : ($data['anchor'] ?? 'no_anchor'),
             'after_rule_id' => $afterRuleId,
@@ -45,11 +54,21 @@ class PlanRuleController extends Controller
 
         $data = $request->validated();
         $kind = $data['kind'] ?? $rule->kind;
+        $taskId = array_key_exists('task_id', $data) ? $data['task_id'] : $rule->task_id;
+        $mediaEntryId = array_key_exists('media_entry_id', $data) ? $data['media_entry_id'] : $rule->media_entry_id;
         $afterRuleId = array_key_exists('after_rule_id', $data) ? $data['after_rule_id'] : $rule->after_rule_id;
 
+        // Si el payload cambia el tipo sin aportar (o limpiar) el enlace
+        // correcto, se responde por el campo exacto; nunca se descarta mudo.
+        $linkErrors = PlanRule::linkErrors($kind, $taskId, $mediaEntryId);
+
+        if ($linkErrors !== []) {
+            throw ValidationException::withMessages($linkErrors);
+        }
+
         $attributes = [
-            'task_id' => $kind === 'task' ? ($data['task_id'] ?? $rule->task_id) : null,
-            'media_entry_id' => $kind === 'media' ? ($data['media_entry_id'] ?? $rule->media_entry_id) : null,
+            'task_id' => $taskId,
+            'media_entry_id' => $mediaEntryId,
         ];
 
         foreach (['title', 'kind', 'weekdays', 'start_time', 'duration_min', 'position', 'active'] as $key) {
