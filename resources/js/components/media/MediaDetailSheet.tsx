@@ -736,6 +736,7 @@ function MediaDetailPane({
                 repeating={repeating}
                 loading={loading}
                 ready={detail !== null && draft !== null}
+                busy={busy}
                 formError={formError}
                 refreshError={refreshError}
                 notice={notice}

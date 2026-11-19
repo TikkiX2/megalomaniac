@@ -2,6 +2,14 @@ import { router } from '@inertiajs/react';
 import { Loader2, Pencil, Save, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
@@ -67,9 +75,19 @@ function noteNoun(
     }
 }
 
+/** `página` is the only feminine unit; the rest take the masculine copy. */
+function noteIsFeminine(noun: string): boolean {
+    return noun === 'página';
+}
+
 /** `del episodio`, `del capítulo` or `de la página`. */
 function notePhrase(noun: string): string {
-    return noun === 'página' ? `de la ${noun}` : `del ${noun}`;
+    return `${noteIsFeminine(noun) ? 'de la' : 'del'} ${noun}`;
+}
+
+/** `este episodio`, `este capítulo` or `esta página`. */
+function noteDemonstrative(noun: string): string {
+    return `${noteIsFeminine(noun) ? 'esta' : 'este'} ${noun}`;
 }
 
 function findNote(
@@ -121,6 +139,8 @@ export default function MediaNotes({
     );
     const [saving, setSaving] = useState(false);
     const [deletingUnit, setDeletingUnit] = useState<number | null>(null);
+    const [confirmUnit, setConfirmUnit] = useState<number | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -151,6 +171,16 @@ export default function MediaNotes({
     const sortedNotes = [...notes].sort(
         (first, second) => first.unit_index - second.unit_index,
     );
+    const confirmNote =
+        confirmUnit === null ? undefined : findNote(notes, confirmUnit);
+
+    /**
+     * Waits for the request flags to clear: the textarea is disabled while a
+     * write is in flight, so focusing it inside `onSuccess` would be a no-op.
+     */
+    const focusEditor = () => {
+        window.requestAnimationFrame(() => textareaRef.current?.focus());
+    };
 
     const selectUnit = (unitIndex: number, nextBody: string) => {
         loadedUnitRef.current = unitIndex;
@@ -196,6 +226,7 @@ export default function MediaNotes({
                     }
 
                     onChanged(page.props.flash, 'Nota guardada.');
+                    focusEditor();
                 },
                 onError: (errors) => {
                     setError(
@@ -212,13 +243,35 @@ export default function MediaNotes({
         );
     };
 
-    const remove = (unitIndex: number) => {
+    const requestDelete = (unitIndex: number) => {
         if (locked) {
             return;
         }
 
+        setDeleteError(null);
+        setConfirmUnit(unitIndex);
+    };
+
+    const handleConfirmOpenChange = (open: boolean) => {
+        // A note delete is irreversible and cannot be dismissed mid-request:
+        // the dialog stays open until the server answers.
+        if (open || deletingUnit !== null) {
+            return;
+        }
+
+        setConfirmUnit(null);
+        setDeleteError(null);
+    };
+
+    const confirmDelete = () => {
+        if (confirmUnit === null || locked) {
+            return;
+        }
+
+        const unitIndex = confirmUnit;
+
         setDeletingUnit(unitIndex);
-        setError(null);
+        setDeleteError(null);
         onBusyChange(true);
 
         router.delete(
@@ -234,11 +287,14 @@ export default function MediaNotes({
                         setBody('');
                     }
 
+                    setConfirmUnit(null);
                     onChanged(page.props.flash, 'Nota eliminada.');
-                    textareaRef.current?.focus();
+                    focusEditor();
                 },
                 onError: (errors) => {
-                    setError(
+                    // The dialog stays open with the error so the user can
+                    // retry or cancel without losing the target unit.
+                    setDeleteError(
                         errors.unit_index ??
                             'No se pudo eliminar la nota. Inténtalo de nuevo.',
                     );
@@ -252,228 +308,277 @@ export default function MediaNotes({
     };
 
     return (
-        <section className="space-y-2" aria-labelledby="media-notes-label">
-            <div className="flex items-center justify-between gap-2">
-                <span
-                    id="media-notes-label"
-                    className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
-                >
-                    Notas
-                </span>
-                <span
-                    className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-black text-muted-foreground"
-                    aria-label={`${sortedNotes.length} ${
-                        sortedNotes.length === 1
-                            ? 'nota guardada'
-                            : 'notas guardadas'
-                    }`}
-                >
-                    {sortedNotes.length}
-                </span>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-border bg-card/60 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <label
-                        htmlFor={textareaId}
-                        className="text-[11px] font-bold text-foreground"
+        <>
+            <section className="space-y-2" aria-labelledby="media-notes-label">
+                <div className="flex items-center justify-between gap-2">
+                    <span
+                        id="media-notes-label"
+                        className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                     >
-                        Nota {phrase} {selectedUnit}
-                    </label>
-
-                    {selectedUnit !== currentUnit && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                selectUnit(
-                                    currentUnit,
-                                    findNote(notes, currentUnit)?.body ?? '',
-                                )
-                            }
-                            disabled={locked}
-                            className="rounded text-[11px] font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            Ir a la unidad actual ({currentUnit})
-                        </button>
-                    )}
+                        Notas
+                    </span>
+                    <span
+                        className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-black text-muted-foreground"
+                        aria-label={`${sortedNotes.length} ${
+                            sortedNotes.length === 1
+                                ? 'nota guardada'
+                                : 'notas guardadas'
+                        }`}
+                    >
+                        {sortedNotes.length}
+                    </span>
                 </div>
 
-                <Textarea
-                    ref={textareaRef}
-                    id={textareaId}
-                    value={body}
-                    onChange={(event) => {
-                        setBody(event.target.value);
-                        setError(null);
+                <div className="space-y-2 rounded-xl border border-border bg-card/60 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <label
+                            htmlFor={textareaId}
+                            className="text-[11px] font-bold text-foreground"
+                        >
+                            Nota {phrase} {selectedUnit}
+                        </label>
 
-                        // The text belongs to this unit: pin the editor so a
-                        // later progress bump does not move it.
-                        if (pinnedUnit === null) {
-                            setPinnedUnit(currentUnit);
+                        {selectedUnit !== currentUnit && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    selectUnit(
+                                        currentUnit,
+                                        findNote(notes, currentUnit)?.body ??
+                                            '',
+                                    )
+                                }
+                                disabled={locked}
+                                className="rounded text-[11px] font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                Ir a la unidad actual ({currentUnit})
+                            </button>
+                        )}
+                    </div>
+
+                    <Textarea
+                        ref={textareaRef}
+                        id={textareaId}
+                        value={body}
+                        onChange={(event) => {
+                            setBody(event.target.value);
+                            setError(null);
+
+                            // The text belongs to this unit: pin the editor so a
+                            // later progress bump does not move it.
+                            if (pinnedUnit === null) {
+                                setPinnedUnit(currentUnit);
+                            }
+                        }}
+                        rows={3}
+                        maxLength={NOTE_BODY_LIMIT}
+                        disabled={locked}
+                        placeholder={`Qué te pareció ${noteDemonstrative(noun)}…`}
+                        aria-invalid={error === null ? undefined : true}
+                        aria-describedby={
+                            error === null
+                                ? counterId
+                                : `${counterId} ${errorId}`
                         }
-                    }}
-                    rows={3}
-                    maxLength={NOTE_BODY_LIMIT}
-                    disabled={locked}
-                    placeholder={`Qué te pareció este ${noun}…`}
-                    aria-invalid={error === null ? undefined : true}
-                    aria-describedby={
-                        error === null ? counterId : `${counterId} ${errorId}`
-                    }
-                    className="min-h-20 resize-y border-border bg-background text-sm"
-                />
+                        className="min-h-20 resize-y border-border bg-background text-sm"
+                    />
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                        id={counterId}
-                        className="text-[10px] font-bold text-muted-foreground tabular-nums"
-                    >
-                        {body.length}/{NOTE_BODY_LIMIT}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                            id={counterId}
+                            className="text-[10px] font-bold text-muted-foreground tabular-nums"
+                        >
+                            {body.length}/{NOTE_BODY_LIMIT}
+                        </span>
 
-                    <div className="flex items-center gap-2">
-                        {selectedNote !== undefined && (
+                        <div className="flex items-center gap-2">
+                            {selectedNote !== undefined && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => requestDelete(selectedUnit)}
+                                    disabled={locked}
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                >
+                                    <Trash2 aria-hidden className="h-4 w-4" />
+                                    Eliminar
+                                </Button>
+                            )}
+
                             <Button
                                 type="button"
-                                variant="ghost"
                                 size="sm"
-                                onClick={() => remove(selectedUnit)}
+                                onClick={save}
                                 disabled={locked}
-                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                aria-busy={saving}
                             >
-                                {deletingUnit === selectedUnit ? (
+                                {saving ? (
                                     <Loader2
                                         aria-hidden
                                         className="h-4 w-4 animate-spin"
                                     />
                                 ) : (
-                                    <Trash2 aria-hidden className="h-4 w-4" />
+                                    <Save aria-hidden className="h-4 w-4" />
                                 )}
-                                Eliminar
+                                Guardar
                             </Button>
-                        )}
-
-                        <Button
-                            type="button"
-                            size="sm"
-                            onClick={save}
-                            disabled={locked}
-                            aria-busy={saving}
-                        >
-                            {saving ? (
-                                <Loader2
-                                    aria-hidden
-                                    className="h-4 w-4 animate-spin"
-                                />
-                            ) : (
-                                <Save aria-hidden className="h-4 w-4" />
-                            )}
-                            Guardar
-                        </Button>
+                        </div>
                     </div>
+
+                    {error !== null && (
+                        <p
+                            id={errorId}
+                            role="alert"
+                            className="text-xs font-bold text-destructive"
+                        >
+                            {error}
+                        </p>
+                    )}
                 </div>
 
-                {error !== null && (
-                    <p
-                        id={errorId}
-                        role="alert"
-                        className="text-xs font-bold text-destructive"
-                    >
-                        {error}
+                {sortedNotes.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-border bg-card/40 px-3 py-4 text-center text-xs text-muted-foreground">
+                        {`Todavía no hay notas. Escribí la nota ${phrase} ${currentUnit}.`}
                     </p>
-                )}
-            </div>
+                ) : (
+                    <ol className="space-y-2">
+                        {sortedNotes.map((note) => {
+                            const date = noteDate(note.updated_at);
+                            const selected = note.unit_index === selectedUnit;
 
-            {sortedNotes.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border bg-card/40 px-3 py-4 text-center text-xs text-muted-foreground">
-                    Todavía no hay notas. Escribí la nota {phrase} {currentUnit}
-                    .
-                </p>
-            ) : (
-                <ol className="space-y-2">
-                    {sortedNotes.map((note) => {
-                        const date = noteDate(note.updated_at);
-                        const deleting = deletingUnit === note.unit_index;
-                        const selected = note.unit_index === selectedUnit;
+                            return (
+                                <li
+                                    key={note.id}
+                                    className={cn(
+                                        'rounded-xl border px-3 py-2.5',
+                                        selected
+                                            ? 'border-primary/50 bg-primary/10'
+                                            : 'border-border bg-card/60',
+                                    )}
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <p className="text-[11px] font-black tracking-wide text-foreground uppercase">
+                                            {noun.charAt(0).toUpperCase() +
+                                                noun.slice(1)}{' '}
+                                            {note.unit_index}
+                                        </p>
 
-                        return (
-                            <li
-                                key={note.id}
-                                className={cn(
-                                    'rounded-xl border px-3 py-2.5',
-                                    selected
-                                        ? 'border-primary/50 bg-primary/10'
-                                        : 'border-border bg-card/60',
-                                )}
-                            >
-                                <div className="flex items-start justify-between gap-2">
-                                    <p className="text-[11px] font-black tracking-wide text-foreground uppercase">
-                                        {noun.charAt(0).toUpperCase() +
-                                            noun.slice(1)}{' '}
-                                        {note.unit_index}
-                                    </p>
-
-                                    <div className="flex shrink-0 items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() =>
-                                                selectUnit(
-                                                    note.unit_index,
-                                                    note.body,
-                                                )
-                                            }
-                                            disabled={locked}
-                                            aria-label={`Editar la nota ${phrase} ${note.unit_index}`}
-                                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                                        >
-                                            <Pencil
-                                                aria-hidden
-                                                className="size-3.5"
-                                            />
-                                        </Button>
-
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() =>
-                                                remove(note.unit_index)
-                                            }
-                                            disabled={locked}
-                                            aria-label={`Eliminar la nota ${phrase} ${note.unit_index}`}
-                                            className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                        >
-                                            {deleting ? (
-                                                <Loader2
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() =>
+                                                    selectUnit(
+                                                        note.unit_index,
+                                                        note.body,
+                                                    )
+                                                }
+                                                disabled={locked}
+                                                aria-label={`Editar la nota ${phrase} ${note.unit_index}`}
+                                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                            >
+                                                <Pencil
                                                     aria-hidden
-                                                    className="size-3.5 animate-spin"
+                                                    className="size-3.5"
                                                 />
-                                            ) : (
+                                            </Button>
+
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() =>
+                                                    requestDelete(
+                                                        note.unit_index,
+                                                    )
+                                                }
+                                                disabled={locked}
+                                                aria-label={`Eliminar la nota ${phrase} ${note.unit_index}`}
+                                                className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                            >
                                                 <Trash2
                                                     aria-hidden
                                                     className="size-3.5"
                                                 />
-                                            )}
-                                        </Button>
+                                            </Button>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <p className="mt-1 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
-                                    {note.body}
-                                </p>
-
-                                {date !== null && (
-                                    <p className="mt-1 text-[10px] text-muted-foreground/70">
-                                        Actualizada el {date}
+                                    <p className="mt-1 text-xs leading-relaxed break-words whitespace-pre-line text-muted-foreground">
+                                        {note.body}
                                     </p>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ol>
-            )}
-        </section>
+
+                                    {date !== null && (
+                                        <p className="mt-1 text-[10px] text-muted-foreground/70">
+                                            Actualizada el {date}
+                                        </p>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ol>
+                )}
+            </section>
+
+            <Dialog
+                open={confirmUnit !== null}
+                onOpenChange={handleConfirmOpenChange}
+            >
+                <DialogContent className="border-border bg-card sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Eliminar nota</DialogTitle>
+                        <DialogDescription>
+                            {confirmUnit === null
+                                ? 'Se eliminará la nota seleccionada.'
+                                : `Se eliminará la nota ${phrase} ${confirmUnit}. Esta acción no se puede deshacer.`}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {confirmNote !== undefined && (
+                        <p className="max-h-24 overflow-y-auto rounded-lg border border-border bg-background/60 px-3 py-2 text-xs leading-relaxed break-words whitespace-pre-line text-muted-foreground">
+                            {confirmNote.body}
+                        </p>
+                    )}
+
+                    {deleteError !== null && (
+                        <p
+                            role="alert"
+                            className="text-sm font-bold text-destructive"
+                        >
+                            {deleteError}
+                        </p>
+                    )}
+
+                    <DialogFooter className="gap-2">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => handleConfirmOpenChange(false)}
+                            disabled={deletingUnit !== null}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={confirmDelete}
+                            disabled={
+                                deletingUnit !== null || confirmUnit === null
+                            }
+                        >
+                            {deletingUnit !== null && (
+                                <Loader2
+                                    aria-hidden
+                                    className="h-4 w-4 animate-spin"
+                                />
+                            )}
+                            Eliminar
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }

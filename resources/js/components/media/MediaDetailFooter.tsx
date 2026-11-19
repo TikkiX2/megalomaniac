@@ -9,6 +9,8 @@ interface MediaDetailFooterProps {
     repeating: boolean;
     loading: boolean;
     ready: boolean;
+    /** Any write or background reload in flight, notes included. */
+    busy: boolean;
     formError: string | null;
     refreshError: string | null;
     notice: string | null;
@@ -29,6 +31,7 @@ export default function MediaDetailFooter({
     repeating,
     loading,
     ready,
+    busy,
     formError,
     refreshError,
     notice,
@@ -74,16 +77,14 @@ export default function MediaDetailFooter({
                     type="button"
                     variant="ghost"
                     onClick={onClose}
-                    disabled={saving}
+                    disabled={busy}
                 >
                     Cancelar
                 </Button>
                 <Button
                     type="button"
                     onClick={onSave}
-                    disabled={
-                        saving || refreshing || repeating || loading || !ready
-                    }
+                    disabled={busy || loading || !ready}
                     className="shadow-[0_0_18px_rgba(239,68,68,0.25)]"
                 >
                     {saving && (
