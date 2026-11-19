@@ -195,8 +195,11 @@ class PlanItemService
         [$ids[$index], $ids[$targetIndex]] = [$ids[$targetIndex], $ids[$index]];
 
         // Re-indexa todo el grupo: las posiciones empatadas (p. ej. todas en 0)
-        // también se ordenan de forma determinista. La transacción evita que un
-        // índice único vea el grupo a medio reescribir.
+        // también se ordenan de forma determinista. La transacción agrupa las
+        // escrituras (todo o nada), pero no difiere las comprobaciones de
+        // unicidad: si un índice único sobre (day_id, position) existiera, cada
+        // update se validaría al ejecutarse y habría que hacer una pasada a
+        // posiciones temporales. Hoy ese índice no existe.
         DB::transaction(function () use ($ids): void {
             foreach ($ids as $position => $id) {
                 DayItem::whereKey($id)->update(['position' => $position]);

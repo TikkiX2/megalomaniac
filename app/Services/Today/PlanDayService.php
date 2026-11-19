@@ -30,7 +30,14 @@ class PlanDayService
 
             if ($day === null) {
                 try {
-                    $day = Day::create(['user_id' => $user->id, 'date' => $normalized]);
+                    // Transacción anidada = savepoint: si el `insert` choca con
+                    // `(user_id, date)`, Postgres solo aborta el savepoint y la
+                    // consulta de recuperación puede ejecutarse. Envolver el
+                    // `create` en la transacción externa dejaría toda la
+                    // transacción abortada (25P02).
+                    $day = DB::transaction(
+                        fn (): Day => Day::create(['user_id' => $user->id, 'date' => $normalized])
+                    );
                 } catch (UniqueConstraintViolationException) {
                     // Otra request creó el día entre el `select` y el `insert`:
                     // se usa la fila existente en vez de devolver un 500.
@@ -41,6 +48,7 @@ class PlanDayService
                 }
             }
 
+            /** @var Day $day */
             if (! $this->canMaterialize($user, $normalized)) {
                 return $day;
             }

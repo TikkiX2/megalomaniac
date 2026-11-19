@@ -40,9 +40,11 @@ return new class extends Migration
 
         // Las ocurrencias de regla comparten `position = 0` (y sus variantes):
         // sin renumerar, el índice único parcial rechaza el rollback. Se
-        // renumera 1..n por día en PHP para no depender del driver.
+        // renumera 1..n por día en PHP para no depender del driver. Se incluyen
+        // también las filas `released`: el índice solo cubre las demás, pero
+        // numerar todo el día evita posiciones obsoletas que solapen al volver
+        // a liberar o restaurar una fila.
         $rows = DB::table('day_items')
-            ->where('state', '!=', 'released')
             ->orderBy('day_id')
             ->orderBy('position')
             ->orderBy('id')

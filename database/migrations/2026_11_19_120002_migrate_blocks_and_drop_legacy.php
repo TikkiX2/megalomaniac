@@ -80,7 +80,8 @@ return new class extends Migration
         // Se reconstruyen las reglas que parecen blocks migrados: obligación,
         // un único weekday, con hora y sin vínculos. Es sobreinclusivo a
         // propósito: una regla creada después de la migración con un solo
-        // weekday también se copia, lo cual es inofensivo.
+        // weekday también se copia. Las filas copiadas se borran de
+        // `plan_rules` para que un nuevo `up()` no las vuelva a importar.
         if (Schema::hasTable('plan_rules')) {
             $rules = DB::table('plan_rules')
                 ->where('kind', 'obligation')
@@ -88,9 +89,10 @@ return new class extends Migration
                 ->whereNull('media_entry_id')
                 ->whereNotNull('start_time')
                 ->orderBy('id')
-                ->get(['user_id', 'title', 'weekdays', 'start_time', 'duration_min', 'active', 'created_at', 'updated_at']);
+                ->get(['id', 'user_id', 'title', 'weekdays', 'start_time', 'duration_min', 'active', 'created_at', 'updated_at']);
 
             $blocks = [];
+            $migratedIds = [];
 
             foreach ($rules as $rule) {
                 $weekdays = json_decode((string) $rule->weekdays, true);
@@ -109,14 +111,17 @@ return new class extends Migration
                     'created_at' => $rule->created_at,
                     'updated_at' => $rule->updated_at,
                 ];
+
+                $migratedIds[] = $rule->id;
             }
 
             if ($blocks !== []) {
                 DB::table('blocks')->insert($blocks);
             }
-        }
 
-        // Las reglas migradas siguen en `plan_rules` (no se borran para no
-        // perderlas si se vuelve a migrar).
+            if ($migratedIds !== []) {
+                DB::table('plan_rules')->whereIn('id', $migratedIds)->delete();
+            }
+        }
     }
 };
