@@ -7,6 +7,7 @@ import MediaTagList from './MediaTagList';
 import {
     canIncrementProgress,
     cardAriaLabel,
+    cardTagsTitle,
     coverFallback,
     formatMeta,
     formatProgress,
@@ -72,6 +73,8 @@ interface MediaPosterProps {
     entry: MediaEntrySummary;
     onSelect: (id: number) => void;
     onIncrement?: (entry: MediaEntrySummary) => void;
+    /** A `+1` for this entry is in flight: the chip is disabled and busy. */
+    incrementing?: boolean;
     selected?: boolean;
     caption?: boolean;
     className?: string;
@@ -93,6 +96,7 @@ export default function MediaPoster({
     entry,
     onSelect,
     onIncrement,
+    incrementing = false,
     selected = false,
     caption = true,
     className,
@@ -117,6 +121,8 @@ export default function MediaPoster({
                 onClick={() => onSelect(entry.id)}
                 aria-label={cardAriaLabel(entry)}
                 aria-current={selected ? 'true' : undefined}
+                data-media-open={entry.id}
+                title={cardTagsTitle(entry)}
                 className="absolute inset-0 z-0 cursor-pointer outline-none"
             />
 
@@ -199,6 +205,8 @@ export default function MediaPoster({
                         onIncrement(entry);
                     }}
                     aria-label={incrementAriaLabel(entry)}
+                    aria-busy={incrementing || undefined}
+                    disabled={incrementing}
                     className={cn(
                         quickIncrementClass,
                         'pointer-events-auto absolute top-2 right-2 z-20',

@@ -7,6 +7,7 @@ interface ShelfViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
     onIncrement?: (entry: MediaEntrySummary) => void;
+    pendingIncrementIds?: ReadonlySet<number>;
     selectedId: number | null;
 }
 
@@ -18,6 +19,7 @@ export default function ShelfView({
     entries,
     onSelect,
     onIncrement,
+    pendingIncrementIds,
     selectedId,
 }: ShelfViewProps) {
     return (
@@ -32,6 +34,7 @@ export default function ShelfView({
                         entry={entry}
                         onSelect={onSelect}
                         onIncrement={onIncrement}
+                        incrementing={pendingIncrementIds?.has(entry.id)}
                         selected={selectedId === entry.id}
                         caption={false}
                         className="border-border/80 shadow-[0_20px_35px_-18px_rgba(239,68,68,0.55)]"

@@ -6,6 +6,7 @@ interface GridViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
     onIncrement?: (entry: MediaEntrySummary) => void;
+    pendingIncrementIds?: ReadonlySet<number>;
     selectedId: number | null;
 }
 
@@ -14,6 +15,7 @@ export default function GridView({
     entries,
     onSelect,
     onIncrement,
+    pendingIncrementIds,
     selectedId,
 }: GridViewProps) {
     return (
@@ -28,6 +30,7 @@ export default function GridView({
                         entry={entry}
                         onSelect={onSelect}
                         onIncrement={onIncrement}
+                        incrementing={pendingIncrementIds?.has(entry.id)}
                         selected={selectedId === entry.id}
                     />
                 </div>

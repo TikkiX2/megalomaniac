@@ -6,7 +6,11 @@ import MediaDetailSheet from '@/components/media/MediaDetailSheet';
 import MediaHero from '@/components/media/MediaHero';
 import MediaTabs from '@/components/media/MediaTabs';
 import MediaToolbar from '@/components/media/MediaToolbar';
-import { readStoredView, storeView } from '@/components/media/shared';
+import {
+    incrementAnnouncement,
+    readStoredView,
+    storeView,
+} from '@/components/media/shared';
 import ConsoleView from '@/components/media/views/ConsoleView';
 import GridView from '@/components/media/views/GridView';
 import ListView from '@/components/media/views/ListView';
@@ -32,6 +36,31 @@ import type {
 const PARTIAL_PROPS = ['entries', 'counts', 'filters', 'options', 'hero'];
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+/** Id of the page title, the focus fallback when an incremented card is gone. */
+const MEDIA_TITLE_ID = 'media-library-title';
+
+/**
+ * Focuses the overlay of the card that sent a quick `+1`, or the page title
+ * when that card no longer exists. Runs on the next frame so React has already
+ * committed the refreshed entries. Focus only moves when it was dropped to
+ * `<body>` (a disabled chip or an unmounted card); someone who moved on with
+ * Tab or a click keeps their focus.
+ */
+function recoverCardFocus(id: number): void {
+    window.requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) {
+            return;
+        }
+
+        const card = document.querySelector<HTMLElement>(
+            `[data-media-open="${id}"]`,
+        );
+        const target = card ?? document.getElementById(MEDIA_TITLE_ID);
+
+        target?.focus({ preventScroll: true });
+    });
+}
 
 /**
  * Whether the URL carries a filter. The hero always reflects the whole
@@ -62,6 +91,22 @@ export default function Index({
     // Remounts the dialog on every open, so each session starts from a clean
     // search without an effect that resets state after the fact.
     const [addSession, setAddSession] = useState(0);
+
+    // Entries with a `+1` request in flight. The set is mirrored in a ref so
+    // two clicks in the same tick cannot slip past the guard before React
+    // renders; the state copy only drives the disabled chips.
+    const [pendingIncrements, setPendingIncrements] = useState<
+        ReadonlySet<number>
+    >(() => new Set());
+    const pendingIncrementsRef = useRef<Set<number>>(new Set());
+
+    // Id of the card that must recover focus once the refreshed entries land.
+    const focusAfterIncrement = useRef<number | null>(null);
+
+    // Spoken result of the last quick bump. The partial reload leaves `flash`
+    // behind, and a card that changes shelf is unmounted, so this is the only
+    // confirmation a screen reader gets.
+    const [progressMessage, setProgressMessage] = useState('');
 
     // The last query this page sent. When `filters.q` changes to anything
     // else, the change came from back/forward navigation and the input has to
@@ -200,8 +245,26 @@ export default function Index({
      * it against the total and derives the started/finished dates. Only the
      * three props the cards and the hero paint come back, so the library does
      * not flash through a full reload.
+     *
+     * The card holds the only copy of `current`, so a second click inside the
+     * same round trip would resend the same number and silently lose the bump:
+     * the pending set makes further clicks on that entry a no-op while other
+     * entries stay free.
      */
     const handleIncrement = useCallback((entry: MediaEntrySummary) => {
+        if (pendingIncrementsRef.current.has(entry.id)) {
+            return;
+        }
+
+        pendingIncrementsRef.current.add(entry.id);
+        setPendingIncrements(new Set(pendingIncrementsRef.current));
+
+        // The chip is disabled while the request runs and a card can change
+        // shelf, so focus is recovered from the effect below once the DOM
+        // shows the refreshed entries.
+        focusAfterIncrement.current = entry.id;
+        setProgressMessage(incrementAnnouncement(entry));
+
         router.post(
             media.progress(entry.id).url,
             { current: entry.progress_current + 1 },
@@ -209,9 +272,38 @@ export default function Index({
                 preserveScroll: true,
                 preserveState: true,
                 only: ['entries', 'counts', 'hero'],
+                onError: () => {
+                    // The entries do not change on an error, so the effect
+                    // cannot recover focus: do it here instead.
+                    focusAfterIncrement.current = null;
+                    setProgressMessage('No se pudo actualizar el progreso.');
+                    recoverCardFocus(entry.id);
+                },
+                onFinish: () => {
+                    pendingIncrementsRef.current.delete(entry.id);
+                    setPendingIncrements(new Set(pendingIncrementsRef.current));
+                },
             },
         );
     }, []);
+
+    /**
+     * Gives focus back to the card that sent the `+1`. The console view can
+     * move an entry to another shelf, which unmounts the chip and drops focus
+     * on `<body>`; the overlay button is the stable target. When the card is
+     * gone (or the person already focused something else) focus stays put and
+     * the live region carries the confirmation.
+     */
+    useEffect(() => {
+        const id = focusAfterIncrement.current;
+
+        if (id === null) {
+            return;
+        }
+
+        focusAfterIncrement.current = null;
+        recoverCardFocus(id);
+    }, [entries]);
 
     /**
      * The sheet confirms its own writes, so the page flash that comes with the
@@ -237,6 +329,7 @@ export default function Index({
         entries,
         onSelect: setSelectedId,
         onIncrement: handleIncrement,
+        pendingIncrementIds: pendingIncrements,
         selectedId,
     };
 
@@ -245,12 +338,27 @@ export default function Index({
             <Head title="Multimedia" />
 
             <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                {/* Quick `+1` confirmation: the partial reload skips `flash`
+                    and the card may move to another shelf. */}
+                <div
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic
+                    className="sr-only"
+                >
+                    {progressMessage}
+                </div>
+
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
                         <p className="text-[10px] font-black tracking-[0.25em] text-primary uppercase">
                             Biblioteca
                         </p>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                        <h1
+                            id={MEDIA_TITLE_ID}
+                            tabIndex={-1}
+                            className="rounded-sm text-2xl font-extrabold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-3xl"
+                        >
                             Multimedia
                         </h1>
                         <p className="text-sm text-muted-foreground">

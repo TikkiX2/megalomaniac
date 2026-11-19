@@ -14,8 +14,10 @@ interface MediaTagListProps {
  *
  * A card is an article with one labeled overlay button, so the chips are
  * presentational: they are hidden from assistive technology and their names
- * travel inside the `aria-label` built by `cardAriaLabel()`. The `+N` chip
- * keeps the names of the collapsed tags in a `title` for pointer users.
+ * travel inside the `aria-label` built by `cardAriaLabel()`. Inside a card the
+ * layer is `pointer-events-none`, so the `+N` chip cannot show its own
+ * tooltip; the overlay's `title` (see `cardTagsTitle()`) carries the full names
+ * for pointer users.
  */
 export default function MediaTagList({
     tags,

@@ -345,10 +345,53 @@ export function incrementAriaLabel(entry: MediaEntrySummary): string {
 
 /**
  * Look of the card `+1`: a compact round chip that stays readable over any
- * cover. Cards add their own position on top of it.
+ * cover. Cards add their own position on top of it. A disabled chip keeps its
+ * quiet colours, so a pending bump never looks like a hover affordance.
  */
 export const quickIncrementClass =
-    'inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border border-primary/50 bg-background/85 px-1 text-[10px] leading-none font-black text-primary backdrop-blur-sm transition-colors outline-none hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none';
+    'inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border border-primary/50 bg-background/85 px-1 text-[10px] leading-none font-black text-primary backdrop-blur-sm transition-colors outline-none hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none disabled:cursor-wait disabled:opacity-60 disabled:hover:border-primary/50 disabled:hover:bg-background/85 disabled:hover:text-primary';
+
+/**
+ * Full tag names for the card `title`, or `undefined` when every tag is
+ * already painted.
+ *
+ * The visual layer of a card is `pointer-events-none`, so the `+N` chip can
+ * never show its own tooltip; the card-level `title` (set on the overlay
+ * button) is the one pointer users can actually reach.
+ */
+export function cardTagsTitle(
+    entry: MediaEntrySummary,
+    limit = CARD_TAG_LIMIT,
+): string | undefined {
+    const { hidden } = visibleTags(entry.tags, limit);
+
+    if (hidden === 0) {
+        return undefined;
+    }
+
+    return `Etiquetas: ${entry.tags.map((tag) => tag.name).join(', ')}`;
+}
+
+/**
+ * Spoken result of a quick `+1`, e.g. `Progreso actualizado: 12 de 24
+ * episodios de Frieren`. The optimistic counter matches the value the card
+ * just sent; the server clamps it with the same bounds.
+ */
+export function incrementAnnouncement(entry: MediaEntrySummary): string {
+    const current = entry.progress_current + 1;
+    const total = entry.progress_total;
+    const unit = entry.unit_label;
+
+    if (total === null || total <= 0) {
+        return unit === null
+            ? `Progreso actualizado: ${current} en ${entry.title}`
+            : `Progreso actualizado: ${current} ${unit} de ${entry.title}`;
+    }
+
+    return unit === null
+        ? `Progreso actualizado: ${current} de ${total} en ${entry.title}`
+        : `Progreso actualizado: ${current} de ${total} ${unit} de ${entry.title}`;
+}
 
 /** Characters of the hero review quoted in its accessible name. */
 export const HERO_REVIEW_LABEL_LIMIT = 120;

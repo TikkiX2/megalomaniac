@@ -7,6 +7,7 @@ interface ConsoleViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
     onIncrement?: (entry: MediaEntrySummary) => void;
+    pendingIncrementIds?: ReadonlySet<number>;
     selectedId: number | null;
 }
 
@@ -37,6 +38,7 @@ export default function ConsoleView({
     entries,
     onSelect,
     onIncrement,
+    pendingIncrementIds,
     selectedId,
 }: ConsoleViewProps) {
     const groups = shelves
@@ -85,6 +87,9 @@ export default function ConsoleView({
                                     entry={entry}
                                     onSelect={onSelect}
                                     onIncrement={onIncrement}
+                                    incrementing={pendingIncrementIds?.has(
+                                        entry.id,
+                                    )}
                                     selected={selectedId === entry.id}
                                 />
                             </div>

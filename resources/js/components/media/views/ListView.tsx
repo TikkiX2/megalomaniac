@@ -7,6 +7,7 @@ import {
     canIncrementProgress,
     cardAriaLabel,
     cardEntrance,
+    cardTagsTitle,
     formatMeta,
     formatProgress,
     formatRatingValue,
@@ -22,6 +23,7 @@ interface ListViewProps {
     entries: MediaEntrySummary[];
     onSelect: (id: number) => void;
     onIncrement?: (entry: MediaEntrySummary) => void;
+    pendingIncrementIds?: ReadonlySet<number>;
     selectedId: number | null;
 }
 
@@ -45,8 +47,12 @@ export default function ListView({
     entries,
     onSelect,
     onIncrement,
+    pendingIncrementIds,
     selectedId,
 }: ListViewProps) {
+    const isIncrementing = (id: number): boolean =>
+        pendingIncrementIds?.has(id) ?? false;
+
     return (
         <div className="animate-in space-y-2 duration-300 fade-in-0 motion-reduce:animate-none">
             <div
@@ -87,6 +93,8 @@ export default function ListView({
                                 aria-current={
                                     selectedId === entry.id ? 'true' : undefined
                                 }
+                                data-media-open={entry.id}
+                                title={cardTagsTitle(entry)}
                                 className="absolute inset-0 z-0 cursor-pointer outline-none"
                             />
 
@@ -171,6 +179,11 @@ export default function ListView({
                                             onIncrement(entry);
                                         }}
                                         aria-label={incrementAriaLabel(entry)}
+                                        aria-busy={
+                                            isIncrementing(entry.id) ||
+                                            undefined
+                                        }
+                                        disabled={isIncrementing(entry.id)}
                                         className={cn(
                                             quickIncrementClass,
                                             'pointer-events-auto absolute top-1/2 right-2 z-20 -translate-y-1/2',
