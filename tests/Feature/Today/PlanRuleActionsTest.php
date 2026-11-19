@@ -109,3 +109,29 @@ test('patch no rompe el vinculo entre kind y su enlace', function () {
 
     expect($taskRule->fresh()->media_entry_id)->toBeNull();
 });
+
+test('una regla cuya obra fue borrada se puede desactivar', function () {
+    $media = MediaEntry::factory()->create(['user_id' => $this->user->id]);
+    $rule = PlanRule::factory()->create([
+        'user_id' => $this->user->id,
+        'kind' => 'media',
+        'media_entry_id' => $media->id,
+        'active' => true,
+    ]);
+
+    // El FK es nullOnDelete: la obra desaparece de la biblioteca y la regla
+    // queda sin enlace sin pasar por el modelo.
+    $media->delete();
+
+    expect($rule->fresh()->media_entry_id)->toBeNull();
+
+    $this->post("/today/week/rules/{$rule->id}/toggle")
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $fresh = $rule->fresh();
+
+    expect($fresh)->not->toBeNull();
+    expect($fresh->active)->toBeFalse();
+    expect($fresh->media_entry_id)->toBeNull();
+});

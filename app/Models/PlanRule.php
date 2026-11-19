@@ -98,10 +98,15 @@ class PlanRule extends Model
                 ]);
             }
 
-            $linkErrors = self::linkErrors($rule->kind, $rule->task_id, $rule->media_entry_id);
+            // Solo se exige el vínculo cuando la escritura crea la regla o
+            // toca el tipo/enlaces. Un enlace borrado en cascada (`nullOnDelete`)
+            // deja la regla editable para renombrar, activar o desactivar.
+            if (! $rule->exists || $rule->isDirty(['kind', 'task_id', 'media_entry_id'])) {
+                $linkErrors = self::linkErrors($rule->kind, $rule->task_id, $rule->media_entry_id);
 
-            if ($linkErrors !== []) {
-                throw ValidationException::withMessages($linkErrors);
+                if ($linkErrors !== []) {
+                    throw ValidationException::withMessages($linkErrors);
+                }
             }
 
             if (self::createsCycle($rule)) {
