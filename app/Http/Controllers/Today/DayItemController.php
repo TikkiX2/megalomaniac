@@ -88,7 +88,11 @@ class DayItemController extends Controller
             $itemService->applyToRule($item, $attributes);
         }
 
-        if (($attributes['after_item_id'] ?? null) !== null) {
+        $effectiveAfterItemId = array_key_exists('after_item_id', $attributes)
+            ? $attributes['after_item_id']
+            : $item->after_item_id;
+
+        if ($effectiveAfterItemId !== null) {
             $attributes['anchor'] = 'no_anchor';
         }
 

@@ -65,33 +65,38 @@ class PlanItemService
             ]);
         }
 
-        $afterItemId = array_key_exists('after_item_id', $attributes)
-            ? $attributes['after_item_id']
-            : $item->after_item_id;
-
-        $afterRuleId = null;
-
-        if ($afterItemId !== null) {
-            $target = DayItem::find($afterItemId);
-
-            if ($target?->rule_id === null) {
-                throw ValidationException::withMessages([
-                    'apply_to_rule' => 'La cadena debe apuntar a otra ocurrencia de regla.',
-                ]);
-            }
-
-            $afterRuleId = $target->rule_id;
-        }
-
-        $rule->update([
+        $updates = [
             'title' => $attributes['title'] ?? $rule->title,
-            'anchor' => $afterRuleId !== null
-                ? 'no_anchor'
-                : ($attributes['anchor'] ?? $rule->anchor),
+            'anchor' => $attributes['anchor'] ?? $rule->anchor,
             'start_time' => array_key_exists('start_time', $attributes) ? $attributes['start_time'] : $rule->start_time,
             'duration_min' => array_key_exists('duration_min', $attributes) ? $attributes['duration_min'] : $rule->duration_min,
-            'after_rule_id' => $afterRuleId,
-        ]);
+        ];
+
+        // Solo se toca la cadena de la regla cuando el payload la modifica
+        // explícitamente; un renombre no debe desencadenar la regla.
+        if (array_key_exists('after_item_id', $attributes)) {
+            $afterItemId = $attributes['after_item_id'];
+            $afterRuleId = null;
+
+            if ($afterItemId !== null) {
+                $target = DayItem::find($afterItemId);
+
+                if ($target?->rule_id === null) {
+                    throw ValidationException::withMessages([
+                        'apply_to_rule' => 'La cadena debe apuntar a otra ocurrencia de regla.',
+                    ]);
+                }
+
+                $afterRuleId = $target->rule_id;
+            }
+
+            $updates['after_rule_id'] = $afterRuleId;
+            $updates['anchor'] = $afterRuleId !== null
+                ? 'no_anchor'
+                : ($attributes['anchor'] ?? $rule->anchor);
+        }
+
+        $rule->update($updates);
     }
 
     /**
@@ -114,15 +119,19 @@ class PlanItemService
             return;
         }
 
-        $target = $siblings->get($direction === 'up' ? $index - 1 : $index + 1);
+        $targetIndex = $direction === 'up' ? $index - 1 : $index + 1;
 
-        if ($target === null) {
+        if ($siblings->get($targetIndex) === null) {
             return;
         }
 
-        $position = $item->position;
+        $ids = $siblings->pluck('id')->all();
+        [$ids[$index], $ids[$targetIndex]] = [$ids[$targetIndex], $ids[$index]];
 
-        $item->update(['position' => $target->position]);
-        $target->update(['position' => $position]);
+        // Re-indexa todo el grupo: las posiciones empatadas (p. ej. todas en 0)
+        // también se ordenan de forma determinista.
+        foreach ($ids as $position => $id) {
+            DayItem::whereKey($id)->update(['position' => $position]);
+        }
     }
 }
