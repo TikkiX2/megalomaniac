@@ -24,8 +24,9 @@ use Throwable;
 /**
  * Caches the remote poster of a library entry on the private local disk.
  *
- * A failure is deliberately non-fatal: `cover_path` stays as it was and the
- * frontend keeps rendering the remote `cover_url`.
+ * A failure is deliberately non-fatal: `cover_path` stays as it was, so the
+ * UI keeps serving the previous cached poster and only falls back to the
+ * remote `cover_url` when the entry has no local file yet.
  *
  * Redirects are followed by hand instead of letting Guzzle do it, because an
  * automatic chain fetches the private hop *before* the SSRF guard can see the

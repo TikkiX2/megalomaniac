@@ -43,7 +43,7 @@ Prefijo `/multimedia`, middleware `auth` + `verified`, nombres `media.*`.
 - `media.review` acepta `review` **presente** y `object|null`; un documento vacío (`[]`) se normaliza a `null`. Responde 200 con exactamente las tres claves derivadas; no toca rating, estado, progreso ni favorito.
 - `media.progress` acepta `current` entero ≥0 sin tope: el servicio recorta al `progress_total` guardado (con total `null` o `0` solo aplica el piso 0), así que pasarse de un total positivo significa "terminada" y no un 422.
 - `media.notes.store` acepta `unit_index` entero ≥1 sin tope superior y `body` string ≤2000 (se le aplica trim en `prepareForValidation`; vacío = 422).
-- `media.update` mantiene todas las reglas en `sometimes`: solo se copian las claves enviadas y un `null` explícito limpia el campo. `type`, `external_source` y `external_id` no son editables.
+- `media.update` mantiene todas las reglas en `sometimes`: solo se copian las claves enviadas y un `null` explícito limpia únicamente los campos nullable (`rating`, `review`, `progress_total`, `original_title`, `year`, `creator`, `synopsis`, `cover_url`, `genres`, `tags`). `status`, `favorite`, `progress_current` y `progress_unit` exigen valor: un `null` responde 422. `type`, `external_source` y `external_id` no son editables.
 
 ## Tablas
 
@@ -151,7 +151,7 @@ Un segundo `repetir` se rechaza hasta que el nuevo ciclo vuelva a estar terminad
 Columna `media_entries.cover_path` + job `App\Jobs\Media\CacheMediaCover` + ruta `media.cover`. **No usa Spatie Medialibrary** (el paquete está instalado en la app para otros módulos); el módulo implementa su propio job, disco y ruta.
 
 - Disparo (`MediaEntryObserver`, registrado con `#[ObservedBy]`): al crear la entrada con `cover_url`, y cuando `cover_url` cambia. Se despacha `afterCommit()`, así que una transacción revertida no deja descargas huérfanas. Escribir `cover_path` desde el job usa `saveQuietly()` y no re-dispara nada. Quitar el `cover_url` borra el archivo y limpia el path; borrar la entrada elimina el archivo después del commit.
-- Cola: es un job de cola (`ShouldQueue`, `tries = 1`) con la conexión configurada (`QUEUE_CONNECTION=database` por defecto). Sin worker, las portadas quedan con la URL remota.
+- Cola: es un job de cola (`ShouldQueue`, `tries = 1`) con la conexión configurada (`QUEUE_CONNECTION=database` por defecto). Sin worker no se cachea ninguna portada nueva: las entradas sin archivo local siguen con la URL remota.
 - Descarga segura:
   - Cada URL (la inicial y cada `Location`) pasa por `UrlSafety::isPublicHttpUrl()`: loopback, link-local, RFC1918, CGNAT, multicast, reservados, `localhost`/`.local`/`.internal` y hosts que no resuelven se rechazan antes de cualquier request.
   - Los redirects se siguen a mano, máximo **3**; se aceptan 301/302/303/307/308 y se resuelven contra la URL actual.
@@ -159,7 +159,7 @@ Columna `media_entries.cover_path` + job `App\Jobs\Media\CacheMediaCover` + ruta
   - `Content-Type` aceptado: `image/jpeg`, `image/png`, `image/webp` (extensión `jpg`/`png`/`webp`), y los bytes se verifican con `getimagesizefromstring()`; el tipo sniffado debe coincidir con el declarado.
   - Tope de tamaño **5 MiB** (`MEDIA_COVER_MAX_BYTES`, 5 242 880): se controla por `Content-Length`, por progreso de transferencia y otra vez sobre el body. Timeout **15 s** (`MEDIA_COVER_TIMEOUT`).
   - Destino: disco privado `MEDIA_COVER_DISK` (default `local`), ruta `media/covers/{entry_id}.{ext}`. Si cambia la extensión, se borra el archivo anterior.
-  - Un fallo (URL privada, no-imagen, tamaño, HTTP, disco) solo registra un warning: `cover_path` queda como estaba y la UI sigue mostrando la URL remota.
+  - Un fallo (URL privada, no-imagen, tamaño, HTTP, disco) solo registra un warning: `cover_path` queda como estaba. Si ya había una portada cacheada, la UI sigue sirviendo ese archivo; la URL remota solo se usa cuando la entrada no tiene ninguna portada local.
 - Ruta `GET /multimedia/{entry}/cover`: si existe el archivo lo streamea desde el disco privado con `Cache-Control: private, max-age=86400`; si falta o el disco falla, redirige (302) al `cover_url` remoto solo cuando tiene esquema http(s); si no hay ninguno, 404. Un id ajeno es 404.
 - `MediaEntryResource::summary()` devuelve `cover_url = route('media.cover')` cuando hay `cover_path`, y si no el `cover_url` remoto. La UI nunca arma una URL pública de storage.
 
@@ -241,6 +241,6 @@ Sin `TMDB_API_KEY` las películas no devuelven resultados; sin las credenciales 
 
 **Fase 1 (completada):** enums, `media_entries`, adapters, manager con caché y aislamiento, búsqueda/alta/detalle/update/progreso/borrado, hero y las cuatro vistas.
 
-**Fase 2 (completada):** `media_sessions` y repeticiones, tags + pivote con filtro y contadores, notas por unidad, `+1` rápido, autosave de reseña, caché local de portadas con ruta propia y guarda anti-SSRF, paginación server-side (60/página) con estanterías de 12 y merge de Inertia.
+**Fase 2 (completada y verificada):** `media_sessions` y repeticiones, tags + pivote con filtro y contadores, notas por unidad, `+1` rápido, autosave de reseña, caché local de portadas con ruta propia y guarda anti-SSRF, paginación server-side (60/página) con estanterías de 12 y merge de Inertia.
 
 **Fase 3 (pendiente):** import de listas públicas de AniList, juegos de Steam, CSV de Goodreads y escuchas de ListenBrainz; dashboard de estadísticas (títulos, horas, páginas, episodios, distribución de ratings/géneros); recap anual; export CSV/JSON; recomendaciones con el módulo de chat/IA.

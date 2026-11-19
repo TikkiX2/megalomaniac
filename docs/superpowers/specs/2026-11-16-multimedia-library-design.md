@@ -1,7 +1,7 @@
 # Multimedia — biblioteca personal (diseño)
 
 **Fecha:** 2026-11-16
-**Estado:** aprobado; Fase 1 implementada (plan `2026-11-16-multimedia-library`) y Fase 2 implementada (plan `2026-11-18-multimedia-f2`). Fase 3 pendiente.
+**Estado:** aprobado; Fase 1 implementada (plan `2026-11-16-multimedia-library`) y Fase 2 implementada y verificada (plan `/home/defaultuser/.opencode/plan/2026-11-18-multimedia-f2.md`). Fase 3 pendiente.
 
 ## Intención
 
@@ -301,7 +301,7 @@ Al setear progreso rápido (`setProgress`):
 - `current >= total > 0` → `completed`, `started_at ??= today()`, `finished_at ??= today()`.
 - `total` `null` o `0` **nunca** marca terminada: con `current > 0` queda `in_progress`.
 
-Actualización parcial (`PATCH`): todas las reglas son `sometimes`, así que sólo se tocan las claves presentes. Un `null` explícito limpia el campo (rating, review, total). `type`, `external_source` y `external_id` no se aceptan en el update: reimportar rompería el único por usuario y cambiar el tipo invalidaría la metadata. Si cambia el total, el actual se re-recorta.
+Actualización parcial (`PATCH`): todas las reglas son `sometimes`, así que sólo se tocan las claves presentes. Un `null` explícito sólo limpia los campos nullable (`rating`, `review`, `progress_total`, `original_title`, `year`, `creator`, `synopsis`, `cover_url`, `genres`, `tags`); `status`, `favorite`, `progress_current` y `progress_unit` son `required` y un `null` responde 422. `type`, `external_source` y `external_id` no se aceptan en el update: reimportar rompería el único por usuario y cambiar el tipo invalidaría la metadata. Si cambia el total, el actual se re-recorta.
 
 Repetición (`repeat`): transacción que exige `completed`, guarda el snapshot del ciclo en `media_sessions` y reinicia la entrada como se describe en "Mutaciones de Fase 2". El total y la unidad se conservan; rating y reseña se limpian porque pertenecen al ciclo cerrado.
 
@@ -350,13 +350,13 @@ Todo el color sale de tokens Ember; no hay hex nuevos.
 - Guarda SSRF: cada hop (inicial y `Location`) pasa por `UrlSafety::isPublicHttpUrl()`; se rechazan loopback, link-local, RFC1918, CGNAT, multicast, reservados, `localhost`/`.local`/`.internal` y hosts que no resuelven. Los redirects se siguen a mano (máximo 3, resolviendo relativos) y solo una respuesta final **2xx** es aceptada.
 - Límites y validación: `image/jpeg`, `image/png`, `image/webp` declarados y verificados con `getimagesizefromstring()` (deben coincidir); tope `MEDIA_COVER_MAX_BYTES` (5 MiB) por `Content-Length`, progreso y body; timeout `MEDIA_COVER_TIMEOUT` (15 s). Ruta `media/covers/{entry_id}.{ext}` en `MEDIA_COVER_DISK` (`local` por defecto); al cambiar la extensión se borra el archivo anterior.
 - Ruta: stream desde el disco privado con `Cache-Control: private, max-age=86400`; si falta el archivo o el disco falla, 302 al `cover_url` remoto solo si es http(s); si no hay nada, 404. Un id ajeno es 404. El summary devuelve esta ruta cuando hay `cover_path`.
-- Un fallo de descarga solo deja un warning: no rompe el alta, la edición ni la UI.
+- Un fallo de descarga solo deja un warning: `cover_path` queda como estaba y la UI conserva la portada cacheada anterior; la URL remota solo se usa cuando la entrada no tiene archivo local.
 
 ## Fases
 
 **Fase 1 (implementada):** enums, tabla, modelo, adaptadores, manager con caché y aislamiento, endpoints de búsqueda/alta/detalle/update/progreso/borrado, página con hero, cuatro vistas, sheet de detalle, diálogo de alta y reseña Yoopta.
 
-**Fase 2 (implementada):** `media_sessions` con repeticiones (snapshot + reinicio, solo obras terminadas), tags + pivote con filtro y contadores, notas por unidad para anime/manga/libro, `+1` rápido en tarjetas, autosave de reseña (900 ms, endpoint JSON), caché local de portadas con job, ruta propia y guarda SSRF, y paginación server-side (60/página, merge de Inertia) con estanterías de 12 por estado. No se usó Spatie Medialibrary ni infinite scroll: job propio y botón "Cargar más".
+**Fase 2 (implementada y verificada):** `media_sessions` con repeticiones (snapshot + reinicio, solo obras terminadas), tags + pivote con filtro y contadores, notas por unidad para anime/manga/libro, `+1` rápido en tarjetas, autosave de reseña (900 ms, endpoint JSON), caché local de portadas con job, ruta propia y guarda SSRF, y paginación server-side (60/página, merge de Inertia) con estanterías de 12 por estado. No se usó Spatie Medialibrary ni infinite scroll: job propio y botón "Cargar más".
 
 **Fase 3 (pendiente):** import de listas públicas de AniList, juegos de Steam y playtime, CSV de Goodreads, escuchas de ListenBrainz; dashboard de estadísticas (títulos, horas, páginas, episodios, distribución de ratings y géneros); recap anual; export CSV/JSON; recomendaciones con el módulo de chat/IA existente.
 
@@ -371,7 +371,7 @@ Todo el color sale de tokens Ember; no hay hex nuevos.
 7. **Las búsquedas vacías no se cachean.** Cachear `[]` convertiría una API key ausente o una caída en un fallo silencioso durante 6 h.
 8. **IGDB no tiene URL externa derivable.** Sus URLs públicas usan slug; se guarda `metadata.slug` y la UI arma el link. `externalUrl()` queda `null` para IGDB.
 9. **El binding de `{mediaEntry}` filtra por usuario y `buscar` se registra antes.** Un id ajeno es 404 (no 403: no se filtra la existencia de otras bibliotecas) y "buscar" nunca se captura como id.
-10. **Update parcial real.** Sólo se copian las claves presentes; los campos de identidad no se aceptan. Así el sheet puede guardar estado o progreso sin borrar rating, reseña ni favorito, y un `null` explícito limpia.
+10. **Update parcial real.** Sólo se copian las claves presentes; los campos de identidad no se aceptan. Así el sheet puede guardar estado o progreso sin borrar rating, reseña ni favorito, y un `null` explícito limpia los campos nullable; estado, favorito, progreso actual y unidad exigen valor.
 11. **Un total `null` o `0` nunca marca terminada.** Sin total sólo hay posición; `0 < current` es "en curso". Evita que un álbum sin cantidad de pistas se complete solo.
 12. **Sin dependencias nuevas; Yoopta es la reseña.** El editor ya existe y ya se usa en freelance; agregar otro editor sería deuda.
 13. **Gate de frontend = `npm run types` + `npm run build` + tests Pest de props.** No hay runner JS propio y agregarlo está fuera de alcance. Costo: una regresión visual se detecta en el smoke manual.
@@ -407,7 +407,7 @@ Los casos de la review del plan, ampliados en Fase 2:
 
 ## Referencias
 
-- Plan de implementación: `/home/defaultuser/.opencode/plan/2026-11-16-multimedia-library.md` (Fase 1) y `.superpowers/sdd/2026-11-18-multimedia-f2/` (Fase 2).
+- Plan de implementación: `/home/defaultuser/.opencode/plan/2026-11-16-multimedia-library.md` (Fase 1) y `/home/defaultuser/.opencode/plan/2026-11-18-multimedia-f2.md` (Fase 2).
 - Módulo: `docs/modules/media.md`.
 - Tokens: `docs/design-tokens.md`.
 - Editor: `resources/js/components/freelance/YooptaEditor.tsx` y `resources/js/components/tasks/yoopta.ts`.

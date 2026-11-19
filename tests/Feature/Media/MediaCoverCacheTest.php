@@ -322,6 +322,33 @@ it('removes the previous file when the cover extension changes', function () {
     Storage::disk('local')->assertExists($new);
 });
 
+it('keeps the previous cached cover when a new download fails', function () {
+    Storage::fake('local');
+    Http::fake(['*' => Http::response('<html>nope</html>', 200, ['Content-Type' => 'text/html'])]);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverEntry($user);
+    $previous = 'media/covers/'.$entry->id.'.jpg';
+
+    Storage::disk('local')->put($previous, MediaCoverFixtures::jpeg());
+    mediaCoverLocal($entry, $previous);
+    mediaCoverRemote($entry, 'https://93.184.216.34/cover.jpg');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBe($previous);
+
+    Storage::disk('local')->assertExists($previous);
+
+    // The summary and the route keep serving the cached poster: the remote URL
+    // is only a fallback when the entry has no local file.
+    expect(MediaEntryResource::summary($entry)['cover_url'])->toBe(route('media.cover', $entry));
+
+    $this->actingAs($user)->get(route('media.cover', $entry))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg');
+});
+
 it('queues a cover download when a cover url is added on create', function () {
     $user = User::factory()->create();
     $entry = mediaCoverEntry($user, ['cover_url' => 'https://93.184.216.34/cover.jpg']);
