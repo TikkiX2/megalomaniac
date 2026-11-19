@@ -25,8 +25,8 @@ class TodayController extends Controller
         $today = now($timezone)->toDateString();
 
         $day = Day::with([
-            'visibleItems' => fn ($q) => $q->orderBy('position'),
-            'visibleItems.task.project',
+            'items' => fn ($q) => $q->where('state', '!=', 'released'),
+            'items.task.project',
         ])
             ->where('user_id', $userId)
             ->whereDate('date', $today)
@@ -136,7 +136,7 @@ class TodayController extends Controller
         return [
             'id' => $day->id,
             'pick_type' => $day->pick_type,
-            'items' => $day->visibleItems->map(fn (DayItem $item) => [
+            'items' => $day->items->map(fn (DayItem $item) => [
                 'id' => $item->id,
                 'title' => $item->title,
                 'anchor' => $item->anchor,

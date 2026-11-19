@@ -16,7 +16,6 @@ class Day extends Model
     protected $fillable = [
         'user_id',
         'date',
-        'pick_type',
     ];
 
     protected function casts(): array
@@ -33,13 +32,8 @@ class Day extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(DayItem::class, 'day_id')->orderBy('position');
-    }
-
-    public function visibleItems(): HasMany
-    {
         return $this->hasMany(DayItem::class, 'day_id')
-            ->where('state', '!=', 'released')
-            ->orderBy('position');
+            ->orderBy('position')
+            ->orderBy('id');
     }
 }

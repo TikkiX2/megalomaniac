@@ -21,10 +21,17 @@ class DayItemFactory extends Factory
         return [
             'day_id' => Day::factory(),
             'task_id' => null,
+            'rule_id' => null,
+            'after_item_id' => null,
             'title' => fake()->sentence(4),
+            'kind' => 'obligation',
             'anchor' => fake()->randomElement(DayItem::ANCHORS),
-            'position' => fake()->numberBetween(1, 3),
+            'position' => 0,
             'state' => 'pending',
+            'start_time' => null,
+            'duration_min' => null,
+            'media_entry_id' => null,
+            'progress_awarded' => 0,
             'closing_note' => null,
             'done_at' => null,
         ];

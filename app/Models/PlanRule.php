@@ -86,6 +86,12 @@ class PlanRule extends Model
                 ]);
             }
 
+            if (! in_array($rule->anchor, DayItem::ANCHORS, true)) {
+                throw ValidationException::withMessages([
+                    'anchor' => 'Invalid anchor.',
+                ]);
+            }
+
             if (! self::hasValidWeekdays($rule->weekdays)) {
                 throw ValidationException::withMessages([
                     'weekdays' => 'Weekdays must be 1 to 7 unique integers between 0 and 6.',

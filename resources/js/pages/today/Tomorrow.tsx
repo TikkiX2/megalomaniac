@@ -24,7 +24,7 @@ interface Props {
     target: 'today' | 'tomorrow';
     pool: TaskRow[];
     pendientesAyer: PendingItem[];
-    dia: { visible_items?: DayItemShape[]; visibleItems?: DayItemShape[] } | null;
+    dia: { items?: DayItemShape[]; visible_items?: DayItemShape[]; visibleItems?: DayItemShape[] } | null;
     projects: FilterOption[];
     availableTags: string[];
     filters: ActiveFilters;
@@ -52,7 +52,7 @@ export default function Tomorrow({
     availableTags,
     filters,
 }: Props) {
-    const existentes: DayItemShape[] = dia?.visible_items ?? dia?.visibleItems ?? [];
+    const existentes: DayItemShape[] = dia?.items ?? dia?.visible_items ?? dia?.visibleItems ?? [];
     const [sel, setSel] = useState<Record<number, SelectedItem>>(() => {
         const m: Record<number, SelectedItem> = {};
         existentes.forEach((it, i) => { m[i] = { title: it.title, anchor: it.anchor, task_id: it.task_id }; });

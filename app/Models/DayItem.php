@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
 class DayItem extends Model
@@ -20,6 +21,8 @@ class DayItem extends Model
         'no_anchor',
     ];
 
+    public const KINDS = ['obligation', 'task', 'media'];
+
     public const STATES = ['pending', 'done', 'released'];
 
     protected $table = 'day_items';
@@ -27,10 +30,17 @@ class DayItem extends Model
     protected $fillable = [
         'day_id',
         'task_id',
+        'rule_id',
+        'after_item_id',
         'title',
+        'kind',
         'anchor',
         'position',
         'state',
+        'start_time',
+        'duration_min',
+        'media_entry_id',
+        'progress_awarded',
         'closing_note',
         'done_at',
     ];
@@ -39,6 +49,8 @@ class DayItem extends Model
     {
         return [
             'position' => 'integer',
+            'duration_min' => 'integer',
+            'progress_awarded' => 'integer',
             'done_at' => 'datetime',
         ];
     }
@@ -53,37 +65,45 @@ class DayItem extends Model
         return $this->belongsTo(ProjectTask::class, 'task_id');
     }
 
+    public function rule(): BelongsTo
+    {
+        return $this->belongsTo(PlanRule::class, 'rule_id');
+    }
+
+    public function afterItem(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'after_item_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'after_item_id');
+    }
+
+    public function mediaEntry(): BelongsTo
+    {
+        return $this->belongsTo(MediaEntry::class, 'media_entry_id');
+    }
+
     protected static function booted(): void
     {
         static::saving(function (DayItem $item) {
-            if ($item->position < 1 || $item->position > 3) {
-                throw ValidationException::withMessages([
-                    'position' => 'The position must be between 1 and 3.',
-                ]);
-            }
-
-            if (! in_array($item->anchor, self::ANCHORS, true)) {
+            // Los nulos dejan actuar el default de la columna (anchor, state, kind).
+            if ($item->anchor !== null && ! in_array($item->anchor, self::ANCHORS, true)) {
                 throw ValidationException::withMessages([
                     'anchor' => 'Invalid anchor.',
                 ]);
             }
 
-            if (! in_array($item->state, self::STATES, true)) {
+            if ($item->state !== null && ! in_array($item->state, self::STATES, true)) {
                 throw ValidationException::withMessages([
                     'state' => 'Invalid state.',
                 ]);
             }
 
-            // Máx 3 visibles (released libera slot): cuenta solo pending+done.
-            $query = static::where('day_id', $item->day_id)
-                ->whereIn('state', ['pending', 'done']);
-            if ($item->exists) {
-                $query->where('id', '!=', $item->id);
-            }
-            // Si el item a guardar es released, no ocupa slot.
-            if (in_array($item->state, ['pending', 'done'], true) && $query->count() >= 3) {
+            if ($item->kind !== null && ! in_array($item->kind, self::KINDS, true)) {
                 throw ValidationException::withMessages([
-                    'day_id' => 'Máximo 3 ítems por día.',
+                    'kind' => 'Invalid kind.',
                 ]);
             }
         });

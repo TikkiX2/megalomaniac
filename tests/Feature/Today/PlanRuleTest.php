@@ -39,6 +39,13 @@ test('rechaza kind y weekdays invalidos', function () {
         ->toThrow(ValidationException::class);
 });
 
+test('rechaza anchor invalido', function () {
+    $user = User::factory()->create();
+
+    expect(fn () => PlanRule::factory()->create(['user_id' => $user->id, 'anchor' => 'garbage']))
+        ->toThrow(ValidationException::class);
+});
+
 test('rechaza ciclos en after_rule_id', function () {
     $user = User::factory()->create();
     $first = PlanRule::factory()->create(['user_id' => $user->id]);

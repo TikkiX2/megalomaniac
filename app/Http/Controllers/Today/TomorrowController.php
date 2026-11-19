@@ -40,7 +40,7 @@ class TomorrowController extends Controller
             ->with('day')
             ->get();
 
-        $targetDay = Day::with('visibleItems')
+        $targetDay = Day::with(['items' => fn ($q) => $q->where('state', '!=', 'released')])
             ->where('user_id', $userId)
             ->whereDate('date', $date)
             ->first();
@@ -102,14 +102,8 @@ class TomorrowController extends Controller
             'date' => now($request->user()->localTimezone())->toDateString(),
         ]);
 
-        $visible = $today->visibleItems()->count();
-        if ($visible >= 3) {
-            abort(422, 'Máximo 3 ítems por día.');
-        }
-        $position = $today->visibleItems()->max('position') + 1;
-        if ($position < 1 || $position > 3) {
-            $position = $visible + 1;
-        }
+        // Fin del tope de 3: el día admite cualquier cantidad de ítems.
+        $position = (int) ($today->items()->where('state', '!=', 'released')->max('position') ?? 0) + 1;
 
         $today->items()->create([
             'task_id' => $item->task_id,

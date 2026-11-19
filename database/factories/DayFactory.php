@@ -21,7 +21,6 @@ class DayFactory extends Factory
         return [
             'user_id' => User::factory(),
             'date' => now()->toDateString(),
-            'pick_type' => 'pelicula',
         ];
     }
 }
