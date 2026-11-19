@@ -35,57 +35,61 @@ class MediaEntryService
         // must never reach the mass-assignment fill.
         unset($data['tags']);
 
-        $type = $data['type'] instanceof MediaType
-            ? $data['type']
-            : MediaType::from((string) $data['type']);
-        $source = $data['external_source'] instanceof MediaSource
-            ? $data['external_source']
-            : MediaSource::from((string) $data['external_source']);
-        $status = $this->status($data['status'] ?? null);
-        $unit = $data['progress_unit'] ?? null;
+        // The entry and its tags are one write: a tag that cannot be created
+        // must not leave a half-saved row in the library.
+        return DB::transaction(function () use ($user, $data, $hasTags, $tags): MediaEntry {
+            $type = $data['type'] instanceof MediaType
+                ? $data['type']
+                : MediaType::from((string) $data['type']);
+            $source = $data['external_source'] instanceof MediaSource
+                ? $data['external_source']
+                : MediaSource::from((string) $data['external_source']);
+            $status = $this->status($data['status'] ?? null);
+            $unit = $data['progress_unit'] ?? null;
 
-        $total = isset($data['progress_total'])
-            ? (int) $data['progress_total']
-            : ($type === MediaType::Movie ? 1 : null);
-        $current = (int) ($data['progress_current'] ?? 0);
+            $total = isset($data['progress_total'])
+                ? (int) $data['progress_total']
+                : ($type === MediaType::Movie ? 1 : null);
+            $current = (int) ($data['progress_current'] ?? 0);
 
-        if ($total !== null) {
-            $current = max(0, min($current, $total));
-        }
+            if ($total !== null) {
+                $current = max(0, min($current, $total));
+            }
 
-        $entry = new MediaEntry;
-        $entry->fill([
-            'type' => $type,
-            'external_source' => $source,
-            'external_id' => $data['external_id'] ?? null,
-            'title' => $data['title'],
-            'original_title' => $data['original_title'] ?? null,
-            'year' => $data['year'] ?? null,
-            'creator' => $data['creator'] ?? null,
-            'synopsis' => $data['synopsis'] ?? null,
-            'cover_url' => $data['cover_url'] ?? null,
-            'genres' => $data['genres'] ?? null,
-            'metadata' => $data['metadata'] ?? null,
-            'status' => $status,
-            'rating' => $data['rating'] ?? null,
-            'review' => $data['review'] ?? null,
-            'favorite' => (bool) ($data['favorite'] ?? false),
-            'progress_current' => $current,
-            'progress_total' => $total,
-            'progress_unit' => $unit instanceof ProgressUnit
-                ? $unit
-                : ($unit === null ? $type->progressUnit() : ProgressUnit::from((string) $unit)),
-            'started_at' => $status === MediaStatus::InProgress ? today() : null,
-            'finished_at' => $status === MediaStatus::Completed ? today() : null,
-        ]);
-        $entry->user()->associate($user);
-        $entry->save();
+            $entry = new MediaEntry;
+            $entry->fill([
+                'type' => $type,
+                'external_source' => $source,
+                'external_id' => $data['external_id'] ?? null,
+                'title' => $data['title'],
+                'original_title' => $data['original_title'] ?? null,
+                'year' => $data['year'] ?? null,
+                'creator' => $data['creator'] ?? null,
+                'synopsis' => $data['synopsis'] ?? null,
+                'cover_url' => $data['cover_url'] ?? null,
+                'genres' => $data['genres'] ?? null,
+                'metadata' => $data['metadata'] ?? null,
+                'status' => $status,
+                'rating' => $data['rating'] ?? null,
+                'review' => $data['review'] ?? null,
+                'favorite' => (bool) ($data['favorite'] ?? false),
+                'progress_current' => $current,
+                'progress_total' => $total,
+                'progress_unit' => $unit instanceof ProgressUnit
+                    ? $unit
+                    : ($unit === null ? $type->progressUnit() : ProgressUnit::from((string) $unit)),
+                'started_at' => $status === MediaStatus::InProgress ? today() : null,
+                'finished_at' => $status === MediaStatus::Completed ? today() : null,
+            ]);
+            $entry->user()->associate($user);
+            $entry->save();
 
-        if ($hasTags) {
-            $this->tags->sync($entry, is_array($tags) ? $tags : []);
-        }
+            if ($hasTags) {
+                $this->tags->sync($entry, is_array($tags) ? $tags : []);
+            }
 
-        return $entry;
+            return $entry;
+        });
     }
 
     /**
@@ -103,41 +107,45 @@ class MediaEntryService
         $tags = $data['tags'] ?? null;
         unset($data['tags']);
 
-        $entry->fill(Arr::only($data, [
-            'title', 'original_title', 'year', 'creator', 'synopsis', 'cover_url',
-            'genres', 'rating', 'review', 'favorite',
-        ]));
+        // Same atomic write as create: a failed tag sync must roll the edited
+        // row back instead of leaving a half-applied payload.
+        return DB::transaction(function () use ($entry, $data, $hasTags, $tags): MediaEntry {
+            $entry->fill(Arr::only($data, [
+                'title', 'original_title', 'year', 'creator', 'synopsis', 'cover_url',
+                'genres', 'rating', 'review', 'favorite',
+            ]));
 
-        if (array_key_exists('progress_unit', $data)) {
-            $unit = $data['progress_unit'];
-            $entry->progress_unit = $unit instanceof ProgressUnit
-                ? $unit
-                : ProgressUnit::from((string) $unit);
-        }
+            if (array_key_exists('progress_unit', $data)) {
+                $unit = $data['progress_unit'];
+                $entry->progress_unit = $unit instanceof ProgressUnit
+                    ? $unit
+                    : ProgressUnit::from((string) $unit);
+            }
 
-        if (array_key_exists('status', $data)) {
-            $this->applyStatus($entry, $data['status']);
-        }
+            if (array_key_exists('status', $data)) {
+                $this->applyStatus($entry, $data['status']);
+            }
 
-        if (array_key_exists('progress_total', $data)) {
-            $entry->progress_total = $data['progress_total'] === null ? null : (int) $data['progress_total'];
-        }
+            if (array_key_exists('progress_total', $data)) {
+                $entry->progress_total = $data['progress_total'] === null ? null : (int) $data['progress_total'];
+            }
 
-        if (array_key_exists('progress_current', $data)) {
-            $entry->progress_current = max(0, (int) $data['progress_current']);
-        }
+            if (array_key_exists('progress_current', $data)) {
+                $entry->progress_current = max(0, (int) $data['progress_current']);
+            }
 
-        if (array_key_exists('progress_total', $data) || array_key_exists('progress_current', $data)) {
-            $entry->progress_current = $this->clampProgress($entry->progress_current, $entry->progress_total);
-        }
+            if (array_key_exists('progress_total', $data) || array_key_exists('progress_current', $data)) {
+                $entry->progress_current = $this->clampProgress($entry->progress_current, $entry->progress_total);
+            }
 
-        $entry->save();
+            $entry->save();
 
-        if ($hasTags) {
-            $this->tags->sync($entry, is_array($tags) ? $tags : []);
-        }
+            if ($hasTags) {
+                $this->tags->sync($entry, is_array($tags) ? $tags : []);
+            }
 
-        return $entry;
+            return $entry;
+        });
     }
 
     /**

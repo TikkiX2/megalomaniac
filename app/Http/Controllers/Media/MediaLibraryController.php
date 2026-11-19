@@ -145,7 +145,7 @@ class MediaLibraryController extends Controller
     private function tagOptions(User $user): array
     {
         return MediaTag::query()
-            ->where('user_id', $user->getKey())
+            ->forUser($user)
             ->whereHas('mediaEntries')
             ->withCount('mediaEntries')
             ->orderBy('name')

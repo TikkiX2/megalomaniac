@@ -3,6 +3,7 @@
 use App\Models\MediaEntry;
 use App\Models\MediaTag;
 use App\Models\User;
+use App\Services\Media\MediaEntryService;
 use App\Services\Media\MediaTagService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -235,4 +236,105 @@ it('requires authentication and hides the tags of a foreign entry', function () 
         ->getJson('/multimedia/'.$entry->id)
         ->assertNotFound()
         ->assertJsonMissingPath('data.tags');
+});
+
+it('rolls the entry back when its tags cannot be synced', function () {
+    $user = User::factory()->create();
+
+    app()->instance(MediaTagService::class, new class extends MediaTagService
+    {
+        /**
+         * @param  array<int, mixed>  $names
+         */
+        public function sync(MediaEntry $entry, array $names): void
+        {
+            throw new RuntimeException('tag sync failed');
+        }
+    });
+
+    expect(fn () => app(MediaEntryService::class)->create($user, [
+        'type' => 'movie',
+        'external_source' => 'manual',
+        'title' => 'Dune',
+        'tags' => ['x'],
+    ]))->toThrow(RuntimeException::class);
+
+    expect(MediaEntry::query()->count())->toBe(0)
+        ->and(MediaTag::query()->count())->toBe(0);
+});
+
+it('rolls the edit back when its tags cannot be synced', function () {
+    $user = User::factory()->create();
+    $entry = mediaTagEntry($user, ['title' => 'Dune']);
+
+    app()->instance(MediaTagService::class, new class extends MediaTagService
+    {
+        /**
+         * @param  array<int, mixed>  $names
+         */
+        public function sync(MediaEntry $entry, array $names): void
+        {
+            throw new RuntimeException('tag sync failed');
+        }
+    });
+
+    expect(fn () => app(MediaEntryService::class)->update($entry, [
+        'title' => 'Dune Messiah',
+        'tags' => ['x'],
+    ]))->toThrow(RuntimeException::class);
+
+    expect($entry->refresh()->title)->toBe('Dune')
+        ->and($entry->tags()->count())->toBe(0);
+});
+
+it('rejects id-shaped tag names', function () {
+    $user = User::factory()->create();
+    $entry = mediaTagEntry($user);
+
+    $this->actingAs($user)->post('/multimedia', mediaTagPayload([
+        'tags' => ['12'],
+    ]))->assertSessionHasErrors('tags.0');
+
+    $this->actingAs($user)
+        ->patch('/multimedia/'.$entry->id, ['tags' => ['12']])
+        ->assertSessionHasErrors('tags.0');
+
+    expect(MediaEntry::query()->count())->toBe(1)
+        ->and(MediaTag::query()->count())->toBe(0);
+});
+
+it('ignores malformed tag filters instead of failing', function (string $value) {
+    $user = User::factory()->create();
+
+    mediaTagEntry($user, ['title' => 'Dune']);
+    mediaTagEntry($user, ['title' => 'Hades']);
+
+    $this->actingAs($user)->get('/multimedia?tag='.$value)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('media/Index', false)
+            ->has('entries', 2)
+            ->where('filters.tag', null));
+})->with(['abc', '0', '-1']);
+
+it('omits tags without entries from the options', function () {
+    $user = User::factory()->create();
+    $orphan = mediaTagEntry($user, ['title' => 'Dune']);
+    $tagged = mediaTagEntry($user, ['title' => 'Hades']);
+    $service = app(MediaTagService::class);
+
+    $service->sync($orphan, ['Temporal']);
+    $service->sync($orphan, []);
+    $service->sync($tagged, ['Usada']);
+
+    $used = MediaTag::query()->where('name', 'usada')->sole();
+
+    $this->actingAs($user)->get('/multimedia')
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('options.tags', 1)
+            ->where('options.tags.0', [
+                'id' => $used->id,
+                'name' => 'usada',
+                'count' => 1,
+            ]));
 });

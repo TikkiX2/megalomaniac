@@ -92,15 +92,18 @@ class MediaEntryResource extends JsonResource
     /**
      * Tag payload shared by the summary and the detail sheet.
      *
-     * The list queries eager-load the relation; a standalone model still
-     * resolves its own tags so the helper never serializes an empty list.
+     * The list queries eager-load the relation; `loadMissing` covers a
+     * standalone model in a single query, and the detail reuses the payload
+     * already loaded by `summary()`.
      *
      * @return array<int, array{id: int, name: string}>
      */
     private static function tags(MediaEntry $entry): array
     {
+        $entry->loadMissing('tags');
+
         /** @var Collection<int, MediaTag> $tags */
-        $tags = $entry->relationLoaded('tags') ? $entry->tags : $entry->tags()->get();
+        $tags = $entry->tags;
 
         return $tags
             ->map(static fn (MediaTag $tag): array => [

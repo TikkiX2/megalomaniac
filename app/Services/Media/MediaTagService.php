@@ -6,7 +6,6 @@ namespace App\Services\Media;
 
 use App\Models\MediaEntry;
 use App\Models\MediaTag;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Owns the write rules of the library tags.
@@ -27,29 +26,38 @@ class MediaTagService
      * Tags always belong to the owner of the entry: names are resolved per
      * user, never by id, so one library can never attach a tag of another.
      *
+     * The caller owns the transaction: saving the entry and syncing its tags
+     * is one write, so a failure here must roll the entry back as well.
+     *
      * @param  array<int, mixed>  $names
      */
     public function sync(MediaEntry $entry, array $names): void
     {
-        DB::transaction(function () use ($entry, $names): void {
-            $ids = [];
+        $ids = [];
 
-            foreach ($this->normalize($names) as $name) {
-                $ids[] = MediaTag::query()
-                    ->firstOrCreate([
-                        'user_id' => $entry->user_id,
-                        'name' => $name,
-                    ])
-                    ->getKey();
-            }
+        foreach ($this->normalize($names) as $name) {
+            $ids[] = MediaTag::query()
+                ->forUser($entry->user_id)
+                ->firstOrCreate([
+                    'user_id' => $entry->user_id,
+                    'name' => $name,
+                ])
+                ->getKey();
+        }
 
-            $entry->tags()->sync($ids);
-        });
+        $entry->tags()->sync($ids);
+
+        // A consumer that serializes the entry right after the sync (the
+        // detail sheet, a test) must not read a stale relation.
+        $entry->unsetRelation('tags');
     }
 
     /**
      * Trims, collapses whitespace, lowercases, drops empties and duplicates,
      * and caps both the name width and the number of tags.
+     *
+     * The requests already normalize their payload, so this is the defense of
+     * last resort for direct service callers.
      *
      * @param  array<int, mixed>  $names
      * @return array<int, string>
