@@ -7,6 +7,13 @@ use App\Media\Enums\ProgressUnit;
 use App\Models\MediaEntry;
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+
+beforeEach(function (): void {
+    Queue::fake();
+    Http::preventStrayRequests();
+});
 
 it('casts enums, computes the review text and the progress percentage', function () {
     $entry = MediaEntry::factory()->create([

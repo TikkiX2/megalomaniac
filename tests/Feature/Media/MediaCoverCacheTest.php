@@ -8,13 +8,21 @@ use App\Models\MediaEntry;
 use App\Models\User;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\MediaCoverFixtures;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    // Creating an entry must never start a download in a test: the job is
+    // driven explicitly through `handle()`.
+    Queue::fake();
+});
 
 /**
  * @param  array<string, mixed>  $overrides
@@ -45,21 +53,58 @@ function mediaCoverLocal(MediaEntry $entry, string $path): MediaEntry
     return $entry;
 }
 
+function mediaCoverDownload(MediaEntry $entry): void
+{
+    (new CacheMediaCover($entry))->handle();
+}
+
+/**
+ * Install a Guzzle mock that records every requested URI, so a test can prove
+ * an unsafe hop was never fetched.
+ *
+ * @param  array<int, GuzzleResponse>  $responses
+ * @param  array<int, string>  $requested
+ */
+function mediaCoverMock(array $responses, array &$requested): void
+{
+    $stack = HandlerStack::create(new MockHandler($responses));
+
+    $stack->push(Middleware::mapRequest(function ($request) use (&$requested) {
+        $requested[] = (string) $request->getUri();
+
+        return $request;
+    }));
+
+    Http::globalOptions(['handler' => $stack]);
+}
+
 it('stores a valid remote cover on the local disk', function () {
     Storage::fake('local');
-    Http::fake(['*' => Http::response('jpeg-bytes', 200, ['Content-Type' => 'image/jpeg'])]);
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png(), 200, ['Content-Type' => 'image/png'])]);
 
     $user = User::factory()->create();
-    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
-    $path = 'media/covers/'.$entry->id.'.jpg';
+    $path = 'media/covers/'.$entry->id.'.png';
 
     expect($entry->refresh()->cover_path)->toBe($path);
 
     Storage::disk('local')->assertExists($path);
-    expect(Storage::disk('local')->get($path))->toBe('jpeg-bytes');
+    expect(Storage::disk('local')->get($path))->toBe(MediaCoverFixtures::png());
+});
+
+it('stores a jpeg cover with the jpg extension', function () {
+    Storage::fake('local');
+    Http::fake(['*' => Http::response(MediaCoverFixtures::jpeg(), 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBe('media/covers/'.$entry->id.'.jpg');
 });
 
 it('refuses a cover url pointing at a private host', function () {
@@ -69,7 +114,7 @@ it('refuses a cover url pointing at a private host', function () {
     $user = User::factory()->create();
     $entry = mediaCoverRemote(mediaCoverEntry($user), 'http://127.0.0.1/cover.jpg');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
     expect($entry->refresh()->cover_path)->toBeNull();
 
@@ -77,23 +122,90 @@ it('refuses a cover url pointing at a private host', function () {
     Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.jpg');
 });
 
-it('refuses a redirect that lands on a private host', function () {
+it('never requests a redirect target that points at a private host', function () {
     Storage::fake('local');
 
-    $mock = new MockHandler([
+    $requested = [];
+    mediaCoverMock([
         new GuzzleResponse(302, ['Location' => 'http://169.254.169.254/latest/meta-data']),
-        new GuzzleResponse(200, ['Content-Type' => 'image/jpeg'], 'evil-bytes'),
-    ]);
-    Http::globalOptions(['handler' => HandlerStack::create($mock)]);
+        new GuzzleResponse(200, ['Content-Type' => 'image/png'], MediaCoverFixtures::png()),
+    ], $requested);
 
     $user = User::factory()->create();
     $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
-    expect($entry->refresh()->cover_path)->toBeNull();
+    expect($entry->refresh()->cover_path)->toBeNull()
+        ->and($requested)->toBe(['https://93.184.216.34/cover.jpg']);
 
     Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.jpg');
+});
+
+it('stops after more than three redirects', function () {
+    Storage::fake('local');
+
+    $requested = [];
+    mediaCoverMock([
+        new GuzzleResponse(302, ['Location' => 'https://93.184.216.34/1.png']),
+        new GuzzleResponse(302, ['Location' => 'https://93.184.216.34/2.png']),
+        new GuzzleResponse(302, ['Location' => 'https://93.184.216.34/3.png']),
+        new GuzzleResponse(302, ['Location' => 'https://93.184.216.34/4.png']),
+        new GuzzleResponse(200, ['Content-Type' => 'image/png'], MediaCoverFixtures::png()),
+    ], $requested);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBeNull()
+        ->and($requested)->toHaveCount(4);
+
+    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.png');
+});
+
+it('resolves a relative redirect location against the current url', function () {
+    Storage::fake('local');
+
+    $requested = [];
+    mediaCoverMock([
+        new GuzzleResponse(302, ['Location' => '/final.png']),
+        new GuzzleResponse(200, ['Content-Type' => 'image/png'], MediaCoverFixtures::png()),
+    ], $requested);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/covers/poster.png');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBe('media/covers/'.$entry->id.'.png')
+        ->and($requested)->toBe([
+            'https://93.184.216.34/covers/poster.png',
+            'https://93.184.216.34/final.png',
+        ]);
+});
+
+it('keeps a successful download when a redirect stays public', function () {
+    Storage::fake('local');
+
+    $requested = [];
+    mediaCoverMock([
+        new GuzzleResponse(302, ['Location' => 'https://93.184.216.35/final.png']),
+        new GuzzleResponse(200, ['Content-Type' => 'image/png'], MediaCoverFixtures::png()),
+    ], $requested);
+
+    $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
+
+    mediaCoverDownload($entry);
+
+    $path = 'media/covers/'.$entry->id.'.png';
+
+    expect($entry->refresh()->cover_path)->toBe($path)
+        ->and($requested)->toHaveCount(2);
+
+    Storage::disk('local')->assertExists($path);
 });
 
 it('refuses a response that is not an image', function () {
@@ -101,9 +213,23 @@ it('refuses a response that is not an image', function () {
     Http::fake(['*' => Http::response('<html>nope</html>', 200, ['Content-Type' => 'text/html'])]);
 
     $user = User::factory()->create();
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
+
+    mediaCoverDownload($entry);
+
+    expect($entry->refresh()->cover_path)->toBeNull();
+
+    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.png');
+});
+
+it('refuses image bytes that do not match the declared type', function () {
+    Storage::fake('local');
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png(), 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $user = User::factory()->create();
     $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
     expect($entry->refresh()->cover_path)->toBeNull();
 
@@ -114,52 +240,50 @@ it('refuses a cover larger than the configured maximum', function () {
     Storage::fake('local');
 
     $max = (int) config('media.cover_max_bytes');
-    Http::fake(['*' => Http::response(str_repeat('a', $max + 1), 200, ['Content-Type' => 'image/jpeg'])]);
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png().str_repeat('a', $max), 200, ['Content-Type' => 'image/png'])]);
 
     $user = User::factory()->create();
-    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
     expect($entry->refresh()->cover_path)->toBeNull();
 
-    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.jpg');
+    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.png');
 });
 
-it('keeps a successful download when a redirect stays public', function () {
+it('refuses a cover whose declared length exceeds the maximum', function () {
     Storage::fake('local');
 
-    $mock = new MockHandler([
-        new GuzzleResponse(302, ['Location' => 'https://93.184.216.35/final.png']),
-        new GuzzleResponse(200, ['Content-Type' => 'image/png'], 'png-bytes'),
-    ]);
-    Http::globalOptions(['handler' => HandlerStack::create($mock)]);
+    $max = (int) config('media.cover_max_bytes');
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png(), 200, [
+        'Content-Type' => 'image/png',
+        'Content-Length' => (string) ($max + 1),
+    ])]);
 
     $user = User::factory()->create();
-    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
-    $path = 'media/covers/'.$entry->id.'.png';
+    expect($entry->refresh()->cover_path)->toBeNull();
 
-    expect($entry->refresh()->cover_path)->toBe($path);
-
-    Storage::disk('local')->assertExists($path);
+    Storage::disk('local')->assertMissing('media/covers/'.$entry->id.'.png');
 });
 
 it('removes the previous file when the cover extension changes', function () {
     Storage::fake('local');
-    Http::fake(['*' => Http::response('webp-bytes', 200, ['Content-Type' => 'image/webp'])]);
+    Http::fake(['*' => Http::response(MediaCoverFixtures::webp(), 200, ['Content-Type' => 'image/webp'])]);
 
     $user = User::factory()->create();
     $entry = mediaCoverEntry($user);
     $old = 'media/covers/'.$entry->id.'.jpg';
 
-    Storage::disk('local')->put($old, 'old-bytes');
+    Storage::disk('local')->put($old, MediaCoverFixtures::jpeg());
     mediaCoverLocal($entry, $old);
     mediaCoverRemote($entry, 'https://93.184.216.34/cover.jpg');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
 
     $new = 'media/covers/'.$entry->id.'.webp';
 
@@ -170,17 +294,17 @@ it('removes the previous file when the cover extension changes', function () {
 });
 
 it('queues a cover download when a cover url is added on create', function () {
-    Queue::fake();
-
     $user = User::factory()->create();
     $entry = mediaCoverEntry($user, ['cover_url' => 'https://93.184.216.34/cover.jpg']);
 
-    Queue::assertPushed(CacheMediaCover::class, fn (CacheMediaCover $job): bool => $job->entry->is($entry));
+    Queue::assertPushed(CacheMediaCover::class, 1);
+    Queue::assertPushed(
+        CacheMediaCover::class,
+        fn (CacheMediaCover $job): bool => $job->entry->is($entry) && $job->afterCommit === true,
+    );
 });
 
 it('queues a cover download when the cover url changes', function () {
-    Queue::fake();
-
     $user = User::factory()->create();
     $entry = mediaCoverEntry($user);
 
@@ -188,13 +312,11 @@ it('queues a cover download when the cover url changes', function () {
 
     $entry->update(['cover_url' => 'https://93.184.216.34/cover.jpg']);
 
-    Queue::assertPushed(CacheMediaCover::class, fn (CacheMediaCover $job): bool => $job->entry->is($entry));
+    Queue::assertPushed(CacheMediaCover::class, 1);
     expect($entry->refresh()->cover_path)->toBeNull();
 });
 
 it('does not queue a cover download when other fields change', function () {
-    Queue::fake();
-
     $user = User::factory()->create();
     $entry = mediaCoverEntry($user, ['cover_url' => 'https://93.184.216.34/cover.jpg']);
 
@@ -207,19 +329,15 @@ it('does not queue a cover download when other fields change', function () {
 
 it('does not re-dispatch when the job stores the local path', function () {
     Storage::fake('local');
-    Http::fake(['*' => Http::response('jpeg-bytes', 200, ['Content-Type' => 'image/jpeg'])]);
+    Http::fake(['*' => Http::response(MediaCoverFixtures::png(), 200, ['Content-Type' => 'image/png'])]);
 
     $user = User::factory()->create();
-    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.jpg');
+    $entry = mediaCoverRemote(mediaCoverEntry($user), 'https://93.184.216.34/cover.png');
 
-    CacheMediaCover::dispatchSync($entry);
+    mediaCoverDownload($entry);
+    mediaCoverDownload($entry->refresh());
 
     expect($entry->refresh()->cover_path)->not->toBeNull();
-
-    // Running the job again must persist the path without queueing another
-    // download for the write it just performed.
-    Queue::fake();
-    (new CacheMediaCover($entry->refresh()))->handle();
 
     Queue::assertNotPushed(CacheMediaCover::class);
 });
@@ -231,7 +349,7 @@ it('serves the cached cover with its mime and private cache header', function ()
     $entry = mediaCoverEntry($user, ['cover_url' => 'https://93.184.216.34/cover.png']);
     $path = 'media/covers/'.$entry->id.'.png';
 
-    Storage::disk('local')->put($path, 'png-bytes');
+    Storage::disk('local')->put($path, MediaCoverFixtures::png());
     mediaCoverLocal($entry, $path);
 
     $response = $this->actingAs($user)->get(route('media.cover', $entry));
@@ -240,7 +358,7 @@ it('serves the cached cover with its mime and private cache header', function ()
         ->assertHeader('Content-Type', 'image/png')
         ->assertHeader('Cache-Control', 'max-age=86400, private');
 
-    expect($response->streamedContent())->toBe('png-bytes');
+    expect($response->streamedContent())->toBe(MediaCoverFixtures::png());
 });
 
 it('redirects to the remote cover when the local file is missing', function () {
@@ -274,12 +392,26 @@ it('hides the cover of another user behind a 404', function () {
     $entry = mediaCoverEntry($owner);
     $path = 'media/covers/'.$entry->id.'.jpg';
 
-    Storage::disk('local')->put($path, 'jpeg-bytes');
+    Storage::disk('local')->put($path, MediaCoverFixtures::jpeg());
     mediaCoverLocal($entry, $path);
 
     $this->actingAs($intruder)
         ->get(route('media.cover', $entry))
         ->assertNotFound();
+});
+
+it('redirects guests to the login page', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    $entry = mediaCoverEntry($user);
+    $path = 'media/covers/'.$entry->id.'.jpg';
+
+    Storage::disk('local')->put($path, MediaCoverFixtures::jpeg());
+    mediaCoverLocal($entry, $path);
+
+    $this->get(route('media.cover', $entry))
+        ->assertRedirect(route('login'));
 });
 
 it('removes the cached file when the entry is deleted', function () {
@@ -289,12 +421,53 @@ it('removes the cached file when the entry is deleted', function () {
     $entry = mediaCoverEntry($user);
     $path = 'media/covers/'.$entry->id.'.jpg';
 
-    Storage::disk('local')->put($path, 'jpeg-bytes');
+    Storage::disk('local')->put($path, MediaCoverFixtures::jpeg());
     mediaCoverLocal($entry, $path);
 
     $entry->delete();
 
     Storage::disk('local')->assertMissing($path);
+});
+
+it('deletes an entry whose cached file is already gone', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    $entry = mediaCoverEntry($user);
+    mediaCoverLocal($entry, 'media/covers/'.$entry->id.'.jpg');
+
+    $entry->delete();
+
+    expect(MediaEntry::find($entry->id))->toBeNull();
+});
+
+it('clears the cached cover when the remote cover url is removed', function () {
+    Storage::fake('local');
+
+    $user = User::factory()->create();
+    $entry = mediaCoverEntry($user);
+    $path = 'media/covers/'.$entry->id.'.jpg';
+
+    Storage::disk('local')->put($path, MediaCoverFixtures::jpeg());
+    mediaCoverLocal($entry, $path);
+    mediaCoverRemote($entry, 'https://93.184.216.34/cover.jpg');
+
+    Queue::fake();
+
+    $this->actingAs($user)
+        ->patch(route('media.update', $entry), ['cover_url' => null])
+        ->assertRedirect();
+
+    $entry->refresh();
+
+    expect($entry->cover_url)->toBeNull()
+        ->and($entry->cover_path)->toBeNull();
+
+    Storage::disk('local')->assertMissing($path);
+
+    expect(MediaEntryResource::summary($entry)['cover_url'])->toBeNull();
+
+    Queue::assertNotPushed(CacheMediaCover::class);
 });
 
 it('returns the local route from the resource when a cover is cached', function () {

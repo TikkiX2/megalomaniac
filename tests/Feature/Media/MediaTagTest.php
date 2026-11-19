@@ -6,11 +6,15 @@ use App\Models\User;
 use App\Services\Media\MediaEntryService;
 use App\Services\Media\MediaTagService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Queue::fake();
+    Http::preventStrayRequests();
     $this->withoutVite();
 });
 

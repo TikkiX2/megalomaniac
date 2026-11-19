@@ -7,11 +7,15 @@ use App\Media\Enums\ProgressUnit;
 use App\Models\MediaEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    Queue::fake();
+    Http::preventStrayRequests();
     $this->withoutVite();
 });
 
