@@ -288,6 +288,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('media', [PlanMediaController::class, 'index'])->name('media');
         Route::get('week', [WeekController::class, 'index'])->name('week');
         Route::get('week/search', [WeekController::class, 'search'])->name('week.search');
+        Route::get('tasks', [WeekController::class, 'tasks'])->name('tasks');
         Route::post('week', [WeekController::class, 'store'])->name('week.store');
         Route::delete('week/{task}', [WeekController::class, 'destroy'])->name('week.destroy');
         Route::post('week/rules', [PlanRuleController::class, 'store'])->name('week.rules.store');

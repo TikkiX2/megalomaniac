@@ -4,6 +4,8 @@ use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MediaEntry;
 use App\Models\PlanRule;
+use App\Models\Project;
+use App\Models\ProjectTask;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -73,4 +75,82 @@ test('poner hoy no arrastra cadenas de otro dia', function () {
 
     expect($hoy->after_item_id)->toBeNull();
     expect($hoy->anchor)->toBe('no_anchor');
+});
+
+test('dia incluye los items salteados para poder restaurarlos', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    $this->actingAs($user);
+    $this->travelTo('2026-11-23 12:00:00'); // lunes; mañana es el 24
+
+    $manana = Day::factory()->create(['user_id' => $user->id, 'date' => '2026-11-24']);
+    DayItem::factory()->create([
+        'day_id' => $manana->id,
+        'title' => 'Salteada',
+        'state' => 'released',
+        'anchor' => 'no_anchor',
+    ]);
+
+    $props = $this->get('/today/tomorrow?target=tomorrow')->assertOk()->viewData('page')['props'];
+
+    $item = collect($props['dia']['items'])->firstWhere('title', 'Salteada');
+
+    expect($item)->not->toBeNull();
+    expect($item['state'])->toBe('released');
+});
+
+test('dia trae la obra vinculada con portada y progreso', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    $this->actingAs($user);
+    $this->travelTo('2026-11-23 12:00:00');
+
+    $media = MediaEntry::factory()->create([
+        'user_id' => $user->id,
+        'title' => 'Peli',
+        'cover_url' => 'https://example.test/peli.jpg',
+        'progress_current' => 3,
+        'progress_total' => 10,
+    ]);
+    $manana = Day::factory()->create(['user_id' => $user->id, 'date' => '2026-11-24']);
+    DayItem::factory()->create([
+        'day_id' => $manana->id,
+        'title' => 'Ver Peli',
+        'kind' => 'media',
+        'media_entry_id' => $media->id,
+        'anchor' => 'no_anchor',
+    ]);
+
+    $props = $this->get('/today/tomorrow?target=tomorrow')->assertOk()->viewData('page')['props'];
+
+    $item = collect($props['dia']['items'])->firstWhere('kind', 'media');
+
+    expect($item['media'])->not->toBeNull();
+    expect($item['media']['title'])->toBe('Peli');
+    expect($item['media']['cover_url'])->toBe('https://example.test/peli.jpg');
+    expect($item['media']['progress_current'])->toBe(3);
+    expect($item['media']['progress_total'])->toBe(10);
+    expect($item['media']['progress_unit'])->toBe('views');
+});
+
+test('dia trae la tarea y su proyecto anidados', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    $this->actingAs($user);
+    $this->travelTo('2026-11-23 12:00:00');
+
+    $proyecto = Project::factory()->create(['user_id' => $user->id, 'name' => 'Casa', 'type' => 'personal', 'color' => '#EF4444']);
+    $tarea = ProjectTask::factory()->create(['user_id' => $user->id, 'project_id' => $proyecto->id, 'title' => 'Lavar ropa']);
+    $manana = Day::factory()->create(['user_id' => $user->id, 'date' => '2026-11-24']);
+    DayItem::factory()->create([
+        'day_id' => $manana->id,
+        'title' => 'Lavar ropa',
+        'kind' => 'task',
+        'task_id' => $tarea->id,
+        'anchor' => 'no_anchor',
+    ]);
+
+    $props = $this->get('/today/tomorrow?target=tomorrow')->assertOk()->viewData('page')['props'];
+
+    $item = collect($props['dia']['items'])->firstWhere('kind', 'task');
+
+    expect($item['task'])->toBe(['id' => $tarea->id, 'title' => 'Lavar ropa']);
+    expect($item['project'])->toBe(['id' => $proyecto->id, 'name' => 'Casa', 'color' => '#EF4444']);
 });

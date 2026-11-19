@@ -157,7 +157,7 @@ export default function Tomorrow({
     const renderPoolRow = (task: TaskRow) => (
         <div className="flex items-center justify-between gap-2 px-3 py-2">
             <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{task.title}</span>
-            <Button size="sm" variant="ghost" onClick={() => openCreate('task', task)}>
+            <Button size="sm" variant="ghost" className="h-11" onClick={() => openCreate('task', task)}>
                 Agregar
             </Button>
         </div>

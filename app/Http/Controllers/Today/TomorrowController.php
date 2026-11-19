@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\ProjectTask;
+use App\Services\Today\DayPayloadService;
 use App\Services\Today\PlanDayService;
 use App\Services\Today\TaskFilterService;
 use Illuminate\Http\RedirectResponse;
@@ -14,8 +15,12 @@ use Inertia\Inertia;
 
 class TomorrowController extends Controller
 {
-    public function show(Request $request, TaskFilterService $taskFilters, PlanDayService $planDayService)
-    {
+    public function show(
+        Request $request,
+        TaskFilterService $taskFilters,
+        PlanDayService $planDayService,
+        DayPayloadService $dayPayload,
+    ) {
         $userId = $request->user()->id;
         $timezone = $request->user()->localTimezone();
         $target = $this->resolveTarget($request->query('target'), $timezone);
@@ -42,8 +47,9 @@ class TomorrowController extends Controller
             ->get();
 
         // Solo los ítems sueltos del día; las ocurrencias de reglas ya vienen
-        // en la vista previa calculada, no materializada.
-        $targetDay = Day::with(['items' => fn ($q) => $q->whereNull('rule_id')->where('state', '!=', 'released')])
+        // en la vista previa calculada, no materializada. Los salteados se
+        // incluyen para poder restaurarlos, igual que en Hoy.
+        $targetDay = Day::with(['items' => fn ($q) => $q->whereNull('rule_id')])
             ->where('user_id', $userId)
             ->whereDate('date', $date)
             ->first();
@@ -53,7 +59,7 @@ class TomorrowController extends Controller
             'target' => $target,
             'pool' => $pool,
             'pendientesAyer' => $pendingYesterday,
-            'dia' => $targetDay,
+            'dia' => $targetDay === null ? null : $dayPayload->for($targetDay),
             'preview' => $planDayService->preview($request->user(), $date),
             'projects' => $options['projects'],
             'availableTags' => $options['tags'],

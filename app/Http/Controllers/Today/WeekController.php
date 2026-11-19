@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PlanRule;
 use App\Models\ProjectTask;
 use App\Services\Today\TaskFilterService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -151,6 +152,47 @@ class WeekController extends Controller
             ->orderByDesc('created_at')
             ->limit(20)
             ->get(['id', 'title', 'project_id']);
+
+        return response()->json($tasks);
+    }
+
+    /**
+     * Buscador de tareas para vincular a una regla o a un ítem del día.
+     * Incluye las que ya están en el pool y no aplica los filtros de la
+     * bandeja: buscar para vincular no es filtrar la semana.
+     */
+    public function tasks(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $q = $request->query('q');
+        $q = is_string($q) ? trim($q) : '';
+
+        $tasks = ProjectTask::where('user_id', $userId)
+            ->notDone()
+            ->notArchived()
+            ->when($q !== '', function ($query) use ($q): void {
+                // Un `%` o `_` escrito por el usuario es literal, no comodín.
+                // `LOWER(...) LIKE` mantiene el filtro insensible a mayúsculas
+                // tanto en Postgres como en SQLite.
+                $term = '%'.mb_strtolower(addcslashes($q, '%_\\')).'%';
+
+                $query->whereRaw("LOWER(title) LIKE ? ESCAPE '\\'", [$term]);
+            })
+            ->with('project:id,name,color')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get(['id', 'title', 'project_id'])
+            ->map(fn (ProjectTask $task): array => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'project' => $task->project === null ? null : [
+                    'id' => $task->project->id,
+                    'name' => $task->project->name,
+                    'color' => $task->project->color,
+                ],
+            ])
+            ->all();
 
         return response()->json($tasks);
     }

@@ -94,7 +94,7 @@ export default function PlanRuleDialog({ open, onOpenChange, rule, weekdays, rul
 
         let ignore = false;
         const timer = setTimeout(async () => {
-            const path = kind === 'task' ? '/today/week/search' : '/today/media';
+            const path = kind === 'task' ? '/today/tasks' : '/today/media';
             const res = await fetch(`${path}?q=${encodeURIComponent(query.trim())}`, {
                 headers: { Accept: 'application/json', ...csrfHeaders() },
             });
@@ -337,7 +337,7 @@ export default function PlanRuleDialog({ open, onOpenChange, rule, weekdays, rul
                                 id="plan-rule-task-search"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Buscar en pendientes…"
+                                placeholder="Buscar tareas…"
                                 className="h-11 border-border bg-background"
                             />
                             <div className="max-h-48 overflow-y-auto rounded-lg border border-border">

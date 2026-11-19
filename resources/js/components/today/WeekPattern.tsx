@@ -79,6 +79,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setDialog({ weekday: day.weekday, rule: null })}
+                                aria-label={`Agregar regla al ${day.label.toLowerCase()}`}
                                 className="flex h-11 items-center rounded-lg px-2 text-xs font-black text-muted-foreground transition hover:text-primary"
                             >
                                 + Regla
@@ -111,6 +112,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                                             <button
                                                 type="button"
                                                 onClick={() => setDialog({ weekday: day.weekday, rule })}
+                                                aria-label={`Editar ${rule.title}`}
                                                 className={ACTION_CLASS}
                                             >
                                                 Editar
@@ -118,11 +120,17 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                                             <button
                                                 type="button"
                                                 onClick={() => toggle(rule)}
+                                                aria-label={`${rule.active ? 'Desactivar' : 'Activar'} ${rule.title}`}
                                                 className={ACTION_CLASS}
                                             >
                                                 {rule.active ? 'Desactivar' : 'Activar'}
                                             </button>
-                                            <button type="button" onClick={() => deactivate(rule)} className={ACTION_CLASS}>
+                                            <button
+                                                type="button"
+                                                onClick={() => deactivate(rule)}
+                                                aria-label={`Eliminar ${rule.title}`}
+                                                className={ACTION_CLASS}
+                                            >
                                                 Eliminar
                                             </button>
                                         </div>
