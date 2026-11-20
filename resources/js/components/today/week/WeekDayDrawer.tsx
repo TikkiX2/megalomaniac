@@ -74,6 +74,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
     const [dialog, setDialog] = useState<{
         kind: PlanItemKind;
         item: PlanItem | null;
+        anchor: string;
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -195,12 +196,12 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
         });
     };
 
-    const openDialog = (kind: PlanItemKind, item: PlanItem | null) => {
+    const openDialog = (kind: PlanItemKind, item: PlanItem | null, anchor = 'no_anchor') => {
         returnFocusRef.current =
             document.activeElement instanceof HTMLElement
                 ? document.activeElement
                 : null;
-        setDialog({ kind, item });
+        setDialog({ kind, item, anchor });
     };
 
     const closeDialog = () => {
@@ -290,14 +291,16 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                                 {},
                             )
                         }
-                        onEdit={(item) => openDialog(item.kind, item)}
+                        onEdit={(item) => openDialog(item.kind, item, item.anchor)}
                         onDelete={removeItem}
                         onMove={(item, direction) =>
                             void send(`/today/items/${item.id}/move`, 'PATCH', {
                                 direction,
                             })
                         }
-                        onAddObligation={() => openDialog('obligation', null)}
+                        onAddAtAnchor={(anchor) =>
+                            openDialog('obligation', null, anchor)
+                        }
                         emptyMessage={emptyMessage}
                     />
 
@@ -327,6 +330,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                         items={day.items}
                         item={dialog.item}
                         initialKind={dialog.kind}
+                        initialAnchor={dialog.anchor}
                         reloadOnly={DAY_DIALOG_WRITE_PROPS}
                     />
                 )}
