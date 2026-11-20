@@ -76,6 +76,27 @@ test('week board cruza el fin de año con el parametro week', function () {
         '2027-01-02',
         '2027-01-03',
     ]);
+    expect(Day::where('user_id', $this->user->id)->count())->toBe(0);
+    expect(DayItem::whereHas('day', fn ($query) => $query->where('user_id', $this->user->id))->count())->toBe(0);
+});
+
+test('week board no escribe filas al navegar a una semana pasada', function () {
+    $props = $this->get('/today/week?week=2026-11-09')->assertOk()->viewData('page')['props'];
+
+    expect($props['week']['start'])->toBe('2026-11-09');
+    expect($props['week']['end'])->toBe('2026-11-15');
+    expect($props['week']['is_current'])->toBeFalse();
+    expect(collect($props['days'])->pluck('date')->all())->toBe([
+        '2026-11-09',
+        '2026-11-10',
+        '2026-11-11',
+        '2026-11-12',
+        '2026-11-13',
+        '2026-11-14',
+        '2026-11-15',
+    ]);
+    expect(Day::where('user_id', $this->user->id)->count())->toBe(0);
+    expect(DayItem::whereHas('day', fn ($query) => $query->where('user_id', $this->user->id))->count())->toBe(0);
 });
 
 test('week board cae en la semana actual con un week invalido', function (string $week) {
@@ -197,6 +218,30 @@ test('week pool expone las fechas agendadas dentro de la semana', function () {
     expect($pool['Doble']['scheduled_dates'])->toBe(['2026-11-17', '2026-11-19']);
     expect($pool['Fuera']['scheduled_dates'])->toBe([]);
     expect($pool['Sin fecha']['scheduled_dates'])->toBe([]);
+});
+
+test('week pool no mezcla las fechas agendadas de otro usuario', function () {
+    $otro = User::factory()->create(['timezone' => 'UTC']);
+    $propia = ProjectTask::factory()->create([
+        'user_id' => $this->user->id,
+        'project_id' => null,
+        'title' => 'Propia',
+        'in_week' => true,
+    ]);
+    weekBoardScheduleOn('2026-11-17', $propia);
+
+    // Fila ajena que referencia una tarea propia: no debe contar como agendada.
+    $diaAjeno = Day::factory()->create(['user_id' => $otro->id, 'date' => '2026-11-18']);
+    DayItem::factory()->create([
+        'day_id' => $diaAjeno->id,
+        'task_id' => $propia->id,
+        'title' => 'Propia',
+        'anchor' => 'no_anchor',
+    ]);
+
+    $props = $this->get('/today/week')->assertOk()->viewData('page')['props'];
+
+    expect(collect($props['pool'])->firstWhere('id', $propia->id)['scheduled_dates'])->toBe(['2026-11-17']);
 });
 
 test('week board calcula la carga con items y previews sin duplicar reglas', function () {
