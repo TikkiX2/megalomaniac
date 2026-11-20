@@ -18,6 +18,7 @@ import type {
     TaskRow,
     WeekPoolTask,
 } from '@/types/today';
+import { captureWeekTaskFocus, restoreWeekTaskFocus } from './weekPoolFocus';
 
 /**
  * Props de Inertia que cambian cuando una tarea entra o sale del pool. Se
@@ -31,6 +32,16 @@ export const WEEK_BOARD_WRITE_PROPS = [
     'hasMoreCandidates',
     'days',
 ] as const;
+
+/** Recarga parcial del tablero; resuelve cuando Inertia ya pintó los props. */
+export function reloadWeekBoard(): Promise<void> {
+    return new Promise((resolve) => {
+        router.reload({
+            only: [...WEEK_BOARD_WRITE_PROPS],
+            onFinish: () => resolve(),
+        });
+    });
+}
 
 /**
  * Saca una tarea del pool y refresca el tablero sin reemplazar su estado.
@@ -50,7 +61,7 @@ export async function removeFromWeekPool(taskId: number): Promise<boolean> {
             return false;
         }
 
-        router.reload({ only: [...WEEK_BOARD_WRITE_PROPS] });
+        await reloadWeekBoard();
 
         return true;
     } catch {
@@ -108,9 +119,14 @@ export default function WeekPoolDrawer({
     const [q, setQ] = useState('');
     const [results, setResults] = useState<TaskRow[]>([]);
     const [searching, setSearching] = useState(false);
+    const [searchFailed, setSearchFailed] = useState(false);
+    const [announcement, setAnnouncement] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [addingId, setAddingId] = useState<number | null>(null);
+    const [removingId, setRemovingId] = useState<number | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const poolSectionRef = useRef<HTMLElement>(null);
+    const candidatesSectionRef = useRef<HTMLElement>(null);
 
     // Clave derivada de filters: cambia cuando cambia un filtro y sirve como
     // cache-buster para no reusar la respuesta de filtros anteriores.
@@ -144,10 +160,19 @@ export default function WeekPoolDrawer({
                     throw new Error('search failed');
                 }
 
-                setResults((await response.json()) as TaskRow[]);
+                const data = (await response.json()) as TaskRow[];
+
+                setResults(data);
+                setSearchFailed(false);
+                setAnnouncement(
+                    data.length === 0
+                        ? `Sin resultados para «${q.trim()}».`
+                        : `${data.length} ${data.length === 1 ? 'resultado' : 'resultados'} para «${q.trim()}».`,
+                );
             } catch {
                 if (!controller.signal.aborted) {
                     setResults([]);
+                    setSearchFailed(true);
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -169,7 +194,10 @@ export default function WeekPoolDrawer({
             setQ('');
             setResults([]);
             setSearching(false);
+            setSearchFailed(false);
+            setAnnouncement('');
             setError(null);
+            setRemovingId(null);
         }
 
         onOpenChange(next);
@@ -179,6 +207,8 @@ export default function WeekPoolDrawer({
         setQ(value);
         setResults([]);
         setSearching(value.trim() !== '');
+        setSearchFailed(false);
+        setAnnouncement('');
     };
 
     const applyFilters = (next: ActiveFilters) => {
@@ -198,6 +228,8 @@ export default function WeekPoolDrawer({
 
         setResults([]);
         setSearching(q.trim() !== '');
+        setSearchFailed(false);
+        setAnnouncement('');
 
         router.get('/today/week', params, {
             preserveState: true,
@@ -208,6 +240,8 @@ export default function WeekPoolDrawer({
     const clearFilters = () => {
         setResults([]);
         setSearching(q.trim() !== '');
+        setSearchFailed(false);
+        setAnnouncement('');
 
         router.get(
             '/today/week',
@@ -228,9 +262,30 @@ export default function WeekPoolDrawer({
         );
     };
 
-    const addToPool = async (taskId: number) => {
-        setAddingId(taskId);
+    const hasActiveFilters = Object.keys(filters).length > 0;
+    const searchingTerm = q.trim() !== '';
+    const visibleCandidates = searchingTerm ? results : candidates;
+
+    const addToPool = async (task: TaskRow) => {
+        setAddingId(task.id);
         setError(null);
+        setAnnouncement('');
+
+        // La fila desaparece de candidatas tras el reload: guardamos su vecina
+        // para devolver el foco sin saltar al inicio del drawer.
+        const snapshot = captureWeekTaskFocus(
+            candidatesSectionRef.current,
+            task.id,
+        );
+        const wasInCandidates = candidates.some(
+            (candidate) => candidate.id === task.id,
+        );
+        // Si había más páginas, el server rellena el hueco y el total visible
+        // no cambia; si no, la lista pierde una fila.
+        const remainingCandidates = Math.max(
+            0,
+            candidates.length - (wasInCandidates && !hasMoreCandidates ? 1 : 0),
+        );
 
         try {
             const response = await fetch('/today/week', {
@@ -240,7 +295,7 @@ export default function WeekPoolDrawer({
                     Accept: 'application/json',
                     ...csrfHeaders(),
                 },
-                body: JSON.stringify({ tarea_id: taskId }),
+                body: JSON.stringify({ tarea_id: task.id }),
             });
 
             if (!response.ok) {
@@ -250,9 +305,21 @@ export default function WeekPoolDrawer({
             setQ('');
             setResults([]);
             setSearching(false);
-            router.reload({
-                only: [...WEEK_BOARD_WRITE_PROPS],
-            });
+            setSearchFailed(false);
+
+            await reloadWeekBoard();
+
+            restoreWeekTaskFocus(
+                snapshot,
+                candidatesSectionRef.current,
+                () =>
+                    document.getElementById('week-drawer-candidates-title') ??
+                    document.getElementById('week-pool-search'),
+            );
+
+            setAnnouncement(
+                `«${task.title}» agregada al pool. Quedan ${remainingCandidates} candidatas visibles.`,
+            );
         } catch {
             setError('No se pudo agregar la tarea. Inténtalo de nuevo.');
         } finally {
@@ -260,12 +327,12 @@ export default function WeekPoolDrawer({
         }
     };
 
-    const hasActiveFilters = Object.keys(filters).length > 0;
-    const searchingTerm = q.trim() !== '';
-    const visibleCandidates = searchingTerm ? results : candidates;
-
-    const removeTask = async (taskId: number) => {
+    const removeTask = async (task: WeekPoolTask) => {
+        setRemovingId(task.id);
         setError(null);
+        setAnnouncement('');
+
+        const snapshot = captureWeekTaskFocus(poolSectionRef.current, task.id);
 
         // La tarea sale del pool y pasa a candidatas: si hay una búsqueda
         // activa, conviene volver a la lista de pendientes.
@@ -273,17 +340,40 @@ export default function WeekPoolDrawer({
             setQ('');
             setResults([]);
             setSearching(false);
+            setSearchFailed(false);
         }
 
-        const removed = await removeFromWeekPool(taskId);
+        const removed = await removeFromWeekPool(task.id);
 
         if (!removed) {
             setError('No se pudo sacar la tarea. Inténtalo de nuevo.');
+            setRemovingId(null);
+
+            return;
         }
+
+        restoreWeekTaskFocus(
+            snapshot,
+            poolSectionRef.current,
+            () =>
+                document.getElementById('week-drawer-pool-title') ??
+                document.getElementById('week-drawer-candidates-title') ??
+                document.getElementById('week-pool-search'),
+        );
+
+        setAnnouncement(
+            `«${task.title}» sacada del pool. Quedan ${Math.max(0, pool.length - 1)} tareas en el pool.`,
+        );
+        setRemovingId(null);
     };
 
     const renderPoolRow = (task: WeekPoolTask) => (
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <div
+            data-week-task={task.id}
+            tabIndex={-1}
+            aria-busy={removingId === task.id}
+            className="flex items-center justify-between gap-2 rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
             <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">
                 {task.title}
             </span>
@@ -291,24 +381,30 @@ export default function WeekPoolDrawer({
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => void removeTask(task.id)}
+                onClick={() => void removeTask(task)}
+                disabled={removingId !== null}
                 aria-label={`Sacar ${task.title} del pool`}
             >
-                Sacar
+                {removingId === task.id ? 'Sacando…' : 'Sacar'}
             </Button>
         </div>
     );
 
     const renderAddRow = (task: TaskRow) => (
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <div
+            data-week-task={task.id}
+            tabIndex={-1}
+            aria-busy={addingId === task.id}
+            className="flex items-center justify-between gap-2 rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
             <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                 {task.title}
             </span>
             <Button
                 type="button"
                 size="sm"
-                onClick={() => addToPool(task.id)}
-                disabled={addingId === task.id}
+                onClick={() => void addToPool(task)}
+                disabled={addingId !== null}
                 aria-label={`Agregar ${task.title} al pool`}
             >
                 {addingId === task.id ? 'Agregando…' : 'Agregar'}
@@ -368,15 +464,21 @@ export default function WeekPoolDrawer({
                         </p>
                     )}
 
+                    <p className="sr-only" role="status" aria-live="polite">
+                        {announcement}
+                    </p>
+
                     {pool.length > 0 && (
                         <section
+                            ref={poolSectionRef}
                             aria-labelledby="week-drawer-pool-title"
                             className="flex flex-col gap-2"
                         >
                             <div className="flex items-baseline justify-between gap-2">
                                 <h3
                                     id="week-drawer-pool-title"
-                                    className={FIELD_LABEL_CLASS}
+                                    tabIndex={-1}
+                                    className={`${FIELD_LABEL_CLASS} focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
                                 >
                                     En el pool
                                 </h3>
@@ -395,6 +497,7 @@ export default function WeekPoolDrawer({
                     )}
 
                     <section
+                        ref={candidatesSectionRef}
                         aria-labelledby="week-drawer-candidates-title"
                         aria-busy={searching}
                         className="flex flex-col gap-2"
@@ -402,7 +505,8 @@ export default function WeekPoolDrawer({
                         <div className="flex items-baseline justify-between gap-2">
                             <h3
                                 id="week-drawer-candidates-title"
-                                className={FIELD_LABEL_CLASS}
+                                tabIndex={-1}
+                                className={`${FIELD_LABEL_CLASS} focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
                             >
                                 {searchingTerm
                                     ? 'Resultados'
@@ -418,17 +522,28 @@ export default function WeekPoolDrawer({
                             )}
                         </div>
 
-                        {!searching && visibleCandidates.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                {searchingTerm
-                                    ? hasActiveFilters
-                                        ? NO_FILTER_MATCHES
-                                        : 'No hay tareas que coincidan con la búsqueda.'
-                                    : hasActiveFilters
-                                      ? NO_FILTER_MATCHES
-                                      : 'No hay pendientes para agregar.'}
+                        {!searching && searchFailed && (
+                            <p
+                                role="alert"
+                                className="rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] font-bold text-foreground"
+                            >
+                                No se pudo buscar. Probá de nuevo.
                             </p>
                         )}
+
+                        {!searching &&
+                            !searchFailed &&
+                            visibleCandidates.length === 0 && (
+                                <p className="text-sm text-muted-foreground">
+                                    {searchingTerm
+                                        ? hasActiveFilters
+                                            ? NO_FILTER_MATCHES
+                                            : 'No hay tareas que coincidan con la búsqueda.'
+                                        : hasActiveFilters
+                                          ? NO_FILTER_MATCHES
+                                          : 'No hay pendientes para agregar.'}
+                                </p>
+                            )}
 
                         {visibleCandidates.length > 0 && (
                             <ProjectCards

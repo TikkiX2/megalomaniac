@@ -1,6 +1,8 @@
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDragCard from './WeekDragCard';
+import { captureWeekTaskFocus, restoreWeekTaskFocus } from './weekPoolFocus';
 
 interface Props {
     pool: WeekPoolTask[];
@@ -10,7 +12,7 @@ interface Props {
     hasActiveFilters: boolean;
     onClearFilters: () => void;
     onOpenPool: () => void;
-    onRemoveTask: (taskId: number) => void;
+    onRemoveTask: (taskId: number) => Promise<boolean>;
 }
 
 const POOL_TARGET = 7;
@@ -24,17 +26,49 @@ export default function WeekPoolRail({
     onOpenPool,
     onRemoveTask,
 }: Props) {
+    const [removingTaskId, setRemovingTaskId] = useState<number | null>(null);
+    const [poolError, setPoolError] = useState<string | null>(null);
+    const [announcement, setAnnouncement] = useState('');
+    const railRef = useRef<HTMLElement>(null);
     const labelByDate = new Map(days.map((day) => [day.date, day.label]));
+
+    const removeTask = async (task: WeekPoolTask) => {
+        setRemovingTaskId(task.id);
+        setPoolError(null);
+        setAnnouncement('');
+
+        // La fila desaparece tras el reload: guardamos su vecina para no
+        // devolver el foco al inicio del documento.
+        const snapshot = captureWeekTaskFocus(railRef.current, task.id);
+        const removed = await onRemoveTask(task.id);
+
+        if (!removed) {
+            setPoolError('No se pudo sacar la tarea. Inténtalo de nuevo.');
+            setRemovingTaskId(null);
+
+            return;
+        }
+
+        restoreWeekTaskFocus(snapshot, railRef.current, () =>
+            document.getElementById('week-pool-title'),
+        );
+        setAnnouncement(
+            `«${task.title}» sacada del pool. Quedan ${Math.max(0, pool.length - 1)} tareas en el pool.`,
+        );
+        setRemovingTaskId(null);
+    };
 
     return (
         <aside
+            ref={railRef}
             aria-labelledby="week-pool-title"
             className="flex w-full shrink-0 flex-col gap-2.5 rounded-xl border border-border bg-card/40 p-3 xl:w-80"
         >
             <header className="flex items-baseline justify-between gap-2">
                 <h2
                     id="week-pool-title"
-                    className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
+                    tabIndex={-1}
+                    className="text-[10px] font-black tracking-widest text-muted-foreground uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     Pool semanal
                 </h2>
@@ -73,6 +107,19 @@ export default function WeekPoolRail({
                 </p>
             )}
 
+            {poolError !== null && (
+                <p
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] font-bold text-foreground"
+                >
+                    {poolError}
+                </p>
+            )}
+
+            <p className="sr-only" role="status" aria-live="polite">
+                {announcement}
+            </p>
+
             {pool.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-2 py-4 text-center">
                     <p className="text-[11px] text-muted-foreground">
@@ -101,11 +148,15 @@ export default function WeekPoolRail({
                                 (label): label is string => label !== undefined,
                             );
                         const isScheduled = scheduledLabels.length > 0;
+                        const isRemoving = removingTaskId === task.id;
 
                         return (
                             <li
                                 key={task.id}
-                                className="flex items-start gap-1"
+                                data-week-task={task.id}
+                                tabIndex={-1}
+                                aria-busy={isRemoving}
+                                className="flex items-start gap-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
                                 <div className="min-w-0 flex-1">
                                     <WeekDragCard
@@ -125,11 +176,12 @@ export default function WeekPoolRail({
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => onRemoveTask(task.id)}
+                                    onClick={() => void removeTask(task)}
+                                    disabled={removingTaskId !== null}
                                     aria-label={`Sacar ${task.title} del pool`}
-                                    className="h-7 shrink-0 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-7 shrink-0 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                                 >
-                                    Sacar
+                                    {isRemoving ? 'Sacando…' : 'Sacar'}
                                 </button>
                             </li>
                         );
