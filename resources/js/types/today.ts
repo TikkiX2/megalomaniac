@@ -122,6 +122,61 @@ export interface DayPreview {
     rules: PlanPreviewRule[];
 }
 
+/** Rango de la semana mostrada, tal como lo arma `WeekController@index`. */
+export interface WeekSummary {
+    start: string;
+    end: string;
+    label: string;
+    previous: string;
+    next: string;
+    is_current: boolean;
+}
+
+/**
+ * Columna del tablero semanal. `days` llega ordenado lunes→domingo, pero
+ * `weekday` conserva la convención de Carbon (0 = domingo), igual que
+ * `PlanRule.weekdays`.
+ */
+export interface WeekBoardDay {
+    date: string;
+    weekday: number;
+    label: string;
+    is_today: boolean;
+    is_past: boolean;
+    is_future: boolean;
+    items: PlanItem[];
+    preview: PlanPreviewRule[];
+    materialized_rule_ids: number[];
+    load: {
+        items: number;
+        minutes: number;
+    };
+}
+
+/** Tarea del pool semanal con las fechas de la semana en que ya está programada. */
+export interface WeekPoolTask extends TaskRow {
+    scheduled_dates: string[];
+}
+
+/**
+ * Props de `today/Week`: navegación y tablero, pool con sus candidatas,
+ * filtros del pool y plantilla de reglas.
+ */
+export interface WeekBoardProps {
+    week: WeekSummary;
+    days: WeekBoardDay[];
+    pool: WeekPoolTask[];
+    overloaded: boolean;
+    candidates: TaskRow[];
+    projects: FilterOption[];
+    availableTags: string[];
+    filters: ActiveFilters;
+    limit: number;
+    hasMoreCandidates: boolean;
+    weekdays: WeekdayPattern[];
+    rules: PlanRule[];
+}
+
 export interface ActiveFilters {
     project_id?: number;
     priority?: string;
