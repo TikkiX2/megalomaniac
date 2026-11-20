@@ -245,7 +245,7 @@ export default function PlanRuleDialog({ open, onOpenChange, rule, weekdays, rul
         }
 
         onOpenChange(false);
-        await router.reload({ only: ['weekdays', 'rules'] });
+        await router.reload({ only: ['weekdays', 'rules', 'days', 'pool'] });
     };
 
     const selectedTask = task && (

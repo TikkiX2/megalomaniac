@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Today\ScheduleDayItemRequest;
 use App\Http\Requests\Today\StoreDayItemRequest;
 use App\Http\Requests\Today\UpdateDayItemRequest;
 use App\Models\DayItem;
@@ -12,6 +13,7 @@ use App\Services\Today\PlanDayService;
 use App\Services\Today\PlanItemService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class DayItemController extends Controller
 {
@@ -157,5 +159,46 @@ class DayItemController extends Controller
         $itemService->move($item, $data['direction']);
 
         return back()->with('success', 'Reordenado.');
+    }
+
+    /**
+     * Arrastra un ítem a otro día o a otro grupo de su mismo día.
+     */
+    public function schedule(
+        ScheduleDayItemRequest $request,
+        DayItem $item,
+        PlanDayService $planDayService,
+        PlanItemService $itemService,
+    ) {
+        $user = $request->user();
+        $data = $request->validated();
+
+        // El día destino solo se crea cuando el movimiento es viable: una
+        // ocurrencia de regla no cambia de día (se edita en la plantilla o se
+        // saltea) y `ensure()` la duplicaría al materializarla allí.
+        if ($item->rule_id !== null && $item->day->date->toDateString() !== $data['date']) {
+            throw ValidationException::withMessages([
+                'date' => PlanItemService::RULE_CROSS_DAY_MESSAGE,
+            ]);
+        }
+
+        $day = $planDayService->ensure($user, $data['date']);
+
+        $scheduled = $itemService->schedule(
+            $item,
+            $day,
+            $data['anchor'],
+            isset($data['position']) ? (int) $data['position'] : null,
+        );
+
+        return response()->json([
+            'ok' => true,
+            'item' => [
+                'id' => $scheduled->id,
+                'date' => $day->date->toDateString(),
+                'anchor' => $scheduled->anchor,
+                'position' => $scheduled->position,
+            ],
+        ]);
     }
 }

@@ -1,4 +1,23 @@
+import {
+    ArrowDown,
+    ArrowUp,
+    Check,
+    Clock,
+    MoreHorizontal,
+    Pencil,
+    RotateCcw,
+    SkipForward,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Progress } from '@/components/ui/progress';
 import type { PlanItem, PlanItemMedia } from '@/types/today';
 
 export const ANCHOR_LABELS: Record<string, string> = {
@@ -7,11 +26,18 @@ export const ANCHOR_LABELS: Record<string, string> = {
     after_gym: 'después del gimnasio',
     after_shower: 'después de bañarme',
     before_sleep: 'antes de dormir',
-    no_anchor: 'sin ancla',
+    no_anchor: 'Sin momento',
 };
 
 /** Orden de los momentos del día en la secuencia. */
-export const ANCHOR_ORDER = ['wake_up', 'after_meal', 'after_gym', 'after_shower', 'before_sleep', 'no_anchor'];
+export const ANCHOR_ORDER = [
+    'wake_up',
+    'after_meal',
+    'after_gym',
+    'after_shower',
+    'before_sleep',
+    'no_anchor',
+];
 
 const PROGRESS_UNIT_LABELS: Record<string, string> = {
     views: 'vistas',
@@ -22,21 +48,49 @@ const PROGRESS_UNIT_LABELS: Record<string, string> = {
     hours: 'horas',
 };
 
+const MENU_ITEM_CLASS = 'gap-2 px-2 py-1.5 text-xs font-bold';
+const MENU_ICON_CLASS = 'size-3.5';
+
 /** `12 / 24 episodios`, o solo el contador cuando no hay total. */
-export function formatMediaProgress(media: Pick<PlanItemMedia, 'progress_current' | 'progress_total' | 'progress_unit'>): string {
-    const unit = media.progress_unit ? (PROGRESS_UNIT_LABELS[media.progress_unit] ?? media.progress_unit) : '';
+export function formatMediaProgress(
+    media: Pick<
+        PlanItemMedia,
+        'progress_current' | 'progress_total' | 'progress_unit'
+    >,
+): string {
+    const unit = media.progress_unit
+        ? (PROGRESS_UNIT_LABELS[media.progress_unit] ?? media.progress_unit)
+        : '';
     const total = media.progress_total;
 
     if (total === null || total <= 0) {
-        return media.progress_current > 0 ? `${media.progress_current} ${unit}`.trim() : '';
+        return media.progress_current > 0
+            ? `${media.progress_current} ${unit}`.trim()
+            : '';
     }
 
     return `${media.progress_current} / ${total} ${unit}`.trim();
 }
 
+/** Porcentaje de la obra, solo cuando hay total (`0` si todavía no hay avance). */
+function mediaPercent(media: PlanItemMedia): number | null {
+    if (media.progress_total === null || media.progress_total <= 0) {
+        return null;
+    }
+
+    return Math.min(
+        100,
+        Math.max(
+            0,
+            Math.round((media.progress_current / media.progress_total) * 100),
+        ),
+    );
+}
+
 interface Props {
     item: PlanItem;
-    depth: number;
+    /** Primer pendiente de la secuencia: se marca con un anillo sutil. */
+    isNext?: boolean;
     onDone: (closingNote?: string | null) => void;
     onSkip: () => void;
     onRestore: () => void;
@@ -45,11 +99,22 @@ interface Props {
     onMove: (direction: 'up' | 'down') => void;
 }
 
-const ACTION_CLASS = 'flex h-11 items-center rounded-lg px-2 text-xs font-bold text-muted-foreground transition hover:text-foreground';
-const ICON_ACTION_CLASS =
-    'flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground';
-
-export default function DayItemRow({ item, depth, onDone, onSkip, onRestore, onEdit, onDelete, onMove }: Props) {
+/**
+ * Fila del día como tarjeta del riel: checkbox grande, título, proyecto,
+ * hora/duración, portada y progreso de media, y un menú de acciones compacto.
+ * Las acciones son las mismas de siempre (hecho, saltear, restaurar, editar,
+ * mover, eliminar); borrar sigue bloqueado para las ocurrencias de una regla.
+ */
+export default function DayItemRow({
+    item,
+    isNext = false,
+    onDone,
+    onSkip,
+    onRestore,
+    onEdit,
+    onDelete,
+    onMove,
+}: Props) {
     const isDone = item.state === 'done';
     const isReleased = item.state === 'released';
     const [noteOpen, setNoteOpen] = useState(false);
@@ -61,62 +126,113 @@ export default function DayItemRow({ item, depth, onDone, onSkip, onRestore, onE
     };
 
     const progress = item.media ? formatMediaProgress(item.media) : '';
+    const percent = item.media ? mediaPercent(item.media) : null;
+
+    const cardClass = [
+        'group flex items-start gap-2.5 rounded-xl border bg-background/40 p-2.5 transition-colors motion-reduce:transition-none',
+        isNext ? 'border-primary/60 ring-1 ring-primary/30' : 'border-border',
+        isDone ? 'bg-background/20' : '',
+        isReleased ? 'border-dashed opacity-70' : '',
+    ]
+        .filter((part) => part !== '')
+        .join(' ');
 
     return (
-        <div
-            className={`flex items-start gap-2 py-2 ${depth > 0 ? 'border-l border-border pl-3' : ''}`}
-            style={depth > 0 ? { marginLeft: Math.min(depth, 5) * 12 } : undefined}
-        >
+        <article data-day-item={item.id} className={cardClass}>
             <button
                 type="button"
                 onClick={() => onDone()}
                 disabled={isReleased}
-                aria-label={isDone ? 'Marcar pendiente' : 'Marcar hecho'}
                 aria-pressed={isDone}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border text-sm font-black transition ${
+                aria-label={
                     isDone
-                        ? 'border-primary bg-primary text-white'
-                        : isReleased
-                          ? 'cursor-not-allowed border-border bg-background text-transparent'
-                          : 'border-border bg-background text-transparent hover:border-primary/60'
-                }`}
+                        ? `Marcar «${item.title}» como pendiente`
+                        : `Marcar «${item.title}» como hecho`
+                }
+                title={isDone ? 'Marcar pendiente' : 'Marcar hecho'}
+                className="-m-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed motion-reduce:transition-none"
             >
-                ✓
+                <span
+                    aria-hidden="true"
+                    className={`flex h-6 w-6 items-center justify-center rounded-full border transition motion-reduce:transition-none ${
+                        isDone
+                            ? 'border-primary bg-primary text-white'
+                            : isReleased
+                              ? 'border-dashed border-border bg-transparent'
+                              : 'border-border bg-background group-hover:border-primary/60'
+                    }`}
+                >
+                    <Check
+                        className={`h-3.5 w-3.5 ${isDone ? 'opacity-100' : 'opacity-0'}`}
+                        strokeWidth={3}
+                    />
+                </span>
             </button>
 
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex min-w-0 items-center gap-2">
-                    {item.media?.cover_url && (
-                        <img
-                            src={item.media.cover_url}
-                            alt=""
-                            loading="lazy"
-                            className="h-10 w-8 shrink-0 rounded object-cover"
-                        />
-                    )}
-                    <span
-                        className={`min-w-0 truncate text-sm font-bold sm:text-base ${
-                            isDone || isReleased ? 'text-muted-foreground' : 'text-foreground'
-                        } ${isDone ? 'line-through' : ''}`}
-                    >
-                        {item.title}
-                    </span>
-                    {item.project && (
-                        <span className="flex shrink-0 items-center gap-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                            <span
-                                className="h-1.5 w-1.5 rounded-full bg-muted-foreground"
-                                style={item.project.color ? { backgroundColor: item.project.color } : undefined}
-                            />
-                            {item.project.name}
-                        </span>
-                    )}
-                </div>
+                <p
+                    className={`min-w-0 text-sm leading-snug font-bold break-words ${
+                        isDone || isReleased
+                            ? 'text-muted-foreground'
+                            : 'text-foreground'
+                    } ${isDone ? 'line-through decoration-muted-foreground/60' : ''}`}
+                >
+                    {item.title}
+                </p>
 
-                {(item.start_time || item.duration_min !== null || progress) && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
-                        {item.start_time && <span>{item.start_time.slice(0, 5)}</span>}
-                        {item.duration_min !== null && <span>{item.duration_min} min</span>}
-                        {progress && <span>{progress}</span>}
+                {(item.project !== null ||
+                    item.start_time !== null ||
+                    item.duration_min !== null ||
+                    isReleased) && (
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-bold text-muted-foreground tabular-nums">
+                        {item.project && (
+                            <span className="flex min-w-0 items-center gap-1 rounded-full border border-border/80 bg-background/50 px-1.5 py-0.5 text-[10px] font-black tracking-wider uppercase">
+                                <span
+                                    aria-hidden="true"
+                                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground"
+                                    style={
+                                        item.project.color
+                                            ? {
+                                                  backgroundColor:
+                                                      item.project.color,
+                                              }
+                                            : undefined
+                                    }
+                                />
+                                <span className="truncate">
+                                    {item.project.name}
+                                </span>
+                            </span>
+                        )}
+                        {item.start_time && (
+                            <span className="flex items-center gap-1">
+                                <Clock className="size-3" aria-hidden="true" />
+                                {item.start_time.slice(0, 5)}
+                            </span>
+                        )}
+                        {item.duration_min !== null && (
+                            <span>{item.duration_min} min</span>
+                        )}
+                        {isReleased && (
+                            <span className="text-[10px] font-black tracking-wider uppercase">
+                                Saltado
+                            </span>
+                        )}
+                    </div>
+                )}
+
+                {progress !== '' && (
+                    <div className="flex items-center gap-2">
+                        {percent !== null && (
+                            <Progress
+                                value={percent}
+                                aria-label={`Progreso de «${item.title}»: ${percent}%`}
+                                className="h-1 w-20 shrink-0 bg-border"
+                            />
+                        )}
+                        <span className="text-[10px] font-bold text-muted-foreground tabular-nums">
+                            {progress}
+                        </span>
                     </div>
                 )}
 
@@ -124,14 +240,16 @@ export default function DayItemRow({ item, depth, onDone, onSkip, onRestore, onE
                     <button
                         type="button"
                         onClick={() => setNoteOpen(true)}
-                        className="w-fit text-left text-xs font-bold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                        className="w-fit rounded text-left text-xs font-bold text-muted-foreground underline-offset-2 transition hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
                         Agregar nota
                     </button>
                 )}
 
                 {isDone && !noteOpen && item.closing_note && (
-                    <p className="text-xs italic text-muted-foreground">“{item.closing_note}”</p>
+                    <p className="text-xs text-muted-foreground italic">
+                        “{item.closing_note}”
+                    </p>
                 )}
 
                 {isDone && noteOpen && (
@@ -143,13 +261,14 @@ export default function DayItemRow({ item, depth, onDone, onSkip, onRestore, onE
                                 if (e.key === 'Enter') saveNote();
                             }}
                             placeholder="¿cómo te sentiste?"
+                            aria-label="Nota de cierre"
                             autoFocus
-                            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                            className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         />
                         <button
                             type="button"
                             onClick={saveNote}
-                            className="h-11 rounded-lg bg-primary px-4 text-xs font-black text-white transition hover:bg-primary/90"
+                            className="h-11 rounded-lg bg-primary px-4 text-xs font-black text-white transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
                             Guardar
                         </button>
@@ -157,33 +276,114 @@ export default function DayItemRow({ item, depth, onDone, onSkip, onRestore, onE
                 )}
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-0.5">
-                <button type="button" onClick={() => onMove('up')} aria-label="Subir" className={ICON_ACTION_CLASS}>
-                    <span className="material-symbols-outlined text-[18px]">arrow_upward</span>
-                </button>
-                <button type="button" onClick={() => onMove('down')} aria-label="Bajar" className={ICON_ACTION_CLASS}>
-                    <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
-                </button>
-                <button type="button" onClick={onEdit} className={ACTION_CLASS}>
-                    Editar
-                </button>
-                {isReleased ? (
-                    <button type="button" onClick={onRestore} className={ACTION_CLASS}>
-                        Restaurar
+            {item.media?.cover_url && (
+                <img
+                    src={item.media.cover_url}
+                    alt=""
+                    loading="lazy"
+                    className="h-14 w-10 shrink-0 rounded-md object-cover ring-1 ring-border"
+                />
+            )}
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button
+                        type="button"
+                        aria-label={`Acciones de «${item.title}»`}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                    >
+                        <MoreHorizontal className="size-4" aria-hidden="true" />
                     </button>
-                ) : (
-                    !isDone && (
-                        <button type="button" onClick={onSkip} className={ACTION_CLASS}>
-                            Saltear
-                        </button>
-                    )
-                )}
-                {item.rule_id === null && (
-                    <button type="button" onClick={onDelete} className={ACTION_CLASS}>
-                        Eliminar
-                    </button>
-                )}
-            </div>
-        </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                    align="end"
+                    className="w-44 border-border bg-card text-foreground"
+                >
+                    <DropdownMenuItem
+                        className={MENU_ITEM_CLASS}
+                        onSelect={onEdit}
+                    >
+                        <Pencil
+                            className={MENU_ICON_CLASS}
+                            aria-hidden="true"
+                        />
+                        Editar
+                    </DropdownMenuItem>
+
+                    {isReleased ? (
+                        <DropdownMenuItem
+                            className={MENU_ITEM_CLASS}
+                            onSelect={onRestore}
+                        >
+                            <RotateCcw
+                                className={MENU_ICON_CLASS}
+                                aria-hidden="true"
+                            />
+                            Restaurar
+                        </DropdownMenuItem>
+                    ) : (
+                        !isDone && (
+                            <DropdownMenuItem
+                                className={MENU_ITEM_CLASS}
+                                onSelect={onSkip}
+                            >
+                                <SkipForward
+                                    className={MENU_ICON_CLASS}
+                                    aria-hidden="true"
+                                />
+                                Saltear
+                            </DropdownMenuItem>
+                        )
+                    )}
+
+                    <DropdownMenuItem
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => onMove('up')}
+                    >
+                        <ArrowUp
+                            className={MENU_ICON_CLASS}
+                            aria-hidden="true"
+                        />
+                        Subir
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => onMove('down')}
+                    >
+                        <ArrowDown
+                            className={MENU_ICON_CLASS}
+                            aria-hidden="true"
+                        />
+                        Bajar
+                    </DropdownMenuItem>
+
+                    {item.rule_id === null ? (
+                        <>
+                            <DropdownMenuSeparator className="bg-border" />
+                            <DropdownMenuItem
+                                className={`${MENU_ITEM_CLASS} text-primary focus:bg-primary/10 focus:text-primary`}
+                                onSelect={onDelete}
+                            >
+                                <Trash2
+                                    className={MENU_ICON_CLASS}
+                                    aria-hidden="true"
+                                />
+                                Eliminar
+                            </DropdownMenuItem>
+                        </>
+                    ) : (
+                        <>
+                            <DropdownMenuSeparator className="bg-border" />
+                            <DropdownMenuItem
+                                disabled
+                                className="px-2 py-1.5 text-[10px] leading-snug font-bold whitespace-normal text-muted-foreground"
+                            >
+                                Viene de una regla: no se puede eliminar.
+                            </DropdownMenuItem>
+                        </>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </article>
     );
 }

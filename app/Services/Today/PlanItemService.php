@@ -7,11 +7,17 @@ use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PlanItemService
 {
+    /**
+     * Mensaje único para el rechazo de mover una ocurrencia entre días.
+     */
+    public const RULE_CROSS_DAY_MESSAGE = 'Las ocurrencias de una regla no se mueven entre días; editalas desde la plantilla o saltealas.';
+
     public function __construct(private readonly MediaEntryService $media) {}
 
     /**
@@ -205,5 +211,162 @@ class PlanItemService
                 DayItem::whereKey($id)->update(['position' => $position]);
             }
         });
+    }
+
+    /**
+     * Reubica el ítem dentro de su día: otro ancla o otra posición.
+     *
+     * Cambiar de día solo se permite a los ítems sueltos. Una ocurrencia de
+     * regla se quedaría además duplicada, porque `ensure()` vuelve a
+     * materializar la regla en el día destino: por eso se rechaza en vez de
+     * separarla de la regla (se edita desde la plantilla o se saltea).
+     * Dentro del mismo día solo se corta la cadena cuando cambia el ancla,
+     * porque una cadena pertenece al grupo del ítem al que apunta.
+     */
+    public function schedule(DayItem $item, Day $targetDay, string $anchor, ?int $position): DayItem
+    {
+        $dayChanged = (int) $item->day_id !== (int) $targetDay->id;
+
+        if ($dayChanged && $item->rule_id !== null) {
+            throw ValidationException::withMessages([
+                'date' => self::RULE_CROSS_DAY_MESSAGE,
+            ]);
+        }
+
+        return DB::transaction(function () use ($item, $targetDay, $anchor, $position, $dayChanged): DayItem {
+            $sourceDayId = (int) $item->day_id;
+            $sourceAnchor = (string) $item->anchor;
+            $sourceAfterItemId = $item->after_item_id;
+            $anchorChanged = $item->anchor !== $anchor;
+
+            $item->day_id = (int) $targetDay->id;
+            $item->anchor = $anchor;
+
+            if ($dayChanged || $anchorChanged) {
+                $item->after_item_id = null;
+            }
+
+            $item->save();
+
+            $this->reindexGroup($item, $position);
+
+            /** @var array<string, array{0: int, 1: string, 2: int|null}> $sourceGroups */
+            $sourceGroups = [];
+
+            // Los hijos directos se quedan en el día de origen: solo pierden el
+            // puntero al padre que se fue, para no quedar ineditables.
+            if ($dayChanged) {
+                $sourceGroups = $this->detachChildren($item);
+            }
+
+            // Los huecos que deja el ítem (o el grupo que cambia de ancla) se
+            // cierran para que las posiciones sigan siendo consecutivas.
+            if ($dayChanged || $anchorChanged) {
+                $key = $this->groupKey($sourceDayId, $sourceAnchor, $sourceAfterItemId);
+                $sourceGroups[$key] = [$sourceDayId, $sourceAnchor, $sourceAfterItemId];
+            }
+
+            foreach ($sourceGroups as [$groupDayId, $groupAnchor, $groupAfterItemId]) {
+                $this->reindexSiblings($groupDayId, $groupAnchor, $groupAfterItemId);
+            }
+
+            return $item->refresh();
+        });
+    }
+
+    /**
+     * Suelta los hijos directos del ítem y devuelve los grupos que hay que
+     * renumerar en el día de origen.
+     *
+     * @return array<string, array{0: int, 1: string, 2: int|null}>
+     */
+    private function detachChildren(DayItem $item): array
+    {
+        /** @var array<string, array{0: int, 1: string, 2: int|null}> $groups */
+        $groups = [];
+
+        $children = DayItem::query()
+            ->where('after_item_id', $item->getKey())
+            ->get();
+
+        foreach ($children as $child) {
+            $child->update(['after_item_id' => null]);
+
+            $dayId = (int) $child->day_id;
+            $anchor = (string) $child->anchor;
+
+            $groups[$this->groupKey($dayId, $anchor, null)] = [$dayId, $anchor, null];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Inserta el ítem en la posición pedida (o al final) y renumera su grupo.
+     */
+    private function reindexGroup(DayItem $item, ?int $position): void
+    {
+        /** @var list<int> $siblingIds */
+        $siblingIds = $this->groupQuery((int) $item->day_id, (string) $item->anchor, $item->after_item_id)
+            ->whereKeyNot($item->getKey())
+            ->orderBy('position')
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        $index = $position === null
+            ? count($siblingIds)
+            : max(0, min($position, count($siblingIds)));
+
+        array_splice($siblingIds, $index, 0, [$item->getKey()]);
+
+        $this->writePositions($siblingIds);
+    }
+
+    /**
+     * Renumera un grupo de hermanos sin insertar nada.
+     */
+    private function reindexSiblings(int $dayId, string $anchor, ?int $afterItemId): void
+    {
+        /** @var list<int> $ids */
+        $ids = $this->groupQuery($dayId, $anchor, $afterItemId)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        $this->writePositions($ids);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function writePositions(array $ids): void
+    {
+        foreach ($ids as $position => $id) {
+            DayItem::whereKey($id)->update(['position' => $position]);
+        }
+    }
+
+    /**
+     * Hermanos del ítem: mismo día y misma cadena, o misma ancla si está suelto.
+     */
+    private function groupQuery(int $dayId, string $anchor, ?int $afterItemId): Builder
+    {
+        $query = DayItem::query()->where('day_id', $dayId);
+
+        if ($afterItemId !== null) {
+            return $query->where('after_item_id', $afterItemId);
+        }
+
+        return $query->whereNull('after_item_id')->where('anchor', $anchor);
+    }
+
+    /**
+     * Clave estable para deduplicar grupos a renumerar.
+     */
+    private function groupKey(int $dayId, string $anchor, ?int $afterItemId): string
+    {
+        return $dayId.'|'.$anchor.'|'.($afterItemId === null ? 'null' : (string) $afterItemId);
     }
 }

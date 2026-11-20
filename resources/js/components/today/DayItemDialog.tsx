@@ -35,6 +35,8 @@ interface Props {
     items: PlanItem[];
     item: PlanItem | null;
     initialKind: PlanItemKind;
+    /** Momento del día con el que abre un alta (por ejemplo, desde un tramo vacío). */
+    initialAnchor?: string;
     /** Tarea ya elegida al abrir el alta (por ejemplo, desde la bandeja). */
     initialTask?: TaskSearchResult | null;
     /** Props de Inertia a refrescar tras guardar; `null` no refresca nada. */
@@ -53,6 +55,7 @@ export default function DayItemDialog({
     items,
     item,
     initialKind,
+    initialAnchor = 'no_anchor',
     initialTask = null,
     reloadOnly = ['day'],
 }: Props) {
@@ -64,7 +67,7 @@ export default function DayItemDialog({
     );
     const [media, setMedia] = useState<MediaOption | null>(item?.media ?? null);
     const [trigger, setTrigger] = useState(
-        item?.after_item_id ? `after:${item.after_item_id}` : `anchor:${item?.anchor ?? 'no_anchor'}`,
+        item?.after_item_id ? `after:${item.after_item_id}` : `anchor:${item?.anchor ?? initialAnchor}`,
     );
     const [startTime, setStartTime] = useState(item?.start_time?.slice(0, 5) ?? '');
     const [duration, setDuration] = useState(item?.duration_min !== null && item?.duration_min !== undefined ? String(item.duration_min) : '');

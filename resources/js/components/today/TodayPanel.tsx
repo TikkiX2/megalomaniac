@@ -22,7 +22,7 @@ const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'applic
 
 export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
     const items = day?.items ?? [];
-    const [dialog, setDialog] = useState<{ kind: PlanItemKind; item: PlanItem | null } | null>(null);
+    const [dialog, setDialog] = useState<{ kind: PlanItemKind; item: PlanItem | null; anchor: string } | null>(null);
 
     const refreshDay = () => router.reload({ only: ['day'] });
 
@@ -74,19 +74,20 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
     return (
         <section className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xl sm:p-5">
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="text-lg font-black tracking-tight text-white">Hoy</h2>
+                <h2 className="text-lg font-black tracking-tight text-foreground">Hoy</h2>
                 <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{fecha}</span>
             </header>
 
             <DaySequence
                 items={items}
+                showNow
                 onDone={toggleDone}
                 onSkip={(item) => void send(`/today/items/${item.id}/skip`, 'POST', {})}
                 onRestore={(item) => void send(`/today/items/${item.id}/restore`, 'POST', {})}
-                onEdit={(item) => setDialog({ kind: item.kind, item })}
+                onEdit={(item) => setDialog({ kind: item.kind, item, anchor: item.anchor })}
                 onDelete={removeItem}
                 onMove={(item, direction) => void send(`/today/items/${item.id}/move`, 'PATCH', { direction })}
-                onAddObligation={() => setDialog({ kind: 'obligation', item: null })}
+                onAddAtAnchor={(anchor) => setDialog({ kind: 'obligation', item: null, anchor })}
             />
 
             <div className="flex flex-wrap gap-2 border-t border-border pt-3">
@@ -94,8 +95,8 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
                     <button
                         key={action.kind}
                         type="button"
-                        onClick={() => setDialog({ kind: action.kind, item: null })}
-                        className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary"
+                        onClick={() => setDialog({ kind: action.kind, item: null, anchor: 'no_anchor' })}
+                        className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary motion-reduce:transition-none"
                     >
                         + {action.label}
                     </button>
@@ -121,6 +122,7 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
                     items={items}
                     item={dialog.item}
                     initialKind={dialog.kind}
+                    initialAnchor={dialog.anchor}
                 />
             )}
         </section>

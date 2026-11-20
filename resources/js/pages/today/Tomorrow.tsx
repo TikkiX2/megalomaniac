@@ -80,9 +80,12 @@ export default function Tomorrow({
     filters,
 }: Props) {
     const items = dia?.items ?? [];
-    const [dialog, setDialog] = useState<{ kind: PlanItemKind; item: PlanItem | null; task: TaskSearchResult | null } | null>(
-        null,
-    );
+    const [dialog, setDialog] = useState<{
+        kind: PlanItemKind;
+        item: PlanItem | null;
+        task: TaskSearchResult | null;
+        anchor: string;
+    } | null>(null);
 
     const refresh = () => router.reload({ only: ['dia', 'pendientesAyer'] });
 
@@ -125,8 +128,8 @@ export default function Tomorrow({
         void send(`/today/items/${item.id}`, 'DELETE');
     };
 
-    const openCreate = (kind: PlanItemKind, task: TaskSearchResult | null = null) => {
-        setDialog({ kind, item: null, task });
+    const openCreate = (kind: PlanItemKind, task: TaskSearchResult | null = null, anchor = 'no_anchor') => {
+        setDialog({ kind, item: null, task, anchor });
     };
 
     /** Cambiar de día remonta el planner (sin preserveState). */
@@ -229,10 +232,10 @@ export default function Tomorrow({
                         onDone={toggleDone}
                         onSkip={(item) => void send(`/today/items/${item.id}/skip`, 'POST', {})}
                         onRestore={(item) => void send(`/today/items/${item.id}/restore`, 'POST', {})}
-                        onEdit={(item) => setDialog({ kind: item.kind, item, task: null })}
+                        onEdit={(item) => setDialog({ kind: item.kind, item, task: null, anchor: item.anchor })}
                         onDelete={removeItem}
                         onMove={(item, direction) => void send(`/today/items/${item.id}/move`, 'PATCH', { direction })}
-                        onAddObligation={() => openCreate('obligation')}
+                        onAddAtAnchor={(anchor) => openCreate('obligation', null, anchor)}
                         emptyMessage="No hay ítems sueltos para este día."
                     />
 
@@ -280,6 +283,7 @@ export default function Tomorrow({
                         items={items}
                         item={dialog.item}
                         initialKind={dialog.kind}
+                        initialAnchor={dialog.anchor}
                         initialTask={dialog.task}
                         reloadOnly={['dia']}
                     />
