@@ -224,3 +224,13 @@ test('rechaza encadenar a un item de otro usuario', function () {
     $this->patch("/today/items/{$item->id}", ['after_item_id' => $ajeno->id])
         ->assertSessionHasErrors('after_item_id');
 });
+
+test('devuelve los errores de validación del alta en español', function () {
+    $this->postJson('/today/items', ['date' => '2026-11-24', 'kind' => 'task'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.task_id.0', 'Elegí la tarea que querés programar.');
+
+    $this->postJson('/today/items', ['date' => '2026-11-24', 'kind' => 'obligation'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.title.0', 'La obligación necesita un título.');
+});

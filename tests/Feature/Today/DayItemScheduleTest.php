@@ -332,3 +332,23 @@ test('valida fecha ancla y posición', function () {
 
     expect($item->fresh()->day_id)->toBe($this->day->id);
 });
+
+test('devuelve los errores de validación del schedule en español', function () {
+    $item = DayItem::factory()->create(['day_id' => $this->day->id]);
+
+    $this->patchJson("/today/items/{$item->id}/schedule", ['anchor' => 'wake_up'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.date.0', 'La fecha destino es obligatoria.');
+
+    $this->patchJson("/today/items/{$item->id}/schedule", ['date' => '2026-11-25'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.anchor.0', 'El momento del día es obligatorio.');
+
+    $this->patchJson("/today/items/{$item->id}/schedule", ['date' => '2026-11-25', 'anchor' => 'mediodia'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.anchor.0', 'El momento del día elegido no es válido.');
+
+    $this->patchJson("/today/items/{$item->id}/schedule", ['date' => '2026-11-25', 'anchor' => 'wake_up', 'position' => -1])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.position.0', 'La posición no puede ser negativa.');
+});

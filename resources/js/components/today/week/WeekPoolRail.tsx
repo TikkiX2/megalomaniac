@@ -74,7 +74,7 @@ function WeekPoolTaskRow({
                 ref={setNodeRef}
                 data-week-item={`pool-${task.id}`}
                 style={{ transform: CSS.Translate.toString(transform) }}
-                className={`min-w-0 flex-1 ${isDragging ? 'opacity-40' : ''}`}
+                className={`min-w-0 flex-1 ${isDragging ? 'opacity-0' : ''}`}
             >
                 <WeekDragCard
                     title={task.title}
@@ -101,6 +101,7 @@ function WeekPoolTaskRow({
                             <WeekMoveMenu
                                 label={task.title}
                                 options={dayOptions}
+                                scheduledDates={task.scheduled_dates}
                                 disabled={moveDisabled}
                                 onMove={(date) => onMove(payload, date)}
                             />

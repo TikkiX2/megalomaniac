@@ -31,4 +31,20 @@ class ScheduleDayItemRequest extends FormRequest
             'position' => ['nullable', 'integer', 'min:0'],
         ];
     }
+
+    /**
+     * El menú "Mover a…" y el arrastre muestran el primer mensaje del server:
+     * en español para que un 422 no llegue como "The date field is required".
+     */
+    public function messages(): array
+    {
+        return [
+            'date.required' => 'La fecha destino es obligatoria.',
+            'date.date_format' => 'La fecha destino debe tener el formato AAAA-MM-DD.',
+            'anchor.required' => 'El momento del día es obligatorio.',
+            'anchor.in' => 'El momento del día elegido no es válido.',
+            'position.integer' => 'La posición debe ser un número entero.',
+            'position.min' => 'La posición no puede ser negativa.',
+        ];
+    }
 }

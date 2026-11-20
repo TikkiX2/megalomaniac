@@ -13,7 +13,8 @@ import {
     type DragStartEvent,
     type ScreenReaderInstructions,
 } from '@dnd-kit/core';
-import { useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDayColumn from './WeekDayColumn';
 import WeekDragCard from './WeekDragCard';
@@ -36,6 +37,13 @@ interface Props {
     onOpenPool: () => void;
     onRemoveTask: (taskId: number) => Promise<boolean>;
 }
+
+/**
+ * A dónde va el foco cuando el movimiento termina. Es explícito por origen:
+ * un ítem de día que cambia de fecha desaparece del DOM y el foco vuelve a la
+ * columna destino; una tarea del pool sigue en el rail y conserva su botón.
+ */
+type MoveFocusTarget = 'day' | 'origin';
 
 /** Anuncios para lectores de pantalla: dnd-kit los emite en cada fase. */
 const SCREEN_READER_INSTRUCTIONS: ScreenReaderInstructions = {
@@ -71,6 +79,44 @@ function describePayload(
     return `«${payload.item.title}» de ${labelByDate.get(payload.date) ?? payload.date}`;
 }
 
+/** Aviso del tablero: error de escritura o resultado informativo. */
+function BoardBanner({
+    tone,
+    message,
+    onDismiss,
+}: {
+    tone: 'error' | 'info';
+    message: string;
+    onDismiss: () => void;
+}) {
+    const palette =
+        tone === 'error'
+            ? 'border-destructive/40 bg-destructive/10'
+            : 'border-primary/40 bg-primary/5';
+
+    return (
+        <div
+            role={tone === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${palette}`}
+        >
+            <p className="min-w-0 flex-1 text-[11px] font-bold text-foreground">
+                {message}
+            </p>
+            <button
+                type="button"
+                onClick={onDismiss}
+                aria-label="Descartar aviso"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+        </div>
+    );
+}
+
+/** Los avisos no se quedan pegados: se descartan solos a los 8 segundos. */
+const FEEDBACK_TIMEOUT_MS = 8000;
+
 /**
  * Tablero semanal con arrastre. El `DndContext` vive aquí y solo los días son
  * destinos: una tarea del pool se programa (`POST /today/items`) y un ítem de
@@ -90,7 +136,7 @@ export default function WeekBoard({
     const [activeDrag, setActiveDrag] = useState<WeekDragPayload | null>(null);
     const [isMoving, setIsMoving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [announcement, setAnnouncement] = useState('');
+    const [notice, setNotice] = useState<string | null>(null);
 
     const dayOptions = days.map((day) => ({
         date: day.date,
@@ -98,6 +144,19 @@ export default function WeekBoard({
     }));
     const labelByDate = new Map(days.map((day) => [day.date, day.label]));
     const moveDisabled = isMoving;
+
+    useEffect(() => {
+        if (notice === null && error === null) {
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            setNotice(null);
+            setError(null);
+        }, FEEDBACK_TIMEOUT_MS);
+
+        return () => clearTimeout(timer);
+    }, [notice, error]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -116,6 +175,7 @@ export default function WeekBoard({
     const runMove = async (
         payload: WeekDragPayload,
         date: string,
+        focusTarget: MoveFocusTarget,
     ): Promise<WeekMoveResult> => {
         const label = labelByDate.get(date) ?? date;
         const title =
@@ -123,11 +183,18 @@ export default function WeekBoard({
                 ? payload.task.title
                 : payload.item.title;
 
+        // Nodo que tenía el foco: si el movimiento lo desmonta, el foco no
+        // puede quedarse ahí y el tablero lo reubica.
+        const activator =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+
         // Un ítem de día ya está en su sitio: repetir el PATCH con el ancla por
         // defecto cortaría la cadena sin que el usuario lo pidiera.
         if (payload.kind === 'day-item' && payload.date === date) {
-            setAnnouncement(`«${title}» ya está en ${label}.`);
             setError(null);
+            setNotice(`«${title}» ya está en ${label}. No cambia el día.`);
 
             return { ok: true };
         }
@@ -136,15 +203,15 @@ export default function WeekBoard({
             payload.kind === 'pool-task' &&
             payload.task.scheduled_dates.includes(date)
         ) {
-            setAnnouncement(`«${title}» ya está programada el ${label}.`);
             setError(null);
+            setNotice(`«${title}» ya está programada ese día.`);
 
             return { ok: true };
         }
 
         setIsMoving(true);
         setError(null);
-        setAnnouncement('');
+        setNotice(null);
 
         const result =
             payload.kind === 'pool-task'
@@ -157,17 +224,27 @@ export default function WeekBoard({
             return result;
         }
 
-        setAnnouncement(`«${title}» movida a ${label}.`);
-        focusDay(date);
+        setNotice(`«${title}» movida a ${label}.`);
+
+        // Solo un ítem de día se va del DOM. Si el asa o el botón que disparó
+        // la acción sigue en pie, el foco se queda donde estaba.
+        if (
+            focusTarget === 'day' &&
+            (activator === null || activator.isConnected === false)
+        ) {
+            focusDay(date);
+        }
 
         return result;
     };
 
-    /** Camino del menú "Mover a…": el error se muestra dentro del menú. */
-    const moveFromMenu = (
-        payload: WeekDragPayload,
-        date: string,
-    ): Promise<WeekMoveResult> => runMove(payload, date);
+    /** Origen día: el ítem puede desaparecer de su columna. */
+    const moveDayItem = (payload: WeekDragPayload, date: string) =>
+        runMove(payload, date, 'day');
+
+    /** Origen pool: la tarjeta sigue en el rail, el foco no se mueve al día. */
+    const movePoolTask = (payload: WeekDragPayload, date: string) =>
+        runMove(payload, date, 'origin');
 
     const handleDragStart = (event: DragStartEvent) => {
         const payload = event.active.data.current?.week as
@@ -193,12 +270,15 @@ export default function WeekBoard({
         const date = dayDateFromDropId(event.over?.id);
 
         if (date === null) {
-            setAnnouncement('Soltaste fuera de un día. No se movió nada.');
+            setError(null);
+            setNotice('Soltaste fuera de un día. No se movió nada.');
 
             return;
         }
 
-        void runMove(payload, date).then((result) => {
+        const move = payload.kind === 'pool-task' ? movePoolTask : moveDayItem;
+
+        void move(payload, date).then((result) => {
             if (!result.ok) {
                 setError(result.message);
             }
@@ -249,17 +329,20 @@ export default function WeekBoard({
     return (
         <div className="flex flex-col gap-2">
             {error !== null && (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-[11px] font-bold text-foreground"
-                >
-                    {error}
-                </p>
+                <BoardBanner
+                    tone="error"
+                    message={error}
+                    onDismiss={() => setError(null)}
+                />
             )}
 
-            <p className="sr-only" role="status" aria-live="polite">
-                {announcement}
-            </p>
+            {notice !== null && (
+                <BoardBanner
+                    tone="info"
+                    message={notice}
+                    onDismiss={() => setNotice(null)}
+                />
+            )}
 
             <DndContext
                 sensors={sensors}
@@ -286,7 +369,7 @@ export default function WeekBoard({
                                     day={day}
                                     dayOptions={dayOptions}
                                     onAdd={onAdd}
-                                    onMove={moveFromMenu}
+                                    onMove={moveDayItem}
                                     moveDisabled={moveDisabled}
                                 />
                             ))}
@@ -303,7 +386,7 @@ export default function WeekBoard({
                         onClearFilters={onClearFilters}
                         onOpenPool={onOpenPool}
                         onRemoveTask={onRemoveTask}
-                        onMove={moveFromMenu}
+                        onMove={movePoolTask}
                     />
                 </div>
 

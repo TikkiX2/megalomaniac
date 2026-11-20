@@ -1,5 +1,5 @@
 import { ArrowRightLeft } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { WeekMoveResult } from './weekSchedule';
 
 export interface DayMoveOption {
@@ -11,8 +11,10 @@ interface Props {
     /** Nombre del ítem para las etiquetas accesibles. */
     label: string;
     options: DayMoveOption[];
-    /** Día actual del ítem: se marca en el select y no se puede reenviar. */
+    /** Día actual del ítem: se marca y no se puede volver a elegir. */
     currentDate?: string | null;
+    /** Días donde la tarea del pool ya está programada: tampoco se ofrecen. */
+    scheduledDates?: string[];
     disabled?: boolean;
     onMove: (date: string) => Promise<WeekMoveResult>;
 }
@@ -24,11 +26,16 @@ const FIELD_LABEL_CLASS =
  * Alternativa accesible al arrastre: elegir día y mover con botones. Es el
  * camino de teclado y el único fiable en móvil, donde el drag nativo del
  * navegador pelea con el scroll horizontal del tablero.
+ *
+ * Los días que no cambiarían nada (el día actual de un ítem, una fecha donde
+ * la tarea ya está programada) se ofrecen deshabilitados y rotulados: antes
+ * el envío se descartaba en silencio.
  */
 export default function WeekMoveMenu({
     label,
     options,
     currentDate = null,
+    scheduledDates = [],
     disabled = false,
     onMove,
 }: Props) {
@@ -38,11 +45,24 @@ export default function WeekMoveMenu({
     const [moving, setMoving] = useState(false);
     const selectId = useId();
     const panelId = useId();
+    const toggleRef = useRef<HTMLButtonElement>(null);
 
+    /** Cierra el panel y devuelve el foco al botón que lo abrió. */
     const close = () => {
         setOpen(false);
         setDate('');
         setError(null);
+
+        // El panel (y su botón "Cancelar") desaparece: sin esto el foco cae al
+        // `body`. Si el ítem se movió a otro día, el propio panel ya no existe
+        // y el tablero se encarga de llevar el foco a la columna destino.
+        requestAnimationFrame(() => {
+            const toggle = toggleRef.current;
+
+            if (toggle?.isConnected === true) {
+                toggle.focus();
+            }
+        });
     };
 
     const submit = async () => {
@@ -64,9 +84,35 @@ export default function WeekMoveMenu({
         close();
     };
 
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'Escape' || !open) {
+            return;
+        }
+
+        event.stopPropagation();
+        close();
+    };
+
+    const blockedLabel = (option: DayMoveOption): string => {
+        if (currentDate !== null && option.date === currentDate) {
+            return ' (actual)';
+        }
+
+        if (scheduledDates.includes(option.date)) {
+            return ' (ya programada)';
+        }
+
+        return '';
+    };
+
+    const isBlocked = (option: DayMoveOption): boolean =>
+        (currentDate !== null && option.date === currentDate) ||
+        scheduledDates.includes(option.date);
+
     return (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1" onKeyDown={handleKeyDown}>
             <button
+                ref={toggleRef}
                 type="button"
                 onClick={() => (open ? close() : setOpen(true))}
                 disabled={disabled}
@@ -97,10 +143,13 @@ export default function WeekMoveMenu({
                     >
                         <option value="">Elegí un día…</option>
                         {options.map((option) => (
-                            <option key={option.date} value={option.date}>
-                                {option.date === currentDate
-                                    ? `${option.label} (actual)`
-                                    : option.label}
+                            <option
+                                key={option.date}
+                                value={option.date}
+                                disabled={isBlocked(option)}
+                            >
+                                {option.label}
+                                {blockedLabel(option)}
                             </option>
                         ))}
                     </select>

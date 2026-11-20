@@ -81,7 +81,7 @@ function WeekDayItemRow({
             tabIndex={-1}
             style={{ transform: CSS.Translate.toString(transform) }}
             className={`rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                isDragging ? 'opacity-40' : ''
+                isDragging ? 'opacity-0' : ''
             }`}
         >
             <WeekDragCard
