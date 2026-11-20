@@ -119,7 +119,7 @@ export default function WeekMoveMenu({
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}
                 aria-label={`Mover «${label}» a otro día`}
-                className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                className="flex h-11 items-center gap-1 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none lg:h-7 lg:px-1.5"
             >
                 <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
                 Mover a…
@@ -130,7 +130,7 @@ export default function WeekMoveMenu({
                     id={panelId}
                     role="group"
                     aria-label={`Mover «${label}» a otro día`}
-                    className="flex flex-col gap-1.5 rounded-lg border border-border bg-background/80 p-1.5"
+                    className="flex flex-col gap-1.5 rounded-lg border border-border bg-background/80 p-1.5 duration-150 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1"
                 >
                     <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
                         Día
@@ -139,7 +139,7 @@ export default function WeekMoveMenu({
                         id={selectId}
                         value={date}
                         onChange={(event) => setDate(event.target.value)}
-                        className="h-8 w-full rounded-md border border-border bg-card px-1.5 text-[11px] font-bold text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="h-11 w-full rounded-md border border-border bg-card px-2 text-[11px] font-bold text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:h-8 lg:px-1.5"
                     >
                         <option value="">Elegí un día…</option>
                         {options.map((option) => (
@@ -168,7 +168,7 @@ export default function WeekMoveMenu({
                             type="button"
                             onClick={() => void submit()}
                             disabled={date === '' || moving || disabled}
-                            className="flex h-7 flex-1 items-center justify-center rounded-md bg-primary px-2 text-[10px] font-black text-white transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                            className="flex h-11 flex-1 items-center justify-center rounded-md bg-primary px-2 text-[10px] font-black text-white transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none lg:h-7"
                         >
                             {moving ? 'Moviendo…' : 'Mover'}
                         </button>
@@ -176,7 +176,7 @@ export default function WeekMoveMenu({
                             type="button"
                             onClick={close}
                             disabled={moving}
-                            className="flex h-7 items-center justify-center rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                            className="flex h-11 items-center justify-center rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none lg:h-7"
                         >
                             Cancelar
                         </button>

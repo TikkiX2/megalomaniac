@@ -11,6 +11,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { csrfHeaders } from '@/lib/csrf';
 import type {
     ActiveFilters,
@@ -72,6 +73,8 @@ export default function WeekPoolDrawer({
     const [results, setResults] = useState<TaskRow[]>([]);
     const [searching, setSearching] = useState(false);
     const [searchFailed, setSearchFailed] = useState(false);
+    /** Reintento de búsqueda: cambia la dependencia del efecto sin tocar `q`. */
+    const [searchNonce, setSearchNonce] = useState(0);
     const [announcement, setAnnouncement] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [addingId, setAddingId] = useState<number | null>(null);
@@ -79,6 +82,8 @@ export default function WeekPoolDrawer({
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const poolSectionRef = useRef<HTMLElement>(null);
     const candidatesSectionRef = useRef<HTMLElement>(null);
+    // En el teléfono el drawer entra desde abajo, como una hoja.
+    const isMobile = useIsMobile();
 
     // Clave derivada de filters: cambia cuando cambia un filtro y sirve como
     // cache-buster para no reusar la respuesta de filtros anteriores.
@@ -139,7 +144,7 @@ export default function WeekPoolDrawer({
                 clearTimeout(timer.current);
             }
         };
-    }, [q, filtersKey, open]);
+    }, [q, filtersKey, open, searchNonce]);
 
     const handleOpenChange = (next: boolean) => {
         if (!next) {
@@ -367,9 +372,19 @@ export default function WeekPoolDrawer({
     return (
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent
-                side="right"
-                className="w-full gap-0 border-border bg-background p-0 sm:max-w-md"
+                side={isMobile ? 'bottom' : 'right'}
+                className={
+                    isMobile
+                        ? 'h-[85dvh] max-h-[85dvh] w-full gap-0 rounded-t-2xl border-t border-border bg-background p-0'
+                        : 'w-full gap-0 border-border bg-background p-0 sm:max-w-md'
+                }
             >
+                {isMobile && (
+                    <div
+                        aria-hidden="true"
+                        className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border"
+                    />
+                )}
                 <SheetHeader className="border-b border-border p-4 pr-12">
                     <SheetTitle className="text-foreground">
                         Añadir tareas
@@ -475,26 +490,82 @@ export default function WeekPoolDrawer({
                         </div>
 
                         {!searching && searchFailed && (
-                            <p
+                            <div
                                 role="alert"
-                                className="rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] font-bold text-foreground"
+                                className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-2"
                             >
-                                No se pudo buscar. Probá de nuevo.
-                            </p>
+                                <p className="text-[11px] font-bold text-foreground">
+                                    No se pudo buscar. Probá de nuevo.
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setSearchFailed(false);
+                                        setSearching(q.trim() !== '');
+                                        setAnnouncement('');
+                                        setSearchNonce((nonce) => nonce + 1);
+                                    }}
+                                    className="h-11 self-start border-border"
+                                >
+                                    Reintentar
+                                </Button>
+                            </div>
                         )}
 
                         {!searching &&
                             !searchFailed &&
                             visibleCandidates.length === 0 && (
-                                <p className="text-sm text-muted-foreground">
-                                    {searchingTerm
-                                        ? hasActiveFilters
-                                            ? NO_FILTER_MATCHES
-                                            : 'No hay tareas que coincidan con la búsqueda.'
-                                        : hasActiveFilters
-                                          ? NO_FILTER_MATCHES
-                                          : 'No hay pendientes para agregar.'}
-                                </p>
+                                <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border px-3 py-3">
+                                    <p className="text-sm text-muted-foreground">
+                                        {searchingTerm
+                                            ? hasActiveFilters
+                                                ? NO_FILTER_MATCHES
+                                                : 'No hay tareas que coincidan con la búsqueda.'
+                                            : hasActiveFilters
+                                              ? NO_FILTER_MATCHES
+                                              : 'No hay pendientes para agregar.'}
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {searchingTerm && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => search('')}
+                                                className="h-11 border-border"
+                                            >
+                                                Limpiar búsqueda
+                                            </Button>
+                                        )}
+                                        {hasActiveFilters && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={clearFilters}
+                                                className="h-11 border-border"
+                                            >
+                                                Limpiar filtros
+                                            </Button>
+                                        )}
+                                        {!searchingTerm &&
+                                            !hasActiveFilters && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        handleOpenChange(false)
+                                                    }
+                                                    className="h-11 border-border"
+                                                >
+                                                    Cerrar
+                                                </Button>
+                                            )}
+                                    </div>
+                                </div>
                             )}
 
                         {visibleCandidates.length > 0 && (

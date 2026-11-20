@@ -14,11 +14,11 @@ import {
     type ScreenReaderInstructions,
 } from '@dnd-kit/core';
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDayColumn from './WeekDayColumn';
 import WeekDragCard from './WeekDragCard';
-import WeekPoolRail from './WeekPoolRail';
+import WeekPoolRail, { WEEK_POOL_TARGET } from './WeekPoolRail';
 import {
     dayDateFromDropId,
     moveDayItemToDate,
@@ -84,10 +84,13 @@ function describePayload(
 function BoardBanner({
     tone,
     message,
+    action,
     onDismiss,
 }: {
     tone: 'error' | 'info';
     message: string;
+    /** Siguiente paso del aviso (reintentar, abrir el día). */
+    action?: ReactNode;
     onDismiss: () => void;
 }) {
     const palette =
@@ -103,13 +106,54 @@ function BoardBanner({
             <p className="min-w-0 flex-1 text-[11px] font-bold text-foreground">
                 {message}
             </p>
+            {action}
             <button
                 type="button"
                 onClick={onDismiss}
                 aria-label="Descartar aviso"
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
             >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+        </div>
+    );
+}
+
+/** Acción inline de un aviso: mismo alto táctil que el resto de los primarios. */
+const BANNER_ACTION_CLASS =
+    'flex h-11 shrink-0 items-center rounded-md border border-border bg-background px-2.5 text-[10px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none';
+
+/**
+ * Resumen del pool para móvil: el rail completo vive debajo del tablero, así
+ * que el disparador del drawer tiene que quedar a la vista sin recorrer los
+ * siete días.
+ */
+function PoolSummaryBar({
+    count,
+    overloaded,
+    onOpenPool,
+}: {
+    count: number;
+    overloaded: boolean;
+    onOpenPool: () => void;
+}) {
+    return (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card/40 px-3 py-2 xl:hidden">
+            <p className="min-w-0 text-[11px] font-bold text-muted-foreground">
+                <span className="font-black text-foreground tabular-nums">
+                    {count}
+                </span>{' '}
+                / {WEEK_POOL_TARGET} en el pool
+                {overloaded && (
+                    <span className="text-primary"> · está cargado</span>
+                )}
+            </p>
+            <button
+                type="button"
+                onClick={onOpenPool}
+                className="flex h-11 shrink-0 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+            >
+                Añadir tareas
             </button>
         </div>
     );
@@ -137,7 +181,16 @@ export default function WeekBoard({
     const [activeDrag, setActiveDrag] = useState<WeekDragPayload | null>(null);
     const [isMoving, setIsMoving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [notice, setNotice] = useState<string | null>(null);
+    // El aviso informativo puede traer la fecha implicada: así ofrece "Ver el día".
+    const [notice, setNotice] = useState<{
+        message: string;
+        date: string | null;
+    } | null>(null);
+    // Un arrastre que falló se puede reintentar sin volver a levantar la tarjeta.
+    const [failedMove, setFailedMove] = useState<{
+        payload: WeekDragPayload;
+        date: string;
+    } | null>(null);
 
     const dayOptions = days.map((day) => ({
         date: day.date,
@@ -145,6 +198,10 @@ export default function WeekBoard({
     }));
     const labelByDate = new Map(days.map((day) => [day.date, day.label]));
     const moveDisabled = isMoving;
+    const isWeekEmpty = days.every(
+        (day) => day.items.length === 0 && day.preview.length === 0,
+    );
+    const todayDate = days.find((day) => day.is_today)?.date ?? null;
 
     useEffect(() => {
         if (notice === null && error === null) {
@@ -154,10 +211,11 @@ export default function WeekBoard({
         const timer = setTimeout(() => {
             setNotice(null);
             setError(null);
+            setFailedMove(null);
         }, FEEDBACK_TIMEOUT_MS);
 
         return () => clearTimeout(timer);
-    }, [notice, error]);
+    }, [notice, error, failedMove]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -195,7 +253,11 @@ export default function WeekBoard({
         // defecto cortaría la cadena sin que el usuario lo pidiera.
         if (payload.kind === 'day-item' && payload.date === date) {
             setError(null);
-            setNotice(`«${title}» ya está en ${label}. No cambia el día.`);
+            setFailedMove(null);
+            setNotice({
+                message: `«${title}» ya está en ${label}. No cambia el día.`,
+                date,
+            });
 
             return { ok: true };
         }
@@ -205,7 +267,11 @@ export default function WeekBoard({
             payload.task.scheduled_dates.includes(date)
         ) {
             setError(null);
-            setNotice(`«${title}» ya está programada ese día.`);
+            setFailedMove(null);
+            setNotice({
+                message: `«${title}» ya está programada ese día.`,
+                date,
+            });
 
             return { ok: true };
         }
@@ -213,6 +279,7 @@ export default function WeekBoard({
         setIsMoving(true);
         setError(null);
         setNotice(null);
+        setFailedMove(null);
 
         const result =
             payload.kind === 'pool-task'
@@ -225,7 +292,7 @@ export default function WeekBoard({
             return result;
         }
 
-        setNotice(`«${title}» movida a ${label}.`);
+        setNotice({ message: `«${title}» movida a ${label}.`, date });
 
         // Solo un ítem de día se va del DOM. Si el asa o el botón que disparó
         // la acción sigue en pie, el foco se queda donde estaba.
@@ -258,6 +325,25 @@ export default function WeekBoard({
         setActiveDrag(null);
     };
 
+    /**
+     * Arrastre soltado en un día. Un fallo deja el aviso con "Reintentar": el
+     * payload ya no está en el DOM, así que el reintento se guarda en estado.
+     */
+    const attemptDragMove = (payload: WeekDragPayload, date: string) => {
+        const move = payload.kind === 'pool-task' ? movePoolTask : moveDayItem;
+
+        void move(payload, date).then((result) => {
+            if (result.ok) {
+                setFailedMove(null);
+
+                return;
+            }
+
+            setError(result.message);
+            setFailedMove({ payload, date });
+        });
+    };
+
     const handleDragEnd = (event: DragEndEvent) => {
         const payload = event.active.data.current?.week as
             WeekDragPayload | undefined;
@@ -272,18 +358,16 @@ export default function WeekBoard({
 
         if (date === null) {
             setError(null);
-            setNotice('Soltaste fuera de un día. No se movió nada.');
+            setFailedMove(null);
+            setNotice({
+                message: 'Soltaste fuera de un día. No se movió nada.',
+                date: null,
+            });
 
             return;
         }
 
-        const move = payload.kind === 'pool-task' ? movePoolTask : moveDayItem;
-
-        void move(payload, date).then((result) => {
-            if (!result.ok) {
-                setError(result.message);
-            }
-        });
+        attemptDragMove(payload, date);
     };
 
     const announcements: Announcements = {
@@ -327,20 +411,56 @@ export default function WeekBoard({
         },
     };
 
+    const noticeDate = notice?.date ?? null;
+
     return (
         <div className="flex flex-col gap-2">
             {error !== null && (
                 <BoardBanner
                     tone="error"
                     message={error}
-                    onDismiss={() => setError(null)}
+                    action={
+                        failedMove === null ? undefined : (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    attemptDragMove(
+                                        failedMove.payload,
+                                        failedMove.date,
+                                    )
+                                }
+                                disabled={moveDisabled}
+                                className={BANNER_ACTION_CLASS}
+                            >
+                                Reintentar
+                            </button>
+                        )
+                    }
+                    onDismiss={() => {
+                        setError(null);
+                        setFailedMove(null);
+                    }}
                 />
             )}
 
             {notice !== null && (
                 <BoardBanner
                     tone="info"
-                    message={notice}
+                    message={notice.message}
+                    action={
+                        noticeDate === null ? undefined : (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onOpenDay(noticeDate);
+                                    setNotice(null);
+                                }}
+                                className={BANNER_ACTION_CLASS}
+                            >
+                                Ver el día
+                            </button>
+                        )
+                    }
                     onDismiss={() => setNotice(null)}
                 />
             )}
@@ -357,25 +477,63 @@ export default function WeekBoard({
                 onDragEnd={handleDragEnd}
             >
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-                    <section
-                        role="region"
-                        aria-label="Tablero de la semana"
-                        tabIndex={0}
-                        className="min-w-0 flex-1 overflow-x-auto pb-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                        <div className="grid min-w-[980px] grid-cols-7 gap-2">
-                            {days.map((day) => (
-                                <WeekDayColumn
-                                    key={day.date}
-                                    day={day}
-                                    dayOptions={dayOptions}
-                                    onOpenDay={onOpenDay}
-                                    onMove={moveDayItem}
-                                    moveDisabled={moveDisabled}
-                                />
-                            ))}
-                        </div>
-                    </section>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                        <PoolSummaryBar
+                            count={pool.length}
+                            overloaded={overloaded}
+                            onOpenPool={onOpenPool}
+                        />
+
+                        {isWeekEmpty && (
+                            <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-card/30 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="min-w-0 text-xs font-bold text-muted-foreground">
+                                    {pool.length === 0
+                                        ? 'La semana está vacía y el pool también. Sumá tareas para empezar a planificar.'
+                                        : 'La semana está vacía. Mové tareas del pool a un día o abrí un día para sumar algo.'}
+                                </p>
+                                <div className="flex shrink-0 flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={onOpenPool}
+                                        className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                                    >
+                                        {pool.length === 0
+                                            ? 'Añadir tareas'
+                                            : 'Elegir del pool'}
+                                    </button>
+                                    {todayDate !== null && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenDay(todayDate)}
+                                            className="flex h-11 items-center rounded-lg px-3 text-xs font-black text-muted-foreground transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                                        >
+                                            Abrir hoy
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        <section
+                            role="region"
+                            aria-label="Tablero de la semana"
+                            tabIndex={0}
+                            className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:snap-none xl:overflow-visible xl:pb-0"
+                        >
+                            <div className="grid auto-cols-[86%] grid-flow-col gap-2 sm:auto-cols-[46%] xl:auto-cols-auto xl:grid-flow-row xl:grid-cols-7">
+                                {days.map((day) => (
+                                    <WeekDayColumn
+                                        key={day.date}
+                                        day={day}
+                                        dayOptions={dayOptions}
+                                        onOpenDay={onOpenDay}
+                                        onMove={moveDayItem}
+                                        moveDisabled={moveDisabled}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    </div>
 
                     <WeekPoolRail
                         pool={pool}
@@ -393,7 +551,7 @@ export default function WeekBoard({
 
                 <DragOverlay>
                     {activeDrag === null ? null : (
-                        <div className="w-56 rotate-2 opacity-95 shadow-2xl">
+                        <div className="w-56 rotate-2 opacity-95 shadow-2xl duration-150 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95">
                             <WeekDragCard
                                 title={
                                     activeDrag.kind === 'pool-task'

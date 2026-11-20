@@ -74,7 +74,7 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
     return (
         <section className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xl sm:p-5">
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="text-lg font-black tracking-tight text-white">Hoy</h2>
+                <h2 className="text-lg font-black tracking-tight text-foreground">Hoy</h2>
                 <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{fecha}</span>
             </header>
 
@@ -96,7 +96,7 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
                         key={action.kind}
                         type="button"
                         onClick={() => setDialog({ kind: action.kind, item: null, anchor: 'no_anchor' })}
-                        className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary"
+                        className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary motion-reduce:transition-none"
                     >
                         + {action.label}
                     </button>

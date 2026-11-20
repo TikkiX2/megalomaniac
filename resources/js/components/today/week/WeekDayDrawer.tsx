@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import DayItemDialog from '@/components/today/DayItemDialog';
 import DaySequence from '@/components/today/DaySequence';
@@ -266,12 +267,22 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                     className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
                 >
                     {error !== null && (
-                        <p
+                        <div
                             role="alert"
-                            className="rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] font-bold text-foreground"
+                            className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5"
                         >
-                            {error}
-                        </p>
+                            <p className="min-w-0 flex-1 text-[11px] font-bold text-foreground">
+                                {error}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setError(null)}
+                                aria-label="Descartar el error"
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                            >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                        </div>
                     )}
 
                     <DaySequence

@@ -45,6 +45,10 @@ function splitDayLabel(label: string): { weekday: string; dayNumber: string } {
     return { weekday: weekday ?? label, dayNumber: rest.join(' ') };
 }
 
+/** Fila de alta del día vacío: el botón mantiene el objetivo táctil de 44 px. */
+const EMPTY_DAY_ADD_CLASS =
+    'flex h-11 items-center gap-1 rounded-lg border border-dashed border-border px-3 text-[11px] font-black text-muted-foreground transition hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none';
+
 /**
  * Un clic en la columna abre el día completo, salvo que venga de un control
  * propio: asa de arrastre, menú "Mover a…" o botón de alta.
@@ -164,7 +168,7 @@ export default function WeekDayColumn({
                     onOpenDay(day.date);
                 }
             }}
-            className={`flex min-h-72 min-w-0 cursor-pointer flex-col gap-2 rounded-xl border p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+            className={`flex min-h-72 min-w-0 cursor-pointer snap-start flex-col gap-2 rounded-xl border p-2 transition-[background-color,border-color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
                 isOver
                     ? 'border-primary bg-primary/10 ring-2 ring-primary/50'
                     : day.is_today
@@ -173,34 +177,37 @@ export default function WeekDayColumn({
             }`}
         >
             <header className="flex items-start justify-between gap-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                    <h3 className="min-w-0">
-                        <button
-                            type="button"
-                            onClick={() => onOpenDay(day.date)}
-                            aria-label={`Abrir el día ${day.label}`}
-                            data-week-open-day={day.date}
-                            className="flex min-w-0 flex-col items-start rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                            <span className="text-[10px] font-black text-muted-foreground uppercase">
-                                {weekday}
-                            </span>
+                <h3 className="flex min-w-0 flex-1 flex-col">
+                    <button
+                        type="button"
+                        onClick={() => onOpenDay(day.date)}
+                        aria-label={`Abrir el día ${day.label}`}
+                        data-week-open-day={day.date}
+                        className="flex w-full min-w-0 flex-col items-start gap-0.5 rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span className="w-full truncate text-[10px] font-black text-muted-foreground uppercase">
+                            {weekday}
+                        </span>
+                        <span className="flex min-w-0 items-center gap-1">
                             <span className="text-base leading-none font-black text-foreground tabular-nums">
                                 {dayNumber}
                             </span>
-                        </button>
-                    </h3>
-                    {day.is_today && (
-                        <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-white uppercase">
-                            Hoy
+                            {day.is_today && (
+                                <span
+                                    aria-hidden="true"
+                                    className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-white uppercase"
+                                >
+                                    Hoy
+                                </span>
+                            )}
                         </span>
-                    )}
-                </div>
+                    </button>
+                </h3>
                 <button
                     type="button"
                     onClick={() => onOpenDay(day.date)}
                     aria-label={`Abrir el día ${day.label} para agregar`}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                 >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -252,9 +259,9 @@ export default function WeekDayColumn({
                             type="button"
                             onClick={() => onOpenDay(day.date)}
                             aria-label={`Abrir el día ${day.label}`}
-                            className="flex h-8 items-center gap-1 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            className={EMPTY_DAY_ADD_CLASS}
                         >
-                            <Plus className="h-3 w-3" aria-hidden="true" />
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             Abrir el día
                         </button>
                     </li>

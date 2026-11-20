@@ -171,7 +171,7 @@ export default function DayItemRow({
 
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p
-                    className={`min-w-0 text-sm leading-snug font-bold ${
+                    className={`min-w-0 text-sm leading-snug font-bold break-words ${
                         isDone || isReleased
                             ? 'text-muted-foreground'
                             : 'text-foreground'

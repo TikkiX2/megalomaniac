@@ -11,7 +11,7 @@ interface Props {
 }
 
 const NAV_BUTTON_CLASS =
-    'flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40';
+    'flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none';
 
 const VIEW_OPTIONS: { value: WeekView; label: string }[] = [
     { value: 'plan', label: 'Planificar' },
@@ -34,7 +34,7 @@ export default function WeekHeader({ week, view, onViewChange }: Props) {
                 <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                     Semana
                 </p>
-                <h1 className="truncate text-xl font-black tracking-tight text-foreground md:text-2xl">
+                <h1 className="text-lg font-black tracking-tight text-balance text-foreground sm:text-xl md:text-2xl">
                     {week.label}
                 </h1>
             </div>
@@ -57,7 +57,7 @@ export default function WeekHeader({ week, view, onViewChange }: Props) {
                         onClick={() => goToWeek(null)}
                         disabled={week.is_current}
                         aria-label="Hoy — ir a la semana actual"
-                        className="h-11 rounded-lg border border-border bg-card px-4 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                        className="h-11 rounded-lg border border-border bg-card px-4 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                     >
                         Hoy
                     </button>
@@ -82,7 +82,7 @@ export default function WeekHeader({ week, view, onViewChange }: Props) {
                             type="button"
                             onClick={() => onViewChange(option.value)}
                             aria-pressed={view === option.value}
-                            className={`h-9 rounded-md px-3 text-xs font-black transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                            className={`h-9 rounded-md px-3 text-xs font-black transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
                                 view === option.value
                                     ? 'bg-primary text-white'
                                     : 'text-muted-foreground hover:text-foreground'

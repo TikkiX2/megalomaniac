@@ -2,7 +2,6 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDragCard, { WEEK_GRIP_CLASS } from './WeekDragCard';
 import WeekMoveMenu, { type DayMoveOption } from './WeekMoveMenu';
@@ -26,7 +25,8 @@ interface Props {
     onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
 }
 
-const POOL_TARGET = 7;
+/** Objetivo blando del pool: 5-7 tareas activas por semana. */
+export const WEEK_POOL_TARGET = 7;
 
 /** Tarea del pool: se arrastra al día o se programa con el menú. */
 function WeekPoolTaskRow({
@@ -112,7 +112,7 @@ function WeekPoolTaskRow({
                                     removingTaskId !== null || moveDisabled
                                 }
                                 aria-label={`Sacar ${task.title} del pool`}
-                                className="h-7 shrink-0 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                                className="h-11 shrink-0 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none lg:h-8"
                             >
                                 {isRemoving ? 'Sacando…' : 'Sacar'}
                             </button>
@@ -185,11 +185,11 @@ export default function WeekPoolRail({
                 <p className="text-sm font-black text-foreground tabular-nums">
                     {pool.length}{' '}
                     <span className="text-muted-foreground">
-                        / {POOL_TARGET}
+                        / {WEEK_POOL_TARGET}
                     </span>
                     <span className="sr-only">
                         {' '}
-                        de {POOL_TARGET} tareas en el pool
+                        de {WEEK_POOL_TARGET} tareas en el pool
                     </span>
                 </p>
             </header>
@@ -197,18 +197,28 @@ export default function WeekPoolRail({
             <button
                 type="button"
                 onClick={onOpenPool}
-                className="h-10 w-full rounded-lg border border-border bg-background text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="hidden h-10 w-full rounded-lg border border-border bg-background text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none xl:flex xl:items-center xl:justify-center"
             >
                 Añadir tareas
             </button>
 
             {overloaded && (
-                <p
+                <div
                     role="status"
-                    className="rounded-lg border border-primary/40 bg-primary/5 px-2 py-1.5 text-[11px] font-bold text-muted-foreground"
+                    className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 px-2 py-2"
                 >
-                    El pool funciona con 5-7. ¿Sacamos alguna?
-                </p>
+                    <p className="text-[11px] font-bold text-muted-foreground">
+                        El pool funciona con 5-7 y tiene {pool.length}. Sacá
+                        alguna para que la semana respire.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={onOpenPool}
+                        className="flex h-11 items-center justify-center rounded-md border border-border bg-background text-[11px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                    >
+                        Revisar el pool
+                    </button>
+                </div>
             )}
 
             {!overloaded && pool.length < 5 && !hasActiveFilters && (
@@ -237,17 +247,13 @@ export default function WeekPoolRail({
                             ? 'No hay tareas que coincidan con los filtros.'
                             : 'No hay tareas en el pool.'}
                     </p>
-                    {hasActiveFilters && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={onClearFilters}
-                            className="border-border"
-                        >
-                            Limpiar filtros
-                        </Button>
-                    )}
+                    <button
+                        type="button"
+                        onClick={hasActiveFilters ? onClearFilters : onOpenPool}
+                        className="flex h-11 items-center rounded-md border border-border bg-background px-3 text-[11px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                    >
+                        {hasActiveFilters ? 'Limpiar filtros' : 'Añadir tareas'}
+                    </button>
                 </div>
             ) : (
                 <ul className="flex flex-col gap-1.5">

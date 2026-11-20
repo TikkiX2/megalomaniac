@@ -227,7 +227,7 @@ export default function DaySequence({
                             <header className="flex items-center gap-2">
                                 <span
                                     aria-hidden="true"
-                                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"
+                                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors motion-reduce:transition-none"
                                 >
                                     <Icon className="h-3 w-3" />
                                 </span>
