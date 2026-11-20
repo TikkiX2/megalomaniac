@@ -80,6 +80,7 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
 
             <DaySequence
                 items={items}
+                showNow
                 onDone={toggleDone}
                 onSkip={(item) => void send(`/today/items/${item.id}/skip`, 'POST', {})}
                 onRestore={(item) => void send(`/today/items/${item.id}/restore`, 'POST', {})}

@@ -26,7 +26,7 @@ export const ANCHOR_LABELS: Record<string, string> = {
     after_gym: 'después del gimnasio',
     after_shower: 'después de bañarme',
     before_sleep: 'antes de dormir',
-    no_anchor: 'sin ancla',
+    no_anchor: 'Sin momento',
 };
 
 /** Orden de los momentos del día en la secuencia. */
@@ -130,9 +130,7 @@ export default function DayItemRow({
 
     const cardClass = [
         'group flex items-start gap-2.5 rounded-xl border bg-background/40 p-2.5 transition-colors motion-reduce:transition-none',
-        isNext && !isDone
-            ? 'border-primary/60 ring-1 ring-primary/30'
-            : 'border-border',
+        isNext ? 'border-primary/60 ring-1 ring-primary/30' : 'border-border',
         isDone ? 'bg-background/20' : '',
         isReleased ? 'border-dashed opacity-70' : '',
     ]

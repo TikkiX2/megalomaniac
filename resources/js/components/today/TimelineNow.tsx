@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 const MINUTE_MS = 60_000;
 
 /** Minutos desde la medianoche, en la hora local del navegador. */
-export function currentMinutes(): number {
+function currentMinutes(): number {
     const now = new Date();
 
     return now.getHours() * 60 + now.getMinutes();
 }
 
 /** `14:32` a partir de los minutos del día. */
-export function formatClock(minutes: number): string {
+function formatClock(minutes: number): string {
     const normalized = ((minutes % 1440) + 1440) % 1440;
     const hours = Math.floor(normalized / 60);
     const rest = normalized % 60;
@@ -19,15 +19,20 @@ export function formatClock(minutes: number): string {
 }
 
 /**
- * Reloj compartido de la secuencia: un solo temporizador que avanza al cambiar
- * el minuto (alineado al reloj real, no al montaje) y se re-sincroniza cuando
- * la pestaña vuelve a primer plano, para no arrastrar una hora vieja tras una
- * suspensión del equipo.
+ * Reloj de la secuencia de hoy: un solo temporizador que avanza al cambiar el
+ * minuto (alineado al reloj real, no al montaje) y se re-sincroniza cuando la
+ * pestaña vuelve a primer plano, para no arrastrar una hora vieja tras una
+ * suspensión del equipo. Con `enabled` en `false` no se agenda ningún
+ * temporizador: las fechas que no son hoy no pagan el reloj.
  */
-export function useNowMinutes(): number {
+export function useNowMinutes(enabled: boolean): number {
     const [minutes, setMinutes] = useState(currentMinutes);
 
     useEffect(() => {
+        if (!enabled) {
+            return;
+        }
+
         let interval: ReturnType<typeof setInterval> | undefined;
         let timeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,7 +69,7 @@ export function useNowMinutes(): number {
                 onVisibilityChange,
             );
         };
-    }, []);
+    }, [enabled]);
 
     return minutes;
 }
@@ -77,7 +82,8 @@ interface Props {
 /**
  * Marcador “Ahora” del riel: la hora local y una línea fina que corta el día.
  * No es interactivo y no se anuncia como región viva: cambia una vez por
- * minuto y sería ruido para el lector de pantalla.
+ * minuto y sería ruido para el lector de pantalla. Solo la secuencia de hoy lo
+ * monta; las demás fechas no muestran ni actualizan la hora.
  */
 export default function TimelineNow({ minutes }: Props) {
     const clock = formatClock(minutes);

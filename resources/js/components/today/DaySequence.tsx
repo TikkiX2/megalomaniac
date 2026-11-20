@@ -22,6 +22,8 @@ interface Props {
     onMove: (item: PlanItem, direction: 'up' | 'down') => void;
     /** Alta con el momento del día ya elegido (incluido el estado vacío de cada tramo). */
     onAddAtAnchor: (anchor: string) => void;
+    /** Marcador “Ahora” con la hora local: solo la fecha de hoy lo pide. */
+    showNow?: boolean;
     emptyMessage?: string;
 }
 
@@ -57,8 +59,9 @@ function startMinutes(startTime: string): number | null {
  * Secuencia del día: los seis momentos se muestran siempre, incluso vacíos
  * (cada tramo ofrece “+ Agregar” con su ancla ya elegida). Los ítems sin
  * cadena se agrupan por momento; los que apuntan a otro ítem del día se anidan
- * debajo de su disparador. Un marcador “Ahora” corta el riel antes del primer
- * pendiente con hora futura, o al principio de la secuencia.
+ * debajo de su disparador. Con `showNow` (solo la fecha de hoy) un marcador
+ * “Ahora” corta el riel antes del próximo pendiente con hora, o al principio de
+ * la secuencia.
  */
 export default function DaySequence({
     items,
@@ -69,9 +72,10 @@ export default function DaySequence({
     onDelete,
     onMove,
     onAddAtAnchor,
+    showNow = false,
     emptyMessage = 'No hay nada planificado para hoy.',
 }: Props) {
-    const nowMinutes = useNowMinutes();
+    const nowMinutes = useNowMinutes(showNow);
 
     const existingIds = new Set(items.map((item) => item.id));
     const childrenByParent = new Map<number, PlanItem[]>();
@@ -123,24 +127,30 @@ export default function DaySequence({
     const firstPendingId =
         orderedItems.find((item) => item.state === 'pending')?.id ?? null;
 
-    // Primer pendiente con hora futura: el marcador se pinta justo antes. Solo
-    // cuentan los ítems raíz, que son los que viven sobre el riel del tramo.
+    // El marcador va antes del pendiente raíz con la hora futura más temprana:
+    // los tramos y las posiciones no están ordenados por hora, así que el
+    // primero de la lista no tiene por qué ser el próximo del día.
     const markerBeforeId = (() => {
-        for (const section of sections) {
-            for (const root of section.roots) {
+        if (!showNow) {
+            return null;
+        }
+
+        const future = sections
+            .flatMap((section) => section.roots)
+            .flatMap((root) => {
                 if (root.state !== 'pending' || root.start_time === null) {
-                    continue;
+                    return [];
                 }
 
                 const start = startMinutes(root.start_time);
 
-                if (start !== null && start > nowMinutes) {
-                    return root.id;
-                }
-            }
-        }
+                return start !== null && start > nowMinutes
+                    ? [{ id: root.id, start }]
+                    : [];
+            })
+            .sort((a, b) => a.start - b.start);
 
-        return null;
+        return future[0]?.id ?? null;
     })();
 
     const countSubtree = (item: PlanItem, depth = 0): number => {
@@ -205,7 +215,8 @@ export default function DaySequence({
                         0,
                     );
                     // Sin pendientes futuros, el marcador abre la secuencia.
-                    const nowAtStart = markerBeforeId === null && index === 0;
+                    const nowAtStart =
+                        showNow && markerBeforeId === null && index === 0;
 
                     return (
                         <section
@@ -224,9 +235,19 @@ export default function DaySequence({
                                     {label}
                                 </h3>
                                 {count > 0 && (
-                                    <span className="text-[10px] font-bold text-muted-foreground/70 tabular-nums">
-                                        {count}
-                                    </span>
+                                    <>
+                                        <span
+                                            aria-hidden="true"
+                                            className="text-[10px] font-bold text-muted-foreground/70 tabular-nums"
+                                        >
+                                            {count}
+                                        </span>
+                                        <span className="sr-only">
+                                            {count === 1
+                                                ? '1 ítem'
+                                                : `${count} ítems`}
+                                        </span>
+                                    </>
                                 )}
                             </header>
 
