@@ -13,13 +13,14 @@ Modelos: `Day`, `DayItem`, `PlanRule`, `ProjectTask`.
 |---|---|
 | `week` | `{ start, end, label, previous, next, is_current }` — fechas `Y-m-d`, extremos lunes/domingo; `previous`/`next` ya normalizados a lunes. |
 | `days` | 7 entradas lunes→domingo: `{ date, weekday, label, is_today, is_past, is_future, items, preview, materialized_rule_ids, load }`. |
-| `pool[].scheduled_dates` | Fechas de la semana mostrada en que esa tarea ya tiene un `DayItem`. |
+| `pool[].scheduled_dates` | Fechas de la semana mostrada en que la tarea tiene un `DayItem` **no liberado** (`state != 'released'`): pendiente o hecho. Una ocurrencia salteada (`released`) ocupa el día pero no cuenta como programada. |
 
 - `weekday` usa la convención de Carbon (0 = domingo), igual que `PlanRule.weekdays`; el orden del array es lunes→domingo.
 - `items` es la secuencia real (`DayPayloadService::for`); `preview` son las reglas activas del weekday que todavía no están materializadas (`rule_id` ausente de `materialized_rule_ids`).
 - `load` = ítems + previsiones y minutos de ambos; el tablero lo pinta contra 8 h (`loadPercent`), pero si el día no tiene minutos cae a `items / 7`.
-- `?week=Y-m-d` normaliza cualquier día al lunes de esa semana y rechaza fechas inexistentes (cae en la semana actual). Navegar **no escribe**: solo hoy pasa por `PlanDayService::ensure()`; los demás días leen la fila existente (si la hay) y calculan la vista previa. `WeekBoardTest` tiene un test explícito de navegación a una semana pasada sin filas nuevas; el futuro sin escrituras se cubre con los días futuros de la semana actual (no hay test que navegue a una semana futura).
+- `?week=Y-m-d` normaliza cualquier día al lunes de esa semana y rechaza fechas inexistentes (cae en la semana actual). Navegar **no escribe**: solo hoy pasa por `PlanDayService::ensure()`; los demás días leen la fila existente (si la hay) y calculan la vista previa. `WeekBoardTest` cubre la navegación a una semana pasada y a una semana futura sin filas nuevas.
 - `pool.scheduled_dates` se resuelve en dos consultas (tareas del pool + fechas de esas tareas) acotadas a la semana y al usuario, sin N+1 ni mezcla con ítems de otra cuenta.
+- Volver a planificar una tarea liberada está permitido: no hay unicidad por día + tarea, así que puede quedar una segunda fila pendiente en ese mismo día junto a la liberada.
 
 ## Mover ítems entre días
 
@@ -54,9 +55,9 @@ El arrastre usa `@dnd-kit` (`DndContext` + sensores de puntero y teclado):
 - Tarea del pool → columna: `POST /today/items` (queda programada con ancla `no_anchor`).
 - Ítem de día → otra columna: `PATCH .../schedule`; soltarlo en su propio día (o una tarea del pool en una fecha donde ya está programada) solo avisa, sin escribir.
 - Soltar fuera de un día no escribe y avisa (“Soltaste fuera de un día”).
-- Un fallo de arrastre (por ejemplo, el 422 al mover una ocurrencia de regla) se muestra en el tablero con el primer mensaje de validación y un botón **Reintentar** que repite el mismo movimiento. Los errores del menú “Mover a…” se muestran dentro del panel, sin reintento.
+- Un fallo de red o del server (5xx) en un arrastre deja el aviso con **Reintentar**, que repite el mismo movimiento. Un 4xx es una decisión del server —el 422 al mover una ocurrencia de regla entre días— y solo muestra el mensaje, sin reintento. Los errores del menú “Mover a…” se muestran dentro del panel, sin reintento. El drawer del pool tiene su propio reintento de agregar/sacar, independiente de este banner y sin distinguir 4xx de 5xx.
 
-El arrastre es opcional: cada ítem y cada tarea del pool tiene **“Mover a…”** (`WeekMoveMenu`) con selector de día y botones. Es el camino de teclado y el único fiable en móvil, donde el drag pelea con el snap horizontal. Los días que no cambian nada (día actual, fecha donde la tarea ya está programada) aparecen deshabilitados y rotulados, en vez de descartarse en silencio.
+El arrastre es opcional: cada ítem y cada tarea del pool tiene **“Mover a…”** (`WeekMoveMenu`) con selector de día y botones. Es el camino de teclado y el único fiable en móvil, donde el drag pelea con el snap horizontal. Los días que el server rechazaría aparecen deshabilitados y rotulados: el día actual de un ítem (“(actual)”), una fecha donde la tarea ya está programada (“(ya programada)”) y, en una ocurrencia de regla, **todos los demás días** (“(viene de una regla)”), que solo puede cambiar de ancla dentro de su día.
 
 ## Drawer del día
 
