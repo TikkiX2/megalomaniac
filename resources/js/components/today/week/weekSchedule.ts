@@ -15,6 +15,22 @@ export const WEEK_BOARD_WRITE_PROPS = [
     'days',
 ] as const;
 
+/**
+ * Escritura de un ítem del día desde el drawer: `days` trae la secuencia nueva
+ * y `pool` las fechas en que cada tarea ya está programada.
+ */
+export const DAY_WRITE_PROPS: string[] = ['days', 'pool'];
+
+/**
+ * Alta o edición desde el diálogo del día. Un edit con `apply_to_rule` también
+ * reescribe la plantilla, así que la vista `Plantilla` necesita sus props.
+ */
+export const DAY_DIALOG_WRITE_PROPS: string[] = [
+    ...DAY_WRITE_PROPS,
+    'weekdays',
+    'rules',
+];
+
 /** Prefijo del `id` droppable de una columna: `week-day:2026-11-24`. */
 export const WEEK_DAY_DROP_PREFIX = 'week-day:';
 

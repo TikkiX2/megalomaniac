@@ -199,7 +199,7 @@ export default function WeekDayColumn({
                 <button
                     type="button"
                     onClick={() => onOpenDay(day.date)}
-                    aria-label={`Agregar a ${day.label}`}
+                    aria-label={`Abrir el día ${day.label} para agregar`}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <Plus className="h-4 w-4" aria-hidden="true" />
@@ -251,11 +251,11 @@ export default function WeekDayColumn({
                         <button
                             type="button"
                             onClick={() => onOpenDay(day.date)}
-                            aria-label={`Agregar a ${day.label}`}
+                            aria-label={`Abrir el día ${day.label}`}
                             className="flex h-8 items-center gap-1 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                             <Plus className="h-3 w-3" aria-hidden="true" />
-                            Agregar
+                            Abrir el día
                         </button>
                     </li>
                 )}
