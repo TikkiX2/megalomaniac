@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { csrfHeaders } from '@/lib/csrf';
+import { firstErrorMessage } from '@/lib/first-error-message';
 import type {
     ActiveFilters,
     FilterOption,
@@ -265,10 +266,22 @@ export default function WeekPoolDrawer({
                     ...csrfHeaders(),
                 },
                 body: JSON.stringify({ tarea_id: task.id }),
+                redirect: 'manual',
             });
 
-            if (!response.ok) {
-                throw new Error('add failed');
+            if (response.status >= 400) {
+                // El 302 de `back()` no es un fallo: con `redirect: 'manual'`
+                // solo un 4xx/5xx describe un rechazo real, y su mensaje es
+                // mejor que el genérico.
+                setError(
+                    await firstErrorMessage(
+                        response,
+                        'No se pudo agregar la tarea. Inténtalo de nuevo.',
+                    ),
+                );
+                setFailure({ kind: 'add', task });
+
+                return;
             }
 
             setQ('');

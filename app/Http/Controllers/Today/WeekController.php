@@ -297,6 +297,10 @@ class WeekController extends Controller
      * Fechas de la semana en que aparece cada tarea del pool. Una consulta con
      * el día precargado; el resultado va único y ordenado por tarea.
      *
+     * Una ocurrencia `released` (salteada o liberada) ocupa su fecha pero no
+     * está programada: contarla pintaba "Programada", bloqueaba volver a
+     * planificarla y deshabilitaba el día en "Mover a…".
+     *
      * @param  array<int, int>  $taskIds
      * @return Collection<int, array<int, string>>
      */
@@ -312,6 +316,7 @@ class WeekController extends Controller
 
         return DayItem::query()
             ->whereIn('task_id', $taskIds)
+            ->where('state', '!=', 'released')
             ->whereHas('day', fn ($query) => $query
                 ->where('user_id', $userId)
                 ->whereDate('date', '>=', $weekStart->toDateString())

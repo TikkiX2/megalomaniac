@@ -122,6 +122,39 @@ test('mover un padre con hijos suelta a los hijos en el día de origen', functio
     expect($childB->position)->toBe(1);
 });
 
+test('al mover un padre de día reindexa el grupo de los hijos con sus hermanos', function () {
+    $sibling = DayItem::factory()->create(['day_id' => $this->day->id, 'anchor' => 'no_anchor', 'position' => 0]);
+    $parent = DayItem::factory()->create(['day_id' => $this->day->id, 'anchor' => 'no_anchor', 'position' => 1]);
+    $childA = DayItem::factory()->create([
+        'day_id' => $this->day->id,
+        'anchor' => 'no_anchor',
+        'after_item_id' => $parent->id,
+        'position' => 2,
+    ]);
+    $childB = DayItem::factory()->create([
+        'day_id' => $this->day->id,
+        'anchor' => 'no_anchor',
+        'after_item_id' => $parent->id,
+        'position' => 3,
+    ]);
+
+    $this->patchJson("/today/items/{$parent->id}/schedule", [
+        'date' => '2026-11-25',
+        'anchor' => 'no_anchor',
+    ])->assertOk();
+
+    // Los hijos sueltos se suman al grupo raíz del día de origen en el orden en
+    // que estaban: no quedan huecos ni posiciones repetidas.
+    expect($sibling->fresh()->position)->toBe(0);
+    expect($childA->fresh()->position)->toBe(1);
+    expect($childA->fresh()->day_id)->toBe($this->day->id);
+    expect($childA->fresh()->after_item_id)->toBeNull();
+    expect($childB->fresh()->position)->toBe(2);
+    expect($childB->fresh()->day_id)->toBe($this->day->id);
+    expect($childB->fresh()->after_item_id)->toBeNull();
+    expect($parent->fresh()->day_id)->not->toBe($this->day->id);
+});
+
 test('rechaza mover una ocurrencia de regla a otro día', function () {
     $rule = PlanRule::factory()->create(['user_id' => $this->user->id, 'weekdays' => [2], 'active' => true]);
     $item = DayItem::factory()->create([

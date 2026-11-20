@@ -1,7 +1,8 @@
 import { router } from '@inertiajs/react';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { csrfHeaders } from '@/lib/csrf';
+import { firstErrorMessage } from '@/lib/first-error-message';
 import type { PlanRule, WeekdayPattern } from '@/types/today';
 import { ANCHOR_LABELS } from './DayItemRow';
 import PlanRuleDialog from './PlanRuleDialog';
@@ -42,6 +43,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
         rule: PlanRule | null;
     } | null>(null);
     const [busyRuleId, setBusyRuleId] = useState<number | null>(null);
+    const [error, setError] = useState<string | null>(null);
     // En móvil arrancan abiertos los días con reglas; el escritorio los muestra siempre.
     const [openDays, setOpenDays] = useState<number[]>(() =>
         weekdays
@@ -52,15 +54,36 @@ export default function WeekPattern({ weekdays, rules }: Props) {
     const reload = () =>
         router.reload({ only: ['weekdays', 'rules', 'days', 'pool'] });
 
+    /**
+     * Los endpoints de reglas responden `back()` (302), así que `response.ok`
+     * nunca dice la verdad con `redirect: 'manual'`: solo un 4xx/5xx es un
+     * fallo. Antes se ignoraba la respuesta y un toggle rechazado se veía como
+     * si nada hubiera pasado.
+     */
     const runAction = async (
         rule: PlanRule,
-        action: () => Promise<unknown>,
+        action: () => Promise<Response>,
     ) => {
         setBusyRuleId(rule.id);
+        setError(null);
 
         try {
-            await action();
+            const response = await action();
+
+            if (response.status >= 400) {
+                setError(
+                    await firstErrorMessage(
+                        response,
+                        'No se pudo guardar la regla. Probá de nuevo.',
+                    ),
+                );
+
+                return;
+            }
+
             reload();
+        } catch {
+            setError('No se pudo guardar la regla. Probá de nuevo.');
         } finally {
             setBusyRuleId(null);
         }
@@ -136,6 +159,27 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                     generados.
                 </p>
             </div>
+
+            {error !== null && (
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5">
+                    {/* El `alert` va en el texto: envolver los botones haría
+                        que el lector anunciara el aviso completo. */}
+                    <p
+                        role="alert"
+                        className="min-w-0 flex-1 text-[11px] font-bold text-foreground"
+                    >
+                        {error}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setError(null)}
+                        aria-label="Descartar el error de la plantilla"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                    >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                </div>
+            )}
 
             <div
                 role="region"

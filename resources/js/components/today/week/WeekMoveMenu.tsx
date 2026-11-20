@@ -15,6 +15,12 @@ interface Props {
     currentDate?: string | null;
     /** Días donde la tarea del pool ya está programada: tampoco se ofrecen. */
     scheduledDates?: string[];
+    /**
+     * `rule_id` del ítem. Una ocurrencia de regla no puede cambiar de día (el
+     * server responde 422), así que el resto de los días se ofrecen bloqueados
+     * con el motivo: elegirlos solo servía para chocar contra el error.
+     */
+    ruleId?: number | null;
     disabled?: boolean;
     onMove: (date: string) => Promise<WeekMoveResult>;
 }
@@ -27,15 +33,17 @@ const FIELD_LABEL_CLASS =
  * camino de teclado y el único fiable en móvil, donde el drag nativo del
  * navegador pelea con el scroll horizontal del tablero.
  *
- * Los días que no cambiarían nada (el día actual de un ítem, una fecha donde
- * la tarea ya está programada) se ofrecen deshabilitados y rotulados: antes
- * el envío se descartaba en silencio.
+ * Los días que el server rechazaría (el día actual de un ítem, una fecha donde
+ * la tarea ya está programada, cualquier otro día de una ocurrencia de regla)
+ * se ofrecen deshabilitados y rotulados: antes el envío se descartaba en
+ * silencio o moría en un 422.
  */
 export default function WeekMoveMenu({
     label,
     options,
     currentDate = null,
     scheduledDates = [],
+    ruleId = null,
     disabled = false,
     onMove,
 }: Props) {
@@ -93,9 +101,15 @@ export default function WeekMoveMenu({
         close();
     };
 
+    const isRuleOccurrence = ruleId !== null;
+
     const blockedLabel = (option: DayMoveOption): string => {
         if (currentDate !== null && option.date === currentDate) {
             return ' (actual)';
+        }
+
+        if (isRuleOccurrence) {
+            return ' (viene de una regla)';
         }
 
         if (scheduledDates.includes(option.date)) {
@@ -107,6 +121,7 @@ export default function WeekMoveMenu({
 
     const isBlocked = (option: DayMoveOption): boolean =>
         (currentDate !== null && option.date === currentDate) ||
+        (isRuleOccurrence && option.date !== currentDate) ||
         scheduledDates.includes(option.date);
 
     return (
@@ -129,6 +144,7 @@ export default function WeekMoveMenu({
                 <div
                     id={panelId}
                     role="group"
+                    data-week-move
                     aria-label={`Mover «${label}» a otro día`}
                     className="flex flex-col gap-1.5 rounded-lg border border-border bg-background/80 p-1.5 duration-150 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1"
                 >

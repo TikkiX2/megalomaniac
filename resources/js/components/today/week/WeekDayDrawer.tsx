@@ -11,6 +11,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { csrfHeaders } from '@/lib/csrf';
+import { firstErrorMessage } from '@/lib/first-error-message';
 import type { PlanItem, PlanItemKind, WeekBoardDay } from '@/types/today';
 import { DAY_DIALOG_WRITE_PROPS, DAY_WRITE_PROPS } from './weekSchedule';
 
@@ -28,36 +29,6 @@ const jsonHeaders = () => ({
     Accept: 'application/json',
     ...csrfHeaders(),
 });
-
-/**
- * Los endpoints responden `back()` (302 HTML), así que `response.ok` siempre es
- * falso con `redirect: 'manual'`: solo un 4xx/5xx es un fallo real. En ese caso
- * el primer mensaje de validación del server es más útil que el genérico.
- */
-async function readWriteError(response: Response): Promise<string> {
-    try {
-        const payload = (await response.json()) as {
-            message?: string;
-            errors?: Record<string, string[] | string>;
-        };
-
-        for (const value of Object.values(payload.errors ?? {})) {
-            const message = Array.isArray(value) ? value[0] : value;
-
-            if (typeof message === 'string' && message !== '') {
-                return message;
-            }
-        }
-
-        if (typeof payload.message === 'string' && payload.message !== '') {
-            return payload.message;
-        }
-    } catch {
-        // Respuesta HTML (419/500): queda el mensaje genérico.
-    }
-
-    return GENERIC_ERROR;
-}
 
 interface Props {
     /** El `Sheet` se monta solo cuando hay día: el padre controla la fecha. */
@@ -152,7 +123,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
             });
 
             if (response.status >= 400) {
-                setError(await readWriteError(response));
+                setError(await firstErrorMessage(response, GENERIC_ERROR));
                 setFailure({ url, method, body });
 
                 return false;
@@ -224,7 +195,11 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
         });
     };
 
-    const openDialog = (kind: PlanItemKind, item: PlanItem | null, anchor = 'no_anchor') => {
+    const openDialog = (
+        kind: PlanItemKind,
+        item: PlanItem | null,
+        anchor = 'no_anchor',
+    ) => {
         returnFocusRef.current =
             document.activeElement instanceof HTMLElement
                 ? document.activeElement
@@ -344,7 +319,9 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                                 {},
                             )
                         }
-                        onEdit={(item) => openDialog(item.kind, item, item.anchor)}
+                        onEdit={(item) =>
+                            openDialog(item.kind, item, item.anchor)
+                        }
                         onDelete={removeItem}
                         onMove={(item, direction) =>
                             void send(`/today/items/${item.id}/move`, 'PATCH', {

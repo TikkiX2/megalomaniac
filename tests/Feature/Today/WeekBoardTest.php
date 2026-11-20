@@ -99,6 +99,40 @@ test('week board no escribe filas al navegar a una semana pasada', function () {
     expect(DayItem::whereHas('day', fn ($query) => $query->where('user_id', $this->user->id))->count())->toBe(0);
 });
 
+test('week board no escribe filas al navegar a una semana futura', function () {
+    PlanRule::factory()->create([
+        'user_id' => $this->user->id,
+        'title' => 'Regla martes',
+        'weekdays' => [2],
+        'duration_min' => 25,
+    ]);
+
+    $props = $this->get('/today/week?week=2026-11-30')->assertOk()->viewData('page')['props'];
+
+    expect($props['week']['start'])->toBe('2026-11-30');
+    expect($props['week']['end'])->toBe('2026-12-06');
+    expect($props['week']['is_current'])->toBeFalse();
+    expect(collect($props['days'])->pluck('date')->all())->toBe([
+        '2026-11-30',
+        '2026-12-01',
+        '2026-12-02',
+        '2026-12-03',
+        '2026-12-04',
+        '2026-12-05',
+        '2026-12-06',
+    ]);
+
+    $martes = collect($props['days'])->firstWhere('date', '2026-12-01');
+
+    expect($martes['is_future'])->toBeTrue();
+    expect($martes['items'])->toBe([]);
+    expect(collect($martes['preview'])->pluck('title')->all())->toBe(['Regla martes']);
+    expect($martes['load'])->toBe(['items' => 1, 'minutes' => 25]);
+
+    expect(Day::where('user_id', $this->user->id)->count())->toBe(0);
+    expect(DayItem::whereHas('day', fn ($query) => $query->where('user_id', $this->user->id))->count())->toBe(0);
+});
+
 test('week board cae en la semana actual con un week invalido', function (string $week) {
     $props = $this->get('/today/week?week='.$week)->assertOk()->viewData('page')['props'];
 
@@ -218,6 +252,32 @@ test('week pool expone las fechas agendadas dentro de la semana', function () {
     expect($pool['Doble']['scheduled_dates'])->toBe(['2026-11-17', '2026-11-19']);
     expect($pool['Fuera']['scheduled_dates'])->toBe([]);
     expect($pool['Sin fecha']['scheduled_dates'])->toBe([]);
+});
+
+test('week pool no cuenta como agendada una ocurrencia liberada', function () {
+    $saltada = ProjectTask::factory()->create([
+        'user_id' => $this->user->id,
+        'project_id' => null,
+        'title' => 'Saltada',
+        'in_week' => true,
+    ]);
+    $pendiente = ProjectTask::factory()->create([
+        'user_id' => $this->user->id,
+        'project_id' => null,
+        'title' => 'Pendiente',
+        'in_week' => true,
+    ]);
+
+    weekBoardScheduleOn('2026-11-17', $saltada)->update(['state' => 'released']);
+    weekBoardScheduleOn('2026-11-19', $pendiente);
+
+    $props = $this->get('/today/week')->assertOk()->viewData('page')['props'];
+    $pool = collect($props['pool'])->keyBy('title');
+
+    // `released` ocupa el día pero no está programada: marcarla así bloqueaba
+    // volver a planificarla y deshabilitaba esa fecha en "Mover a…".
+    expect($pool['Saltada']['scheduled_dates'])->toBe([]);
+    expect($pool['Pendiente']['scheduled_dates'])->toBe(['2026-11-19']);
 });
 
 test('week pool no mezcla las fechas agendadas de otro usuario', function () {

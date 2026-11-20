@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { csrfHeaders } from '@/lib/csrf';
+import { firstErrorMessage } from '@/lib/first-error-message';
 import type { PlanItem, WeekPoolTask } from '@/types/today';
 
 /**
@@ -39,7 +40,13 @@ export type WeekDragPayload =
     | { kind: 'pool-task'; task: WeekPoolTask }
     | { kind: 'day-item'; item: PlanItem; date: string };
 
-export type WeekMoveResult = { ok: true } | { ok: false; message: string };
+/**
+ * `retryable` separa un fallo de infraestructura (red, 5xx) de una decisión del
+ * servidor. Un 4xx —mover a otro día una ocurrencia de regla, por ejemplo— no
+ * cambia al reintentar: se muestra el motivo y no se ofrece "Reintentar".
+ */
+export type WeekMoveResult =
+    { ok: true } | { ok: false; message: string; retryable: boolean };
 
 const GENERIC_MOVE_ERROR = 'No se pudo mover. Inténtalo de nuevo.';
 
@@ -65,39 +72,22 @@ export function reloadWeekBoard(): Promise<void> {
 }
 
 /**
- * Primer mensaje de validación del server. Un 422 (por ejemplo, mover una
- * ocurrencia de regla a otro día) debe verse en el tablero, no perderse.
+ * Fallo de una escritura del tablero: el mensaje del server y si reintentar
+ * tiene sentido. Solo red y 5xx se pueden reintentar sin cambiar nada.
  */
-async function firstValidationMessage(response: Response): Promise<string> {
-    try {
-        const payload = (await response.json()) as {
-            message?: string;
-            errors?: Record<string, string[] | string>;
-        };
-        const errors = payload.errors ?? {};
-
-        for (const value of Object.values(errors)) {
-            const message = Array.isArray(value) ? value[0] : value;
-
-            if (typeof message === 'string' && message !== '') {
-                return message;
-            }
-        }
-
-        if (typeof payload.message === 'string' && payload.message !== '') {
-            return payload.message;
-        }
-    } catch {
-        // Respuesta HTML (por ejemplo, 419): no hay mensaje que mostrar.
-    }
-
-    return GENERIC_MOVE_ERROR;
+async function moveFailure(response: Response): Promise<WeekMoveResult> {
+    return {
+        ok: false,
+        message: await firstErrorMessage(response, GENERIC_MOVE_ERROR),
+        retryable: response.status >= 500,
+    };
 }
 
 /**
  * Programa una tarea del pool en un día: crea el `DayItem` con el ancla por
- * defecto. `fetch` es el patrón del tablero: la respuesta de `back()` es un
- * redirect HTML, así que solo importa el estado.
+ * defecto. `redirect: 'manual'` deja ver el 302 de `back()` tal cual (status 0),
+ * así que solo un 4xx/5xx es un fallo: si se siguiera el redirect, el tablero
+ * descargaría una página entera que después tira el reload parcial.
  */
 export async function movePoolTaskToDate(
     task: WeekPoolTask,
@@ -117,27 +107,25 @@ export async function movePoolTaskToDate(
                 task_id: task.id,
                 anchor: 'no_anchor',
             }),
+            redirect: 'manual',
         });
 
-        if (!response.ok) {
-            return {
-                ok: false,
-                message: await firstValidationMessage(response),
-            };
+        if (response.status >= 400) {
+            return moveFailure(response);
         }
 
         await reloadWeekBoard();
 
         return { ok: true };
     } catch {
-        return { ok: false, message: GENERIC_MOVE_ERROR };
+        return { ok: false, message: GENERIC_MOVE_ERROR, retryable: true };
     }
 }
 
 /**
  * Mueve un ítem de día con `PATCH /today/items/{item}/schedule`. Una ocurrencia
  * de regla solo puede quedarse en su día: el server responde 422 con el motivo
- * y se devuelve tal cual para mostrarlo.
+ * y se devuelve tal cual para mostrarlo (sin reintento: reintentar da lo mismo).
  */
 export async function moveDayItemToDate(
     item: PlanItem,
@@ -153,20 +141,18 @@ export async function moveDayItemToDate(
                 ...csrfHeaders(),
             },
             body: JSON.stringify({ date, anchor }),
+            redirect: 'manual',
         });
 
-        if (!response.ok) {
-            return {
-                ok: false,
-                message: await firstValidationMessage(response),
-            };
+        if (response.status >= 400) {
+            return moveFailure(response);
         }
 
         await reloadWeekBoard();
 
         return { ok: true };
     } catch {
-        return { ok: false, message: GENERIC_MOVE_ERROR };
+        return { ok: false, message: GENERIC_MOVE_ERROR, retryable: true };
     }
 }
 
@@ -182,9 +168,10 @@ export async function removeFromWeekPool(taskId: number): Promise<boolean> {
                 Accept: 'application/json',
                 ...csrfHeaders(),
             },
+            redirect: 'manual',
         });
 
-        if (!response.ok) {
+        if (response.status >= 400) {
             return false;
         }
 

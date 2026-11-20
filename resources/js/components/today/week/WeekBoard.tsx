@@ -351,8 +351,10 @@ export default function WeekBoard({
     };
 
     /**
-     * Arrastre soltado en un día. Un fallo deja el aviso con "Reintentar": el
-     * payload ya no está en el DOM, así que el reintento se guarda en estado.
+     * Arrastre soltado en un día. Un fallo de red o del server (5xx) deja el
+     * aviso con "Reintentar": el payload ya no está en el DOM, así que el
+     * reintento se guarda en estado. Un 4xx es una decisión —una ocurrencia de
+     * regla no cambia de día— y solo muestra el motivo, sin botón muerto.
      * `isRetry` mueve el foco al día destino al salir bien: el botón que lo
      * disparó desaparece con el aviso.
      */
@@ -375,7 +377,7 @@ export default function WeekBoard({
             }
 
             setError(result.message);
-            setFailedMove({ payload, date });
+            setFailedMove(result.retryable ? { payload, date } : null);
 
             if (isRetry) {
                 // El botón sigue montado, pero si el re-render lo reemplazó el

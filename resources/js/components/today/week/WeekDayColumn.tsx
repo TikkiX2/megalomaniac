@@ -51,14 +51,17 @@ const EMPTY_DAY_ADD_CLASS =
 
 /**
  * Un clic en la columna abre el día completo, salvo que venga de un control
- * propio: asa de arrastre, menú "Mover a…" o botón de alta.
+ * propio: asa de arrastre, menú "Mover a…" o botón de alta. El panel del menú
+ * (`data-week-move`) no es un control en sí —adentro tiene el `select` y los
+ * botones— pero un clic en su relleno o en la etiqueta tampoco debe abrir el día.
  */
 function opensDayOnClick(event: ReactMouseEvent<HTMLElement>): boolean {
     const target = event.target as HTMLElement;
 
     return (
-        target.closest('button, a, input, textarea, select, [role="menu"]') ===
-        null
+        target.closest(
+            'button, a, input, textarea, select, [role="menu"], [role="group"], [data-week-move]',
+        ) === null
     );
 }
 
@@ -131,6 +134,7 @@ function WeekDayItemRow({
                         label={item.title}
                         options={dayOptions}
                         currentDate={date}
+                        ruleId={item.rule_id}
                         disabled={moveDisabled}
                         onMove={(nextDate) => onMove(payload, nextDate)}
                     />
@@ -150,7 +154,7 @@ export default function WeekDayColumn({
     const isEmpty = day.items.length === 0 && day.preview.length === 0;
     const { weekday, dayNumber } = splitDayLabel(day.label);
     const loadLabel = `${day.load.items} ${day.load.items === 1 ? 'ítem' : 'ítems'} · ${day.load.minutes} min`;
-    const { setNodeRef, isOver, active } = useDroppable({
+    const { setNodeRef, isOver } = useDroppable({
         id: `${WEEK_DAY_DROP_PREFIX}${day.date}`,
         data: { date: day.date },
     });
@@ -267,8 +271,11 @@ export default function WeekDayColumn({
 
                 {isEmpty && (
                     <li className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/70 px-2 py-4 text-center">
+                        {/* Solo el día bajo el cursor invita a soltar: con el
+                            arrastre global, las otras seis columnas repetían el
+                            mensaje y ninguna era un destino real. */}
                         <p className="text-[10px] font-bold text-muted-foreground">
-                            {active !== null ? 'Soltá acá' : 'Nada planificado'}
+                            {isOver ? 'Soltá acá' : 'Nada planificado'}
                         </p>
                         <button
                             type="button"
