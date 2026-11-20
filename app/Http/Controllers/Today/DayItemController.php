@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Today;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Today\ScheduleDayItemRequest;
 use App\Http\Requests\Today\StoreDayItemRequest;
 use App\Http\Requests\Today\UpdateDayItemRequest;
 use App\Models\DayItem;
@@ -157,5 +158,42 @@ class DayItemController extends Controller
         $itemService->move($item, $data['direction']);
 
         return back()->with('success', 'Reordenado.');
+    }
+
+    /**
+     * Arrastra un ítem a otro día o a otro grupo de su mismo día.
+     */
+    public function schedule(
+        ScheduleDayItemRequest $request,
+        DayItem $item,
+        PlanDayService $planDayService,
+        PlanItemService $itemService,
+    ) {
+        $user = $request->user();
+
+        // El ítem ajeno no existe para el usuario: no se revela que la fila está
+        // ocupada por otra cuenta.
+        abort_if($item->day?->user_id !== $user->id, 404);
+
+        $data = $request->validated();
+
+        $day = $planDayService->ensure($user, $data['date']);
+
+        $scheduled = $itemService->schedule(
+            $item,
+            $day,
+            $data['anchor'],
+            isset($data['position']) ? (int) $data['position'] : null,
+        );
+
+        return response()->json([
+            'ok' => true,
+            'item' => [
+                'id' => $scheduled->id,
+                'date' => $day->date->toDateString(),
+                'anchor' => $scheduled->anchor,
+                'position' => $scheduled->position,
+            ],
+        ]);
     }
 }

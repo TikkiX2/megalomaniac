@@ -7,6 +7,7 @@ use App\Models\Day;
 use App\Models\DayItem;
 use App\Models\MediaEntry;
 use App\Services\Media\MediaEntryService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -205,5 +206,107 @@ class PlanItemService
                 DayItem::whereKey($id)->update(['position' => $position]);
             }
         });
+    }
+
+    /**
+     * Reubica el ítem en otro día o en otra ancla del mismo día.
+     *
+     * Cambiar de día lo saca de su cadena y, si era la ocurrencia de una regla,
+     * la deja suelta: la regla sigue existiendo y planificando el resto de los
+     * días. Dentro del mismo día solo se corta la cadena cuando cambia el ancla,
+     * porque una cadena pertenece al grupo del ítem al que apunta.
+     */
+    public function schedule(DayItem $item, Day $targetDay, string $anchor, ?int $position): DayItem
+    {
+        return DB::transaction(function () use ($item, $targetDay, $anchor, $position): DayItem {
+            $sourceDayId = (int) $item->day_id;
+            $sourceAnchor = (string) $item->anchor;
+            $sourceAfterItemId = $item->after_item_id;
+            $dayChanged = $sourceDayId !== $targetDay->id;
+            $anchorChanged = $item->anchor !== $anchor;
+
+            $item->day_id = $targetDay->id;
+            $item->anchor = $anchor;
+
+            if ($dayChanged) {
+                $item->rule_id = null;
+                $item->after_item_id = null;
+            } elseif ($anchorChanged) {
+                $item->after_item_id = null;
+            }
+
+            $item->save();
+
+            $this->reindexGroup($item, $position);
+
+            // El hueco que deja el ítem en su día de origen se cierra para que
+            // las posiciones sigan siendo consecutivas.
+            if ($dayChanged) {
+                $this->reindexSiblings($sourceDayId, $sourceAnchor, $sourceAfterItemId);
+            }
+
+            return $item->refresh();
+        });
+    }
+
+    /**
+     * Inserta el ítem en la posición pedida (o al final) y renumera su grupo.
+     */
+    private function reindexGroup(DayItem $item, ?int $position): void
+    {
+        /** @var list<int> $siblingIds */
+        $siblingIds = $this->groupQuery((int) $item->day_id, (string) $item->anchor, $item->after_item_id)
+            ->whereKeyNot($item->getKey())
+            ->orderBy('position')
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        $index = $position === null
+            ? count($siblingIds)
+            : max(0, min($position, count($siblingIds)));
+
+        array_splice($siblingIds, $index, 0, [$item->getKey()]);
+
+        $this->writePositions($siblingIds);
+    }
+
+    /**
+     * Renumera un grupo de hermanos sin insertar nada.
+     */
+    private function reindexSiblings(int $dayId, string $anchor, ?int $afterItemId): void
+    {
+        /** @var list<int> $ids */
+        $ids = $this->groupQuery($dayId, $anchor, $afterItemId)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        $this->writePositions($ids);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function writePositions(array $ids): void
+    {
+        foreach ($ids as $position => $id) {
+            DayItem::whereKey($id)->update(['position' => $position]);
+        }
+    }
+
+    /**
+     * Hermanos del ítem: mismo día y misma cadena, o misma ancla si está suelto.
+     */
+    private function groupQuery(int $dayId, string $anchor, ?int $afterItemId): Builder
+    {
+        $query = DayItem::query()->where('day_id', $dayId);
+
+        if ($afterItemId !== null) {
+            return $query->where('after_item_id', $afterItemId);
+        }
+
+        return $query->whereNull('after_item_id')->where('anchor', $anchor);
     }
 }

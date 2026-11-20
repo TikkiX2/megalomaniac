@@ -285,6 +285,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('items/{item}/skip', [DayItemController::class, 'skip'])->name('items.skip');
         Route::post('items/{item}/restore', [DayItemController::class, 'restore'])->name('items.restore');
         Route::patch('items/{item}/move', [DayItemController::class, 'move'])->name('items.move');
+        Route::patch('items/{item}/schedule', [DayItemController::class, 'schedule'])->name('items.schedule');
         Route::get('media', [PlanMediaController::class, 'index'])->name('media');
         Route::get('week', [WeekController::class, 'index'])->name('week');
         Route::get('week/search', [WeekController::class, 'search'])->name('week.search');
