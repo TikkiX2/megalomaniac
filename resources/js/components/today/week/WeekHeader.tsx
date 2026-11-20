@@ -82,7 +82,7 @@ export default function WeekHeader({ week, view, onViewChange }: Props) {
                             type="button"
                             onClick={() => onViewChange(option.value)}
                             aria-pressed={view === option.value}
-                            className={`h-9 rounded-md px-3 text-xs font-black transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                            className={`h-11 rounded-md px-3 text-xs font-black transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
                                 view === option.value
                                     ? 'bg-primary text-white'
                                     : 'text-muted-foreground hover:text-foreground'

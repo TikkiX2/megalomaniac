@@ -86,12 +86,17 @@ function BoardBanner({
     message,
     action,
     onDismiss,
+    onInteractionStart,
+    onInteractionEnd,
 }: {
     tone: 'error' | 'info';
     message: string;
     /** Siguiente paso del aviso (reintentar, abrir el día). */
     action?: ReactNode;
     onDismiss: () => void;
+    /** El auto-cierre se pausa mientras el foco o el puntero están adentro. */
+    onInteractionStart: () => void;
+    onInteractionEnd: () => void;
 }) {
     const palette =
         tone === 'error'
@@ -100,10 +105,18 @@ function BoardBanner({
 
     return (
         <div
-            role={tone === 'error' ? 'alert' : 'status'}
             className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${palette}`}
+            onFocus={onInteractionStart}
+            onBlur={onInteractionEnd}
+            onMouseEnter={onInteractionStart}
+            onMouseLeave={onInteractionEnd}
         >
-            <p className="min-w-0 flex-1 text-[11px] font-bold text-foreground">
+            {/* El rol vive en el texto: un `alert` que envuelva botones hace
+                que el lector de pantalla anuncie el aviso entero cada vez. */}
+            <p
+                role={tone === 'error' ? 'alert' : 'status'}
+                className="min-w-0 flex-1 text-[11px] font-bold text-foreground"
+            >
                 {message}
             </p>
             {action}
@@ -111,7 +124,7 @@ function BoardBanner({
                 type="button"
                 onClick={onDismiss}
                 aria-label="Descartar aviso"
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
             >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -138,7 +151,7 @@ function PoolSummaryBar({
     onOpenPool: () => void;
 }) {
     return (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card/40 px-3 py-2 xl:hidden">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card/40 px-3 py-2 2xl:hidden">
             <p className="min-w-0 text-[11px] font-bold text-muted-foreground">
                 <span className="font-black text-foreground tabular-nums">
                     {count}
@@ -191,6 +204,20 @@ export default function WeekBoard({
         payload: WeekDragPayload;
         date: string;
     } | null>(null);
+    /**
+     * Con el foco (o el puntero) dentro del aviso no se auto-cierra: cerrar un
+     * mensaje mientras el usuario está sobre "Reintentar" le quita el botón y
+     * el foco.
+     */
+    const [feedbackHeld, setFeedbackHeld] = useState(false);
+
+    /** Cierra el aviso y suelta la pausa: el siguiente vuelve a contar 8 s. */
+    const clearFeedback = () => {
+        setNotice(null);
+        setError(null);
+        setFailedMove(null);
+        setFeedbackHeld(false);
+    };
 
     const dayOptions = days.map((day) => ({
         date: day.date,
@@ -204,7 +231,7 @@ export default function WeekBoard({
     const todayDate = days.find((day) => day.is_today)?.date ?? null;
 
     useEffect(() => {
-        if (notice === null && error === null) {
+        if (feedbackHeld || (notice === null && error === null)) {
             return;
         }
 
@@ -215,7 +242,7 @@ export default function WeekBoard({
         }, FEEDBACK_TIMEOUT_MS);
 
         return () => clearTimeout(timer);
-    }, [notice, error, failedMove]);
+    }, [notice, error, failedMove, feedbackHeld]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -277,9 +304,7 @@ export default function WeekBoard({
         }
 
         setIsMoving(true);
-        setError(null);
-        setNotice(null);
-        setFailedMove(null);
+        clearFeedback();
 
         const result =
             payload.kind === 'pool-task'
@@ -328,19 +353,39 @@ export default function WeekBoard({
     /**
      * Arrastre soltado en un día. Un fallo deja el aviso con "Reintentar": el
      * payload ya no está en el DOM, así que el reintento se guarda en estado.
+     * `isRetry` mueve el foco al día destino al salir bien: el botón que lo
+     * disparó desaparece con el aviso.
      */
-    const attemptDragMove = (payload: WeekDragPayload, date: string) => {
+    const attemptDragMove = (
+        payload: WeekDragPayload,
+        date: string,
+        isRetry = false,
+    ) => {
         const move = payload.kind === 'pool-task' ? movePoolTask : moveDayItem;
 
         void move(payload, date).then((result) => {
             if (result.ok) {
                 setFailedMove(null);
 
+                if (isRetry) {
+                    focusDay(date);
+                }
+
                 return;
             }
 
             setError(result.message);
             setFailedMove({ payload, date });
+
+            if (isRetry) {
+                // El botón sigue montado, pero si el re-render lo reemplazó el
+                // foco se habría perdido: lo devolvemos al reintento.
+                requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>('[data-week-retry]')
+                        ?.focus();
+                });
+            }
         });
     };
 
@@ -357,8 +402,7 @@ export default function WeekBoard({
         const date = dayDateFromDropId(event.over?.id);
 
         if (date === null) {
-            setError(null);
-            setFailedMove(null);
+            clearFeedback();
             setNotice({
                 message: 'Soltaste fuera de un día. No se movió nada.',
                 date: null,
@@ -423,10 +467,12 @@ export default function WeekBoard({
                         failedMove === null ? undefined : (
                             <button
                                 type="button"
+                                data-week-retry
                                 onClick={() =>
                                     attemptDragMove(
                                         failedMove.payload,
                                         failedMove.date,
+                                        true,
                                     )
                                 }
                                 disabled={moveDisabled}
@@ -436,10 +482,9 @@ export default function WeekBoard({
                             </button>
                         )
                     }
-                    onDismiss={() => {
-                        setError(null);
-                        setFailedMove(null);
-                    }}
+                    onDismiss={clearFeedback}
+                    onInteractionStart={() => setFeedbackHeld(true)}
+                    onInteractionEnd={() => setFeedbackHeld(false)}
                 />
             )}
 
@@ -453,7 +498,7 @@ export default function WeekBoard({
                                 type="button"
                                 onClick={() => {
                                     onOpenDay(noticeDate);
-                                    setNotice(null);
+                                    clearFeedback();
                                 }}
                                 className={BANNER_ACTION_CLASS}
                             >
@@ -461,7 +506,9 @@ export default function WeekBoard({
                             </button>
                         )
                     }
-                    onDismiss={() => setNotice(null)}
+                    onDismiss={clearFeedback}
+                    onInteractionStart={() => setFeedbackHeld(true)}
+                    onInteractionEnd={() => setFeedbackHeld(false)}
                 />
             )}
 
@@ -476,7 +523,7 @@ export default function WeekBoard({
                 onDragCancel={handleDragCancel}
                 onDragEnd={handleDragEnd}
             >
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+                <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-start">
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <PoolSummaryBar
                             count={pool.length}
@@ -518,9 +565,9 @@ export default function WeekBoard({
                             role="region"
                             aria-label="Tablero de la semana"
                             tabIndex={0}
-                            className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:snap-none xl:overflow-visible xl:pb-0"
+                            className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none 2xl:snap-none 2xl:overflow-visible 2xl:pb-0"
                         >
-                            <div className="grid auto-cols-[86%] grid-flow-col gap-2 sm:auto-cols-[46%] xl:auto-cols-auto xl:grid-flow-row xl:grid-cols-7">
+                            <div className="grid auto-cols-[86%] grid-flow-col gap-2 sm:auto-cols-[46%] 2xl:auto-cols-auto 2xl:grid-flow-row 2xl:grid-cols-7">
                                 {days.map((day) => (
                                     <WeekDayColumn
                                         key={day.date}

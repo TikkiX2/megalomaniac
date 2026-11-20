@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ProjectCards from '@/components/today/ProjectCards';
 import TaskFilterBar from '@/components/today/TaskFilterBar';
@@ -77,6 +78,15 @@ export default function WeekPoolDrawer({
     const [searchNonce, setSearchNonce] = useState(0);
     const [announcement, setAnnouncement] = useState('');
     const [error, setError] = useState<string | null>(null);
+    /**
+     * Última acción fallida (agregar o sacar): permite reintentarla con los
+     * mismos argumentos desde el aviso.
+     */
+    const [failure, setFailure] = useState<
+        | { kind: 'add'; task: TaskRow }
+        | { kind: 'remove'; task: WeekPoolTask }
+        | null
+    >(null);
     const [addingId, setAddingId] = useState<number | null>(null);
     const [removingId, setRemovingId] = useState<number | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -154,6 +164,7 @@ export default function WeekPoolDrawer({
             setSearchFailed(false);
             setAnnouncement('');
             setError(null);
+            setFailure(null);
             setRemovingId(null);
         }
 
@@ -226,6 +237,7 @@ export default function WeekPoolDrawer({
     const addToPool = async (task: TaskRow) => {
         setAddingId(task.id);
         setError(null);
+        setFailure(null);
         setAnnouncement('');
 
         // La fila desaparece de candidatas tras el reload: guardamos su vecina
@@ -279,6 +291,7 @@ export default function WeekPoolDrawer({
             );
         } catch {
             setError('No se pudo agregar la tarea. Inténtalo de nuevo.');
+            setFailure({ kind: 'add', task });
         } finally {
             setAddingId(null);
         }
@@ -287,6 +300,7 @@ export default function WeekPoolDrawer({
     const removeTask = async (task: WeekPoolTask) => {
         setRemovingId(task.id);
         setError(null);
+        setFailure(null);
         setAnnouncement('');
 
         const snapshot = captureWeekTaskFocus(poolSectionRef.current, task.id);
@@ -304,6 +318,7 @@ export default function WeekPoolDrawer({
 
         if (!removed) {
             setError('No se pudo sacar la tarea. Inténtalo de nuevo.');
+            setFailure({ kind: 'remove', task });
             setRemovingId(null);
 
             return;
@@ -322,6 +337,21 @@ export default function WeekPoolDrawer({
             `«${task.title}» sacada del pool. Quedan ${Math.max(0, pool.length - 1)} tareas en el pool.`,
         );
         setRemovingId(null);
+    };
+
+    /** Repite la última acción fallida con los mismos argumentos. */
+    const retryFailure = () => {
+        if (failure === null) {
+            return;
+        }
+
+        if (failure.kind === 'add') {
+            void addToPool(failure.task);
+
+            return;
+        }
+
+        void removeTask(failure.task);
     };
 
     const renderPoolRow = (task: WeekPoolTask) => (
@@ -379,12 +409,6 @@ export default function WeekPoolDrawer({
                         : 'w-full gap-0 border-border bg-background p-0 sm:max-w-md'
                 }
             >
-                {isMobile && (
-                    <div
-                        aria-hidden="true"
-                        className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border"
-                    />
-                )}
                 <SheetHeader className="border-b border-border p-4 pr-12">
                     <SheetTitle className="text-foreground">
                         Añadir tareas
@@ -423,12 +447,39 @@ export default function WeekPoolDrawer({
                     </div>
 
                     {error !== null && (
-                        <p
-                            role="alert"
-                            className="rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] font-bold text-foreground"
-                        >
-                            {error}
-                        </p>
+                        <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5">
+                            {/* `alert` solo en el texto: envolver los botones
+                                haría que se anunciara el aviso completo. */}
+                            <p
+                                role="alert"
+                                className="min-w-0 flex-1 text-[11px] font-bold text-foreground"
+                            >
+                                {error}
+                            </p>
+                            {failure !== null && (
+                                <button
+                                    type="button"
+                                    onClick={retryFailure}
+                                    disabled={
+                                        addingId !== null || removingId !== null
+                                    }
+                                    className="flex h-11 shrink-0 items-center rounded-md border border-border bg-background px-2.5 text-[10px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+                                >
+                                    Reintentar
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setError(null);
+                                    setFailure(null);
+                                }}
+                                aria-label="Descartar el error"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                            >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                        </div>
                     )}
 
                     <p className="sr-only" role="status" aria-live="polite">
@@ -490,11 +541,11 @@ export default function WeekPoolDrawer({
                         </div>
 
                         {!searching && searchFailed && (
-                            <div
-                                role="alert"
-                                className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-2"
-                            >
-                                <p className="text-[11px] font-bold text-foreground">
+                            <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-2">
+                                <p
+                                    role="alert"
+                                    className="text-[11px] font-bold text-foreground"
+                                >
                                     No se pudo buscar. Probá de nuevo.
                                 </p>
                                 <Button

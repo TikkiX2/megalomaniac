@@ -78,6 +78,15 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
         anchor: string;
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
+    /**
+     * Última escritura fallida: el aviso ofrece "Reintentar" con los mismos
+     * argumentos, así el usuario no tiene que rehacer la acción a mano.
+     */
+    const [failure, setFailure] = useState<{
+        url: string;
+        method: 'POST' | 'PATCH' | 'DELETE';
+        body?: Record<string, unknown>;
+    } | null>(null);
     const [busy, setBusy] = useState(false);
     // El ref corta el doble envío en el mismo tick; el estado pinta `aria-busy`.
     const inFlight = useRef(false);
@@ -132,6 +141,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
         inFlight.current = true;
         setBusy(true);
         setError(null);
+        setFailure(null);
 
         try {
             const response = await fetch(url, {
@@ -143,6 +153,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
 
             if (response.status >= 400) {
                 setError(await readWriteError(response));
+                setFailure({ url, method, body });
 
                 return false;
             }
@@ -152,12 +163,28 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
             return true;
         } catch {
             setError(GENERIC_ERROR);
+            setFailure({ url, method, body });
 
             return false;
         } finally {
             inFlight.current = false;
             setBusy(false);
         }
+    };
+
+    /** Repite la última escritura fallida; al salir bien, el foco va al día. */
+    const retryFailure = () => {
+        if (failure === null) {
+            return;
+        }
+
+        const { url, method, body } = failure;
+
+        void send(url, method, body).then((ok) => {
+            if (ok) {
+                focusHeading();
+            }
+        });
     };
 
     const patchItem = (item: PlanItem, body: Record<string, unknown>) =>
@@ -267,18 +294,33 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                     className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
                 >
                     {error !== null && (
-                        <div
-                            role="alert"
-                            className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5"
-                        >
-                            <p className="min-w-0 flex-1 text-[11px] font-bold text-foreground">
+                        <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5">
+                            {/* El `alert` va en el texto: si envolviera los
+                                botones, el lector anunciaría el aviso entero. */}
+                            <p
+                                role="alert"
+                                className="min-w-0 flex-1 text-[11px] font-bold text-foreground"
+                            >
                                 {error}
                             </p>
+                            {failure !== null && (
+                                <button
+                                    type="button"
+                                    onClick={retryFailure}
+                                    disabled={busy}
+                                    className="flex h-11 shrink-0 items-center rounded-md border border-border bg-background px-2.5 text-[10px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+                                >
+                                    Reintentar
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={() => setError(null)}
+                                onClick={() => {
+                                    setError(null);
+                                    setFailure(null);
+                                }}
                                 aria-label="Descartar el error"
-                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                             >
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>

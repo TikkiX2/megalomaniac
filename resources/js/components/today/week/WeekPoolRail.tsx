@@ -112,7 +112,7 @@ function WeekPoolTaskRow({
                                     removingTaskId !== null || moveDisabled
                                 }
                                 aria-label={`Sacar ${task.title} del pool`}
-                                className="h-11 shrink-0 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none lg:h-8"
+                                className="h-11 shrink-0 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-8"
                             >
                                 {isRemoving ? 'Sacando…' : 'Sacar'}
                             </button>
@@ -172,7 +172,7 @@ export default function WeekPoolRail({
         <aside
             ref={railRef}
             aria-labelledby="week-pool-title"
-            className="flex w-full shrink-0 flex-col gap-2.5 rounded-xl border border-border bg-card/40 p-3 xl:w-80"
+            className="flex w-full shrink-0 flex-col gap-2.5 rounded-xl border border-border bg-card/40 p-3 2xl:w-80"
         >
             <header className="flex items-baseline justify-between gap-2">
                 <h2
@@ -197,17 +197,17 @@ export default function WeekPoolRail({
             <button
                 type="button"
                 onClick={onOpenPool}
-                className="hidden h-10 w-full rounded-lg border border-border bg-background text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none xl:flex xl:items-center xl:justify-center"
+                className="hidden h-11 w-full rounded-lg border border-border bg-background text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none 2xl:flex 2xl:items-center 2xl:justify-center"
             >
                 Añadir tareas
             </button>
 
             {overloaded && (
-                <div
-                    role="status"
-                    className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 px-2 py-2"
-                >
-                    <p className="text-[11px] font-bold text-muted-foreground">
+                <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 px-2 py-2">
+                    <p
+                        role="status"
+                        className="text-[11px] font-bold text-muted-foreground"
+                    >
                         El pool funciona con 5-7 y tiene {pool.length}. Sacá
                         alguna para que la semana respire.
                     </p>
