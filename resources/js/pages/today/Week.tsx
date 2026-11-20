@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import DayItemDialog from '@/components/today/DayItemDialog';
 import WeekPattern from '@/components/today/WeekPattern';
@@ -18,6 +18,7 @@ export default function Week({
     days,
     pool,
     overloaded,
+    filters,
     weekdays,
     rules,
 }: WeekBoardProps) {
@@ -29,6 +30,14 @@ export default function Week({
             ? null
             : (days.find((day) => day.date === selectedDate) ?? null);
 
+    const clearPoolFilters = () => {
+        router.get(
+            '/today/week',
+            { cleared: 1 },
+            { preserveState: true, replace: true },
+        );
+    };
+
     return (
         <>
             <Head title="Semana" />
@@ -38,8 +47,10 @@ export default function Week({
                 {view === 'plan' ? (
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
                         <section
+                            role="region"
                             aria-label="Tablero de la semana"
-                            className="min-w-0 flex-1 overflow-x-auto pb-1"
+                            tabIndex={0}
+                            className="min-w-0 flex-1 overflow-x-auto pb-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                             <div className="grid min-w-[980px] grid-cols-7 gap-2">
                                 {days.map((day) => (
@@ -56,6 +67,8 @@ export default function Week({
                             pool={pool}
                             overloaded={overloaded}
                             days={days}
+                            hasActiveFilters={Object.keys(filters).length > 0}
+                            onClearFilters={clearPoolFilters}
                         />
                     </div>
                 ) : (

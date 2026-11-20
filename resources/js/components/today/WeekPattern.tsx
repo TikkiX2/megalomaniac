@@ -32,7 +32,7 @@ const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'applic
 export default function WeekPattern({ weekdays, rules }: Props) {
     const [dialog, setDialog] = useState<{ weekday: number; rule: PlanRule | null } | null>(null);
 
-    const reload = () => router.reload({ only: ['weekdays', 'rules'] });
+    const reload = () => router.reload({ only: ['weekdays', 'rules', 'days', 'pool'] });
 
     const toggle = async (rule: PlanRule) => {
         await fetch(`/today/week/rules/${rule.id}/toggle`, {

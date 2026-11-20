@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDragCard from './WeekDragCard';
 
@@ -6,11 +7,19 @@ interface Props {
     overloaded: boolean;
     /** Días del tablero, para traducir `scheduled_dates` a etiquetas legibles. */
     days: WeekBoardDay[];
+    hasActiveFilters: boolean;
+    onClearFilters: () => void;
 }
 
 const POOL_TARGET = 7;
 
-export default function WeekPoolRail({ pool, overloaded, days }: Props) {
+export default function WeekPoolRail({
+    pool,
+    overloaded,
+    days,
+    hasActiveFilters,
+    onClearFilters,
+}: Props) {
     const labelByDate = new Map(days.map((day) => [day.date, day.label]));
 
     return (
@@ -25,13 +34,14 @@ export default function WeekPoolRail({ pool, overloaded, days }: Props) {
                 >
                     Pool semanal
                 </h2>
-                <p
-                    className="text-sm font-black text-foreground tabular-nums"
-                    aria-label={`${pool.length} de ${POOL_TARGET} tareas en el pool`}
-                >
+                <p className="text-sm font-black text-foreground tabular-nums">
                     {pool.length}{' '}
                     <span className="text-muted-foreground">
                         / {POOL_TARGET}
+                    </span>
+                    <span className="sr-only">
+                        {' '}
+                        de {POOL_TARGET} tareas en el pool
                     </span>
                 </p>
             </header>
@@ -54,10 +64,31 @@ export default function WeekPoolRail({ pool, overloaded, days }: Props) {
                 </p>
             )}
 
-            {pool.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border px-2 py-4 text-center text-[11px] text-muted-foreground">
-                    No hay tareas en el pool.
+            {!overloaded && pool.length < 5 && (
+                <p className="text-[10px] font-bold text-muted-foreground">
+                    El pool funciona con 5–7.
                 </p>
+            )}
+
+            {pool.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-2 py-4 text-center">
+                    <p className="text-[11px] text-muted-foreground">
+                        {hasActiveFilters
+                            ? 'No hay tareas que coincidan con los filtros.'
+                            : 'No hay tareas en el pool.'}
+                    </p>
+                    {hasActiveFilters && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={onClearFilters}
+                            className="border-border"
+                        >
+                            Limpiar filtros
+                        </Button>
+                    )}
+                </div>
             ) : (
                 <ul className="flex flex-col gap-1.5">
                     {pool.map((task) => {

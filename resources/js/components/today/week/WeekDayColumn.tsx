@@ -22,8 +22,16 @@ function loadPercent(day: WeekBoardDay): number {
     return Math.min(100, Math.max(0, percent));
 }
 
+/** `label` llega como "Lunes 16": día de la semana y número, en dos líneas. */
+function splitDayLabel(label: string): { weekday: string; dayNumber: string } {
+    const [weekday, ...rest] = label.split(' ');
+
+    return { weekday: weekday ?? label, dayNumber: rest.join(' ') };
+}
+
 export default function WeekDayColumn({ day, onAdd }: Props) {
     const isEmpty = day.items.length === 0 && day.preview.length === 0;
+    const { weekday, dayNumber } = splitDayLabel(day.label);
     const loadLabel = `${day.load.items} ${day.load.items === 1 ? 'ítem' : 'ítems'} · ${day.load.minutes} min`;
 
     return (
@@ -36,10 +44,15 @@ export default function WeekDayColumn({ day, onAdd }: Props) {
                     : 'border-border bg-card/40'
             }`}
         >
-            <header className="flex items-center justify-between gap-1">
+            <header className="flex items-start justify-between gap-1">
                 <div className="flex min-w-0 items-center gap-1.5">
-                    <h3 className="min-w-0 truncate text-[11px] font-black tracking-widest text-muted-foreground uppercase">
-                        {day.label}
+                    <h3 className="flex min-w-0 flex-col">
+                        <span className="text-[10px] font-black text-muted-foreground uppercase">
+                            {weekday}
+                        </span>
+                        <span className="text-base leading-none font-black text-foreground tabular-nums">
+                            {dayNumber}
+                        </span>
                     </h3>
                     {day.is_today && (
                         <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-white uppercase">

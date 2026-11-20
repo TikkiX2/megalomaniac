@@ -56,7 +56,7 @@ export default function WeekHeader({ week, view, onViewChange }: Props) {
                         type="button"
                         onClick={() => goToWeek(null)}
                         disabled={week.is_current}
-                        aria-label="Ir a la semana actual"
+                        aria-label="Hoy — ir a la semana actual"
                         className="h-11 rounded-lg border border-border bg-card px-4 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         Hoy
