@@ -13,6 +13,7 @@ use App\Services\Today\PlanDayService;
 use App\Services\Today\PlanItemService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class DayItemController extends Controller
 {
@@ -170,12 +171,16 @@ class DayItemController extends Controller
         PlanItemService $itemService,
     ) {
         $user = $request->user();
-
-        // El ítem ajeno no existe para el usuario: no se revela que la fila está
-        // ocupada por otra cuenta.
-        abort_if($item->day?->user_id !== $user->id, 404);
-
         $data = $request->validated();
+
+        // El día destino solo se crea cuando el movimiento es viable: una
+        // ocurrencia de regla no cambia de día (se edita en la plantilla o se
+        // saltea) y `ensure()` la duplicaría al materializarla allí.
+        if ($item->rule_id !== null && $item->day->date->toDateString() !== $data['date']) {
+            throw ValidationException::withMessages([
+                'date' => PlanItemService::RULE_CROSS_DAY_MESSAGE,
+            ]);
+        }
 
         $day = $planDayService->ensure($user, $data['date']);
 
