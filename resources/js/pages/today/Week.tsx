@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import DayItemDialog from '@/components/today/DayItemDialog';
 import WeekBoard from '@/components/today/week/WeekBoard';
+import WeekDayDrawer from '@/components/today/week/WeekDayDrawer';
 import WeekHeader from '@/components/today/week/WeekHeader';
 import type { WeekView } from '@/components/today/week/WeekHeader';
 import WeekPoolDrawer from '@/components/today/week/WeekPoolDrawer';
@@ -11,8 +11,8 @@ import type { WeekBoardProps } from '@/types/today';
 
 /**
  * /today/week — tablero lunes→domingo. `view` alterna entre el plan real
- * (ítems + previsiones) y la plantilla de reglas; `selectedDate` abre el alta
- * de un día concreto. El drawer del pool concentra filtros, búsqueda y altas.
+ * (ítems + previsiones) y la plantilla de reglas; `openDate` abre el día
+ * completo en un drawer. El drawer del pool concentra filtros, búsqueda y altas.
  */
 export default function Week({
     week,
@@ -29,13 +29,17 @@ export default function Week({
     rules,
 }: WeekBoardProps) {
     const [view, setView] = useState<WeekView>('plan');
-    const [selectedDate, setSelectedDate] = useState<string | null>(null);
+    const [openDate, setOpenDate] = useState<string | null>(null);
     const [poolDrawerOpen, setPoolDrawerOpen] = useState(false);
 
-    const selectedDay =
-        selectedDate === null
+    // El día se deriva de `days`: cada escritura del drawer refresca la
+    // secuencia sin cerrarlo ni duplicar el ítem en estado local. El drawer es
+    // modal, así que navegar de semana obliga a cerrarlo antes: `openDate`
+    // nunca queda apuntando a una fecha fuera del tablero.
+    const openDay =
+        openDate === null
             ? null
-            : (days.find((day) => day.date === selectedDate) ?? null);
+            : (days.find((day) => day.date === openDate) ?? null);
 
     // Limpiar filtros no debe devolver el tablero a la semana actual.
     const clearPoolFilters = () => {
@@ -44,6 +48,23 @@ export default function Week({
             { cleared: 1, week: week.start },
             { preserveState: true, replace: true },
         );
+    };
+
+    // El drawer se desmonta al cerrar: el foco vuelve al encabezado del día
+    // (o al botón que lo abrió, si Radix ya lo restauró en la columna).
+    const closeDay = () => {
+        const date = openDate;
+        setOpenDate(null);
+
+        if (date === null) {
+            return;
+        }
+
+        requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(`[data-week-open-day="${date}"]`)
+                ?.focus();
+        });
     };
 
     return (
@@ -58,7 +79,7 @@ export default function Week({
                         pool={pool}
                         overloaded={overloaded}
                         hasActiveFilters={Object.keys(filters).length > 0}
-                        onAdd={setSelectedDate}
+                        onOpenDay={setOpenDate}
                         onClearFilters={clearPoolFilters}
                         onOpenPool={() => setPoolDrawerOpen(true)}
                         onRemoveTask={removeFromWeekPool}
@@ -67,19 +88,14 @@ export default function Week({
                     <WeekPattern weekdays={weekdays} rules={rules} />
                 )}
 
-                {selectedDate !== null && (
-                    <DayItemDialog
-                        open
+                {openDay !== null && (
+                    <WeekDayDrawer
+                        day={openDay}
                         onOpenChange={(open) => {
                             if (!open) {
-                                setSelectedDate(null);
+                                closeDay();
                             }
                         }}
-                        date={selectedDate}
-                        items={selectedDay?.items ?? []}
-                        item={null}
-                        initialKind="task"
-                        reloadOnly={['days', 'pool']}
                     />
                 )}
 

@@ -32,7 +32,8 @@ interface Props {
     pool: WeekPoolTask[];
     overloaded: boolean;
     hasActiveFilters: boolean;
-    onAdd: (date: string) => void;
+    /** Abre el día completo (drawer) desde su columna o cualquiera de sus ítems. */
+    onOpenDay: (date: string) => void;
     onClearFilters: () => void;
     onOpenPool: () => void;
     onRemoveTask: (taskId: number) => Promise<boolean>;
@@ -128,7 +129,7 @@ export default function WeekBoard({
     pool,
     overloaded,
     hasActiveFilters,
-    onAdd,
+    onOpenDay,
     onClearFilters,
     onOpenPool,
     onRemoveTask,
@@ -368,7 +369,7 @@ export default function WeekBoard({
                                     key={day.date}
                                     day={day}
                                     dayOptions={dayOptions}
-                                    onAdd={onAdd}
+                                    onOpenDay={onOpenDay}
                                     onMove={moveDayItem}
                                     moveDisabled={moveDisabled}
                                 />

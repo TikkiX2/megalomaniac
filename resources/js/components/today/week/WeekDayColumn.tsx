@@ -1,6 +1,7 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Plus } from 'lucide-react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Progress } from '@/components/ui/progress';
 import type { PlanItem, WeekBoardDay } from '@/types/today';
 import WeekDragCard, { WEEK_GRIP_CLASS } from './WeekDragCard';
@@ -15,7 +16,8 @@ interface Props {
     day: WeekBoardDay;
     /** Días del tablero para el menú "Mover a…". */
     dayOptions: DayMoveOption[];
-    onAdd: (date: string) => void;
+    /** Abre el día completo en el drawer (columna, ítems y altas). */
+    onOpenDay: (date: string) => void;
     /** Mueve el ítem a otra fecha (mismo endpoint que el arrastre). */
     onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
     /** Hay un movimiento en curso: se bloquean nuevos envíos. */
@@ -41,6 +43,19 @@ function splitDayLabel(label: string): { weekday: string; dayNumber: string } {
     const [weekday, ...rest] = label.split(' ');
 
     return { weekday: weekday ?? label, dayNumber: rest.join(' ') };
+}
+
+/**
+ * Un clic en la columna abre el día completo, salvo que venga de un control
+ * propio: asa de arrastre, menú "Mover a…" o botón de alta.
+ */
+function opensDayOnClick(event: ReactMouseEvent<HTMLElement>): boolean {
+    const target = event.target as HTMLElement;
+
+    return (
+        target.closest('button, a, input, textarea, select, [role="menu"]') ===
+        null
+    );
 }
 
 /**
@@ -124,7 +139,7 @@ function WeekDayItemRow({
 export default function WeekDayColumn({
     day,
     dayOptions,
-    onAdd,
+    onOpenDay,
     onMove,
     moveDisabled,
 }: Props) {
@@ -144,7 +159,12 @@ export default function WeekDayColumn({
             data-week-drop={day.date}
             data-week-drop-active={isOver ? 'true' : undefined}
             tabIndex={-1}
-            className={`flex min-h-72 min-w-0 flex-col gap-2 rounded-xl border p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+            onClick={(event) => {
+                if (opensDayOnClick(event)) {
+                    onOpenDay(day.date);
+                }
+            }}
+            className={`flex min-h-72 min-w-0 cursor-pointer flex-col gap-2 rounded-xl border p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                 isOver
                     ? 'border-primary bg-primary/10 ring-2 ring-primary/50'
                     : day.is_today
@@ -154,13 +174,21 @@ export default function WeekDayColumn({
         >
             <header className="flex items-start justify-between gap-1">
                 <div className="flex min-w-0 items-center gap-1.5">
-                    <h3 className="flex min-w-0 flex-col">
-                        <span className="text-[10px] font-black text-muted-foreground uppercase">
-                            {weekday}
-                        </span>
-                        <span className="text-base leading-none font-black text-foreground tabular-nums">
-                            {dayNumber}
-                        </span>
+                    <h3 className="min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => onOpenDay(day.date)}
+                            aria-label={`Abrir el día ${day.label}`}
+                            data-week-open-day={day.date}
+                            className="flex min-w-0 flex-col items-start rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                            <span className="text-[10px] font-black text-muted-foreground uppercase">
+                                {weekday}
+                            </span>
+                            <span className="text-base leading-none font-black text-foreground tabular-nums">
+                                {dayNumber}
+                            </span>
+                        </button>
                     </h3>
                     {day.is_today && (
                         <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-white uppercase">
@@ -170,7 +198,7 @@ export default function WeekDayColumn({
                 </div>
                 <button
                     type="button"
-                    onClick={() => onAdd(day.date)}
+                    onClick={() => onOpenDay(day.date)}
                     aria-label={`Agregar a ${day.label}`}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
@@ -222,7 +250,8 @@ export default function WeekDayColumn({
                         </p>
                         <button
                             type="button"
-                            onClick={() => onAdd(day.date)}
+                            onClick={() => onOpenDay(day.date)}
+                            aria-label={`Agregar a ${day.label}`}
                             className="flex h-8 items-center gap-1 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                             <Plus className="h-3 w-3" aria-hidden="true" />
