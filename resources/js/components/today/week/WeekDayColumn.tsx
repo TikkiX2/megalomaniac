@@ -1,11 +1,25 @@
-import { Plus } from 'lucide-react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
+import { GripVertical, Plus } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import type { WeekBoardDay } from '@/types/today';
-import WeekDragCard from './WeekDragCard';
+import type { PlanItem, WeekBoardDay } from '@/types/today';
+import WeekDragCard, { WEEK_GRIP_CLASS } from './WeekDragCard';
+import WeekMoveMenu, { type DayMoveOption } from './WeekMoveMenu';
+import {
+    WEEK_DAY_DROP_PREFIX,
+    type WeekDragPayload,
+    type WeekMoveResult,
+} from './weekSchedule';
 
 interface Props {
     day: WeekBoardDay;
+    /** Días del tablero para el menú "Mover a…". */
+    dayOptions: DayMoveOption[];
     onAdd: (date: string) => void;
+    /** Mueve el ítem a otra fecha (mismo endpoint que el arrastre). */
+    onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
+    /** Hay un movimiento en curso: se bloquean nuevos envíos. */
+    moveDisabled: boolean;
 }
 
 /** Capacidad blanda de un día: se usa solo para el ancho de la barra de carga. */
@@ -29,19 +43,113 @@ function splitDayLabel(label: string): { weekday: string; dayNumber: string } {
     return { weekday: weekday ?? label, dayNumber: rest.join(' ') };
 }
 
-export default function WeekDayColumn({ day, onAdd }: Props) {
+/**
+ * Ítem real del día: se arrastra desde el asa y se mueve con el menú.
+ * Fuera del pool, mover una ocurrencia de regla a otro día responde 422.
+ */
+function WeekDayItemRow({
+    item,
+    date,
+    dayOptions,
+    onMove,
+    moveDisabled,
+}: {
+    item: PlanItem;
+    date: string;
+    dayOptions: DayMoveOption[];
+    onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
+    moveDisabled: boolean;
+}) {
+    const payload: WeekDragPayload = { kind: 'day-item', item, date };
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        setActivatorNodeRef,
+        transform,
+        isDragging,
+    } = useDraggable({
+        id: `day-item:${item.id}`,
+        data: { week: payload },
+        disabled: moveDisabled,
+    });
+
+    return (
+        <div
+            ref={setNodeRef}
+            data-week-item={`day-${item.id}`}
+            tabIndex={-1}
+            style={{ transform: CSS.Translate.toString(transform) }}
+            className={`rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                isDragging ? 'opacity-40' : ''
+            }`}
+        >
+            <WeekDragCard
+                title={item.title}
+                kind={item.kind}
+                state={item.state}
+                project={item.project}
+                startTime={item.start_time}
+                durationMin={item.duration_min}
+                badge={item.rule_id !== null ? 'Regla' : undefined}
+                handle={
+                    <button
+                        ref={setActivatorNodeRef}
+                        type="button"
+                        {...attributes}
+                        {...listeners}
+                        aria-label={`Arrastrar «${item.title}»`}
+                        className={WEEK_GRIP_CLASS}
+                    >
+                        <GripVertical
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                        />
+                    </button>
+                }
+                actions={
+                    <WeekMoveMenu
+                        label={item.title}
+                        options={dayOptions}
+                        currentDate={date}
+                        disabled={moveDisabled}
+                        onMove={(nextDate) => onMove(payload, nextDate)}
+                    />
+                }
+            />
+        </div>
+    );
+}
+
+export default function WeekDayColumn({
+    day,
+    dayOptions,
+    onAdd,
+    onMove,
+    moveDisabled,
+}: Props) {
     const isEmpty = day.items.length === 0 && day.preview.length === 0;
     const { weekday, dayNumber } = splitDayLabel(day.label);
     const loadLabel = `${day.load.items} ${day.load.items === 1 ? 'ítem' : 'ítems'} · ${day.load.minutes} min`;
+    const { setNodeRef, isOver, active } = useDroppable({
+        id: `${WEEK_DAY_DROP_PREFIX}${day.date}`,
+        data: { date: day.date },
+    });
 
     return (
         <section
+            ref={setNodeRef}
             aria-label={day.label}
             aria-current={day.is_today ? 'date' : undefined}
-            className={`flex min-h-72 min-w-0 flex-col gap-2 rounded-xl border p-2 ${
-                day.is_today
-                    ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/30'
-                    : 'border-border bg-card/40'
+            data-week-drop={day.date}
+            data-week-drop-active={isOver ? 'true' : undefined}
+            tabIndex={-1}
+            className={`flex min-h-72 min-w-0 flex-col gap-2 rounded-xl border p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                isOver
+                    ? 'border-primary bg-primary/10 ring-2 ring-primary/50'
+                    : day.is_today
+                      ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/30'
+                      : 'border-border bg-card/40'
             }`}
         >
             <header className="flex items-start justify-between gap-1">
@@ -84,13 +192,12 @@ export default function WeekDayColumn({ day, onAdd }: Props) {
             <ul className="flex flex-1 flex-col gap-1.5">
                 {day.items.map((item) => (
                     <li key={`item-${item.id}`}>
-                        <WeekDragCard
-                            title={item.title}
-                            kind={item.kind}
-                            state={item.state}
-                            project={item.project}
-                            startTime={item.start_time}
-                            durationMin={item.duration_min}
+                        <WeekDayItemRow
+                            item={item}
+                            date={day.date}
+                            dayOptions={dayOptions}
+                            onMove={onMove}
+                            moveDisabled={moveDisabled}
                         />
                     </li>
                 ))}
@@ -111,7 +218,7 @@ export default function WeekDayColumn({ day, onAdd }: Props) {
                 {isEmpty && (
                     <li className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/70 px-2 py-4 text-center">
                         <p className="text-[10px] font-bold text-muted-foreground">
-                            Nada planificado
+                            {active !== null ? 'Soltá acá' : 'Nada planificado'}
                         </p>
                         <button
                             type="button"

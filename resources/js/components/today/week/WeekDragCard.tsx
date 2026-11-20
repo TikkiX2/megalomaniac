@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import type { PlanItemKind, PlanItemState, ProjectBrief } from '@/types/today';
 
@@ -20,7 +21,18 @@ interface Props {
     note?: string | null;
     /** Fila fantasma de la plantilla: borde punteado y fondo más bajo. */
     preview?: boolean;
+    /** Control de arrastre; el contenedor decide si la tarjeta se mueve. */
+    handle?: ReactNode;
+    /** Acciones al pie: mover a otro día, sacar del pool… */
+    actions?: ReactNode;
 }
+
+/**
+ * Clase compartida del asa de arrastre: botón propio (nunca dentro de otro
+ * botón) para que el teclado tenga un único punto de activación.
+ */
+export const WEEK_GRIP_CLASS =
+    'mt-0.5 flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground/70 transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing';
 
 /**
  * Tarjeta base del tablero semanal. Es presentacional a propósito: el
@@ -36,6 +48,8 @@ export default function WeekDragCard({
     badge,
     note,
     preview = false,
+    handle,
+    actions,
 }: Props) {
     const isDone = state === 'done';
     const isReleased = state === 'released';
@@ -58,21 +72,27 @@ export default function WeekDragCard({
             } ${isReleased ? 'opacity-70' : ''}`}
         >
             <div className="flex items-start justify-between gap-1.5">
-                <p
-                    className={`min-w-0 flex-1 text-xs leading-snug font-bold ${
-                        isDone || isReleased
-                            ? 'text-muted-foreground'
-                            : 'text-foreground'
-                    } ${isDone ? 'line-through' : ''}`}
-                >
-                    {isDone && (
-                        <span aria-hidden="true" className="mr-1 text-primary">
-                            ✓
-                        </span>
-                    )}
-                    {title}
-                    {isDone && <span className="sr-only"> (hecho)</span>}
-                </p>
+                <div className="flex min-w-0 flex-1 items-start gap-1">
+                    {handle}
+                    <p
+                        className={`min-w-0 flex-1 text-xs leading-snug font-bold ${
+                            isDone || isReleased
+                                ? 'text-muted-foreground'
+                                : 'text-foreground'
+                        } ${isDone ? 'line-through' : ''}`}
+                    >
+                        {isDone && (
+                            <span
+                                aria-hidden="true"
+                                className="mr-1 text-primary"
+                            >
+                                ✓
+                            </span>
+                        )}
+                        {title}
+                        {isDone && <span className="sr-only"> (hecho)</span>}
+                    </p>
+                </div>
                 {badge && (
                     <Badge
                         variant="outline"
@@ -125,6 +145,12 @@ export default function WeekDragCard({
                 <p className="text-[10px] font-bold text-muted-foreground">
                     {note}
                 </p>
+            )}
+
+            {actions && (
+                <div className="flex flex-wrap items-center gap-1">
+                    {actions}
+                </div>
             )}
         </article>
     );

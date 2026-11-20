@@ -1,13 +1,11 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import DayItemDialog from '@/components/today/DayItemDialog';
-import WeekDayColumn from '@/components/today/week/WeekDayColumn';
+import WeekBoard from '@/components/today/week/WeekBoard';
 import WeekHeader from '@/components/today/week/WeekHeader';
 import type { WeekView } from '@/components/today/week/WeekHeader';
-import WeekPoolDrawer, {
-    removeFromWeekPool,
-} from '@/components/today/week/WeekPoolDrawer';
-import WeekPoolRail from '@/components/today/week/WeekPoolRail';
+import WeekPoolDrawer from '@/components/today/week/WeekPoolDrawer';
+import { removeFromWeekPool } from '@/components/today/week/weekSchedule';
 import WeekPattern from '@/components/today/WeekPattern';
 import type { WeekBoardProps } from '@/types/today';
 
@@ -55,34 +53,16 @@ export default function Week({
                 <WeekHeader week={week} view={view} onViewChange={setView} />
 
                 {view === 'plan' ? (
-                    <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-                        <section
-                            role="region"
-                            aria-label="Tablero de la semana"
-                            tabIndex={0}
-                            className="min-w-0 flex-1 overflow-x-auto pb-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                            <div className="grid min-w-[980px] grid-cols-7 gap-2">
-                                {days.map((day) => (
-                                    <WeekDayColumn
-                                        key={day.date}
-                                        day={day}
-                                        onAdd={setSelectedDate}
-                                    />
-                                ))}
-                            </div>
-                        </section>
-
-                        <WeekPoolRail
-                            pool={pool}
-                            overloaded={overloaded}
-                            days={days}
-                            hasActiveFilters={Object.keys(filters).length > 0}
-                            onClearFilters={clearPoolFilters}
-                            onOpenPool={() => setPoolDrawerOpen(true)}
-                            onRemoveTask={removeFromWeekPool}
-                        />
-                    </div>
+                    <WeekBoard
+                        days={days}
+                        pool={pool}
+                        overloaded={overloaded}
+                        hasActiveFilters={Object.keys(filters).length > 0}
+                        onAdd={setSelectedDate}
+                        onClearFilters={clearPoolFilters}
+                        onOpenPool={() => setPoolDrawerOpen(true)}
+                        onRemoveTask={removeFromWeekPool}
+                    />
                 ) : (
                     <section
                         aria-labelledby="week-template-title"

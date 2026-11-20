@@ -1,30 +1,139 @@
+import { useDraggable } from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
+import { GripVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
-import WeekDragCard from './WeekDragCard';
+import WeekDragCard, { WEEK_GRIP_CLASS } from './WeekDragCard';
+import WeekMoveMenu, { type DayMoveOption } from './WeekMoveMenu';
 import { captureWeekTaskFocus, restoreWeekTaskFocus } from './weekPoolFocus';
+import type { WeekDragPayload, WeekMoveResult } from './weekSchedule';
 
 interface Props {
     pool: WeekPoolTask[];
     overloaded: boolean;
     /** Días del tablero, para traducir `scheduled_dates` a etiquetas legibles. */
     days: WeekBoardDay[];
+    /** Días del tablero para el menú "Mover a…". */
+    dayOptions: DayMoveOption[];
     hasActiveFilters: boolean;
+    /** Hay un movimiento en curso en el tablero. */
+    moveDisabled: boolean;
     onClearFilters: () => void;
     onOpenPool: () => void;
     onRemoveTask: (taskId: number) => Promise<boolean>;
+    /** Programa la tarea en una fecha (mismo endpoint que el arrastre). */
+    onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
 }
 
 const POOL_TARGET = 7;
+
+/** Tarea del pool: se arrastra al día o se programa con el menú. */
+function WeekPoolTaskRow({
+    task,
+    isScheduled,
+    scheduledLabels,
+    dayOptions,
+    moveDisabled,
+    removingTaskId,
+    onRemove,
+    onMove,
+}: {
+    task: WeekPoolTask;
+    isScheduled: boolean;
+    scheduledLabels: string[];
+    dayOptions: DayMoveOption[];
+    moveDisabled: boolean;
+    removingTaskId: number | null;
+    onRemove: (task: WeekPoolTask) => void;
+    onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
+}) {
+    const payload: WeekDragPayload = { kind: 'pool-task', task };
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        setActivatorNodeRef,
+        transform,
+        isDragging,
+    } = useDraggable({
+        id: `pool-task:${task.id}`,
+        data: { week: payload },
+        disabled: moveDisabled,
+    });
+    const isRemoving = removingTaskId === task.id;
+
+    return (
+        <li
+            data-week-task={task.id}
+            tabIndex={-1}
+            aria-busy={isRemoving}
+            className="flex items-start gap-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+            <div
+                ref={setNodeRef}
+                data-week-item={`pool-${task.id}`}
+                style={{ transform: CSS.Translate.toString(transform) }}
+                className={`min-w-0 flex-1 ${isDragging ? 'opacity-40' : ''}`}
+            >
+                <WeekDragCard
+                    title={task.title}
+                    project={task.project}
+                    badge={isScheduled ? 'Programada' : undefined}
+                    note={isScheduled ? scheduledLabels.join(' · ') : null}
+                    handle={
+                        <button
+                            ref={setActivatorNodeRef}
+                            type="button"
+                            {...attributes}
+                            {...listeners}
+                            aria-label={`Arrastrar «${task.title}» a un día`}
+                            className={WEEK_GRIP_CLASS}
+                        >
+                            <GripVertical
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                            />
+                        </button>
+                    }
+                    actions={
+                        <>
+                            <WeekMoveMenu
+                                label={task.title}
+                                options={dayOptions}
+                                disabled={moveDisabled}
+                                onMove={(date) => onMove(payload, date)}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => onRemove(task)}
+                                disabled={
+                                    removingTaskId !== null || moveDisabled
+                                }
+                                aria-label={`Sacar ${task.title} del pool`}
+                                className="h-7 shrink-0 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                            >
+                                {isRemoving ? 'Sacando…' : 'Sacar'}
+                            </button>
+                        </>
+                    }
+                />
+            </div>
+        </li>
+    );
+}
 
 export default function WeekPoolRail({
     pool,
     overloaded,
     days,
+    dayOptions,
     hasActiveFilters,
+    moveDisabled,
     onClearFilters,
     onOpenPool,
     onRemoveTask,
+    onMove,
 }: Props) {
     const [removingTaskId, setRemovingTaskId] = useState<number | null>(null);
     const [poolError, setPoolError] = useState<string | null>(null);
@@ -147,43 +256,19 @@ export default function WeekPoolRail({
                             .filter(
                                 (label): label is string => label !== undefined,
                             );
-                        const isScheduled = scheduledLabels.length > 0;
-                        const isRemoving = removingTaskId === task.id;
 
                         return (
-                            <li
+                            <WeekPoolTaskRow
                                 key={task.id}
-                                data-week-task={task.id}
-                                tabIndex={-1}
-                                aria-busy={isRemoving}
-                                className="flex items-start gap-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                            >
-                                <div className="min-w-0 flex-1">
-                                    <WeekDragCard
-                                        title={task.title}
-                                        project={task.project}
-                                        badge={
-                                            isScheduled
-                                                ? 'Programada'
-                                                : undefined
-                                        }
-                                        note={
-                                            isScheduled
-                                                ? scheduledLabels.join(' · ')
-                                                : null
-                                        }
-                                    />
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => void removeTask(task)}
-                                    disabled={removingTaskId !== null}
-                                    aria-label={`Sacar ${task.title} del pool`}
-                                    className="h-7 shrink-0 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                                >
-                                    {isRemoving ? 'Sacando…' : 'Sacar'}
-                                </button>
-                            </li>
+                                task={task}
+                                isScheduled={scheduledLabels.length > 0}
+                                scheduledLabels={scheduledLabels}
+                                dayOptions={dayOptions}
+                                moveDisabled={moveDisabled}
+                                removingTaskId={removingTaskId}
+                                onRemove={(target) => void removeTask(target)}
+                                onMove={onMove}
+                            />
                         );
                     })}
                 </ul>

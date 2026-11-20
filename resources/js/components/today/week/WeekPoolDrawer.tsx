@@ -19,55 +19,7 @@ import type {
     WeekPoolTask,
 } from '@/types/today';
 import { captureWeekTaskFocus, restoreWeekTaskFocus } from './weekPoolFocus';
-
-/**
- * Props de Inertia que cambian cuando una tarea entra o sale del pool. Se
- * recargan tanto desde el drawer como desde el rail.
- */
-export const WEEK_BOARD_WRITE_PROPS = [
-    'pool',
-    'candidates',
-    'overloaded',
-    'limit',
-    'hasMoreCandidates',
-    'days',
-] as const;
-
-/** Recarga parcial del tablero; resuelve cuando Inertia ya pintó los props. */
-export function reloadWeekBoard(): Promise<void> {
-    return new Promise((resolve) => {
-        router.reload({
-            only: [...WEEK_BOARD_WRITE_PROPS],
-            onFinish: () => resolve(),
-        });
-    });
-}
-
-/**
- * Saca una tarea del pool y refresca el tablero sin reemplazar su estado.
- * Devuelve `false` si el request falla para que el llamador pueda avisar.
- */
-export async function removeFromWeekPool(taskId: number): Promise<boolean> {
-    try {
-        const response = await fetch(`/today/week/${taskId}`, {
-            method: 'DELETE',
-            headers: {
-                Accept: 'application/json',
-                ...csrfHeaders(),
-            },
-        });
-
-        if (!response.ok) {
-            return false;
-        }
-
-        await reloadWeekBoard();
-
-        return true;
-    } catch {
-        return false;
-    }
-}
+import { reloadWeekBoard, removeFromWeekPool } from './weekSchedule';
 
 const NO_FILTER_MATCHES = 'No hay tareas que coincidan con los filtros.';
 const FIELD_LABEL_CLASS =

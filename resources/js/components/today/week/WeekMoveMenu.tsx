@@ -1,0 +1,139 @@
+import { ArrowRightLeft } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { WeekMoveResult } from './weekSchedule';
+
+export interface DayMoveOption {
+    date: string;
+    label: string;
+}
+
+interface Props {
+    /** Nombre del ítem para las etiquetas accesibles. */
+    label: string;
+    options: DayMoveOption[];
+    /** Día actual del ítem: se marca en el select y no se puede reenviar. */
+    currentDate?: string | null;
+    disabled?: boolean;
+    onMove: (date: string) => Promise<WeekMoveResult>;
+}
+
+const FIELD_LABEL_CLASS =
+    'text-[10px] font-black uppercase tracking-widest text-muted-foreground';
+
+/**
+ * Alternativa accesible al arrastre: elegir día y mover con botones. Es el
+ * camino de teclado y el único fiable en móvil, donde el drag nativo del
+ * navegador pelea con el scroll horizontal del tablero.
+ */
+export default function WeekMoveMenu({
+    label,
+    options,
+    currentDate = null,
+    disabled = false,
+    onMove,
+}: Props) {
+    const [open, setOpen] = useState(false);
+    const [date, setDate] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [moving, setMoving] = useState(false);
+    const selectId = useId();
+    const panelId = useId();
+
+    const close = () => {
+        setOpen(false);
+        setDate('');
+        setError(null);
+    };
+
+    const submit = async () => {
+        if (date === '' || moving) {
+            return;
+        }
+
+        setMoving(true);
+        setError(null);
+        const result = await onMove(date);
+        setMoving(false);
+
+        if (!result.ok) {
+            setError(result.message);
+
+            return;
+        }
+
+        close();
+    };
+
+    return (
+        <div className="flex flex-col gap-1">
+            <button
+                type="button"
+                onClick={() => (open ? close() : setOpen(true))}
+                disabled={disabled}
+                aria-expanded={open}
+                aria-controls={open ? panelId : undefined}
+                aria-label={`Mover «${label}» a otro día`}
+                className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+            >
+                <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
+                Mover a…
+            </button>
+
+            {open && (
+                <div
+                    id={panelId}
+                    role="group"
+                    aria-label={`Mover «${label}» a otro día`}
+                    className="flex flex-col gap-1.5 rounded-lg border border-border bg-background/80 p-1.5"
+                >
+                    <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
+                        Día
+                    </label>
+                    <select
+                        id={selectId}
+                        value={date}
+                        onChange={(event) => setDate(event.target.value)}
+                        className="h-8 w-full rounded-md border border-border bg-card px-1.5 text-[11px] font-bold text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <option value="">Elegí un día…</option>
+                        {options.map((option) => (
+                            <option key={option.date} value={option.date}>
+                                {option.date === currentDate
+                                    ? `${option.label} (actual)`
+                                    : option.label}
+                            </option>
+                        ))}
+                    </select>
+
+                    {error !== null && (
+                        <p
+                            role="alert"
+                            className="rounded border border-destructive/40 bg-destructive/10 px-1.5 py-1 text-[10px] font-bold text-foreground"
+                        >
+                            {error}
+                        </p>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => void submit()}
+                            disabled={date === '' || moving || disabled}
+                            className="flex h-7 flex-1 items-center justify-center rounded-md bg-primary px-2 text-[10px] font-black text-white transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                        >
+                            {moving ? 'Moviendo…' : 'Mover'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={close}
+                            disabled={moving}
+                            className="flex h-7 items-center justify-center rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                        >
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
