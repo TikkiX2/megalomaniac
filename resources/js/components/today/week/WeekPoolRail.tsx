@@ -9,6 +9,8 @@ interface Props {
     days: WeekBoardDay[];
     hasActiveFilters: boolean;
     onClearFilters: () => void;
+    onOpenPool: () => void;
+    onRemoveTask: (taskId: number) => void;
 }
 
 const POOL_TARGET = 7;
@@ -19,6 +21,8 @@ export default function WeekPoolRail({
     days,
     hasActiveFilters,
     onClearFilters,
+    onOpenPool,
+    onRemoveTask,
 }: Props) {
     const labelByDate = new Map(days.map((day) => [day.date, day.label]));
 
@@ -48,9 +52,8 @@ export default function WeekPoolRail({
 
             <button
                 type="button"
-                disabled
-                title="Buscador de tareas del pool"
-                className="h-10 w-full cursor-not-allowed rounded-lg border border-dashed border-border text-xs font-black text-muted-foreground opacity-60"
+                onClick={onOpenPool}
+                className="h-10 w-full rounded-lg border border-border bg-background text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 Añadir tareas
             </button>
@@ -64,7 +67,7 @@ export default function WeekPoolRail({
                 </p>
             )}
 
-            {!overloaded && pool.length < 5 && (
+            {!overloaded && pool.length < 5 && !hasActiveFilters && (
                 <p className="text-[10px] font-bold text-muted-foreground">
                     El pool funciona con 5–7.
                 </p>
@@ -100,19 +103,34 @@ export default function WeekPoolRail({
                         const isScheduled = scheduledLabels.length > 0;
 
                         return (
-                            <li key={task.id}>
-                                <WeekDragCard
-                                    title={task.title}
-                                    project={task.project}
-                                    badge={
-                                        isScheduled ? 'Programada' : undefined
-                                    }
-                                    note={
-                                        isScheduled
-                                            ? scheduledLabels.join(' · ')
-                                            : null
-                                    }
-                                />
+                            <li
+                                key={task.id}
+                                className="flex items-start gap-1"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <WeekDragCard
+                                        title={task.title}
+                                        project={task.project}
+                                        badge={
+                                            isScheduled
+                                                ? 'Programada'
+                                                : undefined
+                                        }
+                                        note={
+                                            isScheduled
+                                                ? scheduledLabels.join(' · ')
+                                                : null
+                                        }
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => onRemoveTask(task.id)}
+                                    aria-label={`Sacar ${task.title} del pool`}
+                                    className="h-7 shrink-0 rounded-md px-1.5 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    Sacar
+                                </button>
                             </li>
                         );
                     })}
