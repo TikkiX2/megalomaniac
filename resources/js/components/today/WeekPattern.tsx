@@ -1,10 +1,11 @@
 import { router } from '@inertiajs/react';
+import { ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { csrfHeaders } from '@/lib/csrf';
 import type { PlanRule, WeekdayPattern } from '@/types/today';
 import { ANCHOR_LABELS } from './DayItemRow';
 import PlanRuleDialog from './PlanRuleDialog';
+import WeekRuleCard from './week/WeekRuleCard';
 
 interface Props {
     weekdays: WeekdayPattern[];
@@ -14,132 +15,236 @@ interface Props {
 /** Lunes a domingo: el backend manda 0 (domingo) primero. */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-const KIND_LABELS: Record<string, string> = {
-    obligation: 'Obligación',
-    task: 'Tarea',
-    media: 'Media',
-};
+const ADD_CLASS =
+    'flex h-11 shrink-0 items-center gap-0.5 rounded-lg px-1.5 text-[10px] font-black text-muted-foreground transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-xs';
 
-const ACTION_CLASS = 'flex h-11 items-center rounded-lg px-2 text-xs font-bold text-muted-foreground transition hover:text-foreground';
+const CHEVRON_CLASS =
+    'flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden';
 
 /** Se evalúa en cada request: la cookie XSRF rota en cada respuesta. */
-const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() });
+const jsonHeaders = () => ({
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...csrfHeaders(),
+});
 
 /**
- * Editor del patrón semanal: una sección por día con sus reglas en orden.
- * Eliminar desactiva la regla (las ocurrencias ya generadas se conservan).
+ * Plantilla semanal: una columna por día (lunes→domingo) con sus reglas, en el
+ * mismo orden y grilla que el tablero de planificar. En móvil cada día es un
+ * acordeón; en escritorio las siete columnas se ven siempre.
+ *
+ * Solo edita reglas: no hay arrastre ni destinos del pool, y las ocurrencias ya
+ * generadas no se tocan (eliminar desactiva la regla).
  */
 export default function WeekPattern({ weekdays, rules }: Props) {
-    const [dialog, setDialog] = useState<{ weekday: number; rule: PlanRule | null } | null>(null);
+    const [dialog, setDialog] = useState<{
+        weekday: number;
+        rule: PlanRule | null;
+    } | null>(null);
+    const [busyRuleId, setBusyRuleId] = useState<number | null>(null);
+    // En móvil arrancan abiertos los días con reglas; el escritorio los muestra siempre.
+    const [openDays, setOpenDays] = useState<number[]>(() =>
+        weekdays
+            .filter((day) => day.rules.length > 0)
+            .map((day) => day.weekday),
+    );
 
-    const reload = () => router.reload({ only: ['weekdays', 'rules', 'days', 'pool'] });
+    const reload = () =>
+        router.reload({ only: ['weekdays', 'rules', 'days', 'pool'] });
 
-    const toggle = async (rule: PlanRule) => {
-        await fetch(`/today/week/rules/${rule.id}/toggle`, {
-            method: 'POST',
-            headers: jsonHeaders(),
-            redirect: 'manual',
-        });
-        reload();
+    const runAction = async (
+        rule: PlanRule,
+        action: () => Promise<unknown>,
+    ) => {
+        setBusyRuleId(rule.id);
+
+        try {
+            await action();
+            reload();
+        } finally {
+            setBusyRuleId(null);
+        }
     };
 
-    const deactivate = async (rule: PlanRule) => {
-        if (!window.confirm(`¿Desactivar "${rule.title}"? Deja de repetirse; las ocurrencias ya generadas se conservan.`)) {
+    const toggle = (rule: PlanRule) =>
+        runAction(rule, () =>
+            fetch(`/today/week/rules/${rule.id}/toggle`, {
+                method: 'POST',
+                headers: jsonHeaders(),
+                redirect: 'manual',
+            }),
+        );
+
+    const deactivate = (rule: PlanRule) => {
+        if (
+            !window.confirm(
+                `¿Desactivar "${rule.title}"? Deja de repetirse; las ocurrencias ya generadas se conservan.`,
+            )
+        ) {
             return;
         }
 
-        await fetch(`/today/week/rules/${rule.id}`, { method: 'DELETE', headers: jsonHeaders(), redirect: 'manual' });
-        reload();
+        return runAction(rule, () =>
+            fetch(`/today/week/rules/${rule.id}`, {
+                method: 'DELETE',
+                headers: jsonHeaders(),
+                redirect: 'manual',
+            }),
+        );
     };
 
     const triggerLabel = (rule: PlanRule): string => {
         if (rule.after_rule_id !== null) {
-            const target = rules.find((candidate) => candidate.id === rule.after_rule_id);
+            const target = rules.find(
+                (candidate) => candidate.id === rule.after_rule_id,
+            );
 
-            return target ? `después de ${target.title}` : 'después de otra regla';
+            return target
+                ? `después de ${target.title}`
+                : 'después de otra regla';
         }
 
         return ANCHOR_LABELS[rule.anchor] ?? rule.anchor;
     };
 
-    const metaLine = (rule: PlanRule): string =>
-        [triggerLabel(rule), rule.start_time?.slice(0, 5), rule.duration_min !== null ? `${rule.duration_min} min` : null]
-            .filter((part): part is string => part !== null && part !== '')
-            .join(' · ');
+    const toggleDay = (weekday: number) => {
+        setOpenDays((previous) =>
+            previous.includes(weekday)
+                ? previous.filter((day) => day !== weekday)
+                : [...previous, weekday],
+        );
+    };
 
-    const sections = [...weekdays].sort((a, b) => DAY_ORDER.indexOf(a.weekday) - DAY_ORDER.indexOf(b.weekday));
+    const sections = [...weekdays].sort(
+        (a, b) => DAY_ORDER.indexOf(a.weekday) - DAY_ORDER.indexOf(b.weekday),
+    );
 
     return (
-        <>
-            <div className="flex flex-col gap-6">
-                {sections.map((day) => (
-                    <section key={day.weekday} className="flex flex-col gap-2">
-                        <header className="flex items-center justify-between gap-3">
-                            <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">{day.label}</h3>
-                            <button
-                                type="button"
-                                onClick={() => setDialog({ weekday: day.weekday, rule: null })}
-                                aria-label={`Agregar regla al ${day.label.toLowerCase()}`}
-                                className="flex h-11 items-center rounded-lg px-2 text-xs font-black text-muted-foreground transition hover:text-primary"
+        <section
+            aria-labelledby="week-template-title"
+            className="flex flex-col gap-3"
+        >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h2
+                    id="week-template-title"
+                    className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
+                >
+                    Plantilla semanal
+                </h2>
+                <p className="text-[10px] text-muted-foreground">
+                    Se repite cada semana. Editar acá no toca los ítems ya
+                    generados.
+                </p>
+            </div>
+
+            <div
+                role="region"
+                aria-label="Columnas de la plantilla"
+                tabIndex={0}
+                className="min-w-0 overflow-x-auto pb-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                <div className="grid grid-cols-1 gap-2 md:min-w-[980px] md:grid-cols-7">
+                    {sections.map((day) => {
+                        const panelId = `week-template-day-${day.weekday}`;
+                        const headingId = `${panelId}-title`;
+                        const open = openDays.includes(day.weekday);
+
+                        return (
+                            <section
+                                key={day.weekday}
+                                aria-labelledby={headingId}
+                                data-week-template-day={day.weekday}
+                                className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card/40 p-2 md:min-h-72"
                             >
-                                + Regla
-                            </button>
-                        </header>
-
-                        {day.rules.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">Sin reglas.</p>
-                        ) : (
-                            <div className="flex flex-col divide-y divide-border">
-                                {day.rules.map((rule) => (
-                                    <div key={rule.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
-                                        <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
-                                            <div className="flex min-w-0 items-center gap-2">
-                                                <span
-                                                    className={`min-w-0 truncate text-sm font-bold ${
-                                                        rule.active ? 'text-foreground' : 'text-muted-foreground line-through'
-                                                    }`}
-                                                >
-                                                    {rule.title}
-                                                </span>
-                                                <Badge variant="secondary" className="shrink-0 text-[10px]">
-                                                    {KIND_LABELS[rule.kind] ?? rule.kind}
-                                                </Badge>
-                                            </div>
-                                            <p className="text-xs tabular-nums text-muted-foreground">{metaLine(rule)}</p>
-                                        </div>
-
-                                        <div className="flex shrink-0 items-center gap-0.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => setDialog({ weekday: day.weekday, rule })}
-                                                aria-label={`Editar ${rule.title}`}
-                                                className={ACTION_CLASS}
-                                            >
-                                                Editar
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => toggle(rule)}
-                                                aria-label={`${rule.active ? 'Desactivar' : 'Activar'} ${rule.title}`}
-                                                className={ACTION_CLASS}
-                                            >
-                                                {rule.active ? 'Desactivar' : 'Activar'}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => deactivate(rule)}
-                                                aria-label={`Eliminar ${rule.title}`}
-                                                className={ACTION_CLASS}
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </div>
+                                <header className="flex items-center justify-between gap-1">
+                                    <div className="flex min-w-0 items-center gap-1">
+                                        <h3
+                                            id={headingId}
+                                            className="min-w-0 truncate text-[10px] font-black tracking-widest text-muted-foreground uppercase"
+                                        >
+                                            {day.label}
+                                        </h3>
+                                        <span className="shrink-0 text-[10px] font-bold text-muted-foreground tabular-nums md:hidden">
+                                            {day.rules.length}{' '}
+                                            {day.rules.length === 1
+                                                ? 'regla'
+                                                : 'reglas'}
+                                        </span>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-                ))}
+
+                                    <div className="flex shrink-0 items-center gap-0.5">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setDialog({
+                                                    weekday: day.weekday,
+                                                    rule: null,
+                                                })
+                                            }
+                                            aria-label={`Agregar regla al ${day.label.toLowerCase()}`}
+                                            className={ADD_CLASS}
+                                        >
+                                            <Plus
+                                                className="h-3 w-3"
+                                                aria-hidden="true"
+                                            />
+                                            Regla
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                toggleDay(day.weekday)
+                                            }
+                                            aria-expanded={open}
+                                            aria-controls={panelId}
+                                            aria-label={`${open ? 'Ocultar' : 'Ver'} las reglas del ${day.label.toLowerCase()}`}
+                                            className={CHEVRON_CLASS}
+                                        >
+                                            <ChevronDown
+                                                className={`h-3.5 w-3.5 transition ${
+                                                    open ? 'rotate-180' : ''
+                                                }`}
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    </div>
+                                </header>
+
+                                <div
+                                    id={panelId}
+                                    className={`flex min-h-16 flex-col gap-1.5 ${
+                                        open ? '' : 'hidden md:flex'
+                                    }`}
+                                >
+                                    {day.rules.length === 0 ? (
+                                        <p className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/70 px-2 py-3 text-center text-[10px] font-bold text-muted-foreground">
+                                            Sin reglas
+                                        </p>
+                                    ) : (
+                                        day.rules.map((rule) => (
+                                            <WeekRuleCard
+                                                key={rule.id}
+                                                rule={rule}
+                                                trigger={triggerLabel(rule)}
+                                                busy={busyRuleId === rule.id}
+                                                onEdit={() =>
+                                                    setDialog({
+                                                        weekday: day.weekday,
+                                                        rule,
+                                                    })
+                                                }
+                                                onToggle={() => toggle(rule)}
+                                                onDelete={() =>
+                                                    deactivate(rule)
+                                                }
+                                            />
+                                        ))
+                                    )}
+                                </div>
+                            </section>
+                        );
+                    })}
+                </div>
             </div>
 
             {dialog && (
@@ -155,6 +260,6 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                     rules={rules}
                 />
             )}
-        </>
+        </section>
     );
 }

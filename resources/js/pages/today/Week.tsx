@@ -64,18 +64,7 @@ export default function Week({
                         onRemoveTask={removeFromWeekPool}
                     />
                 ) : (
-                    <section
-                        aria-labelledby="week-template-title"
-                        className="flex flex-col gap-3"
-                    >
-                        <h2
-                            id="week-template-title"
-                            className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
-                        >
-                            Plantilla semanal
-                        </h2>
-                        <WeekPattern weekdays={weekdays} rules={rules} />
-                    </section>
+                    <WeekPattern weekdays={weekdays} rules={rules} />
                 )}
 
                 {selectedDate !== null && (
