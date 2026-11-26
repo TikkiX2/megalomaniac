@@ -33,7 +33,7 @@ class PersonalProjectWriteTool extends Tool
             'type' => $schema->string()->description('Project type: personal or freelance (update moves the project between modules)')->enum(['personal', 'freelance']),
             'client_id' => $schema->integer()->description('Client ID; required to move a project to freelance'),
             'description' => $schema->string()->description('Description (Markdown is converted to editable blocks)'),
-            'status' => $schema->string()->description('Status: pending, in_progress, completed, cancelled, maintenance, postponed, archived'),
+            'status' => $schema->string()->description('Status: pending, in_progress, completed, cancelled, maintenance, archived'),
             'start_date' => $schema->string()->description('Start date in YYYY-MM-DD format'),
             'end_date' => $schema->string()->description('End date in YYYY-MM-DD format'),
             'deadline' => $schema->string()->description('Deadline in YYYY-MM-DD format'),

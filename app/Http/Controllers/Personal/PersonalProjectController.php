@@ -18,6 +18,7 @@ class PersonalProjectController extends Controller
     {
         $requestedStatuses = $request->input('status', ['in_progress']);
         $requestedStatuses = is_array($requestedStatuses) ? $requestedStatuses : [$requestedStatuses];
+        $requestedStatuses = array_values(array_filter($requestedStatuses, 'is_string'));
         $statuses = array_values(array_intersect($requestedStatuses, ProjectStatus::personalValues()));
         $showAll = in_array('all', $requestedStatuses, true) || $statuses === [];
 

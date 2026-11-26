@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { projectStatusBadgeClass, projectStatusLabel } from '@/lib/project-status';
 import type { PersonalProject } from '@/types/personal';
 
 interface Props {
@@ -35,7 +36,7 @@ export default function PersonalProjectShow({ project, clients = [] }: Props) {
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight">{project.name}</h1>
                             <div className="flex gap-2 mt-2 flex-wrap">
-                                <Badge variant="outline" className="uppercase text-[10px] font-black">{project.status}</Badge>
+                                <Badge variant="outline" className={`uppercase text-[10px] font-black ${projectStatusBadgeClass(project.status)}`}>{projectStatusLabel(project.status)}</Badge>
                                 {project.priority && <Badge variant="secondary">{project.priority}</Badge>}
                                 {project.is_archived && <Badge variant="destructive">Archivado</Badge>}
                             </div>

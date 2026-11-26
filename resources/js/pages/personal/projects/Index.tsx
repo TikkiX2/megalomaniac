@@ -157,7 +157,7 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
                     <Card className="bg-card border-border border-dashed">
                         <CardContent className="py-12 text-center flex flex-col items-center gap-3">
                             <FolderKanban className="h-10 w-10 text-muted-foreground" />
-                            <p className="text-muted-foreground">{showAll ? 'No hay proyectos aún. Crea el primero.' : 'No hay proyectos con este filtro.'}</p>
+                            <p className="text-muted-foreground">{search ? 'No hay proyectos que coincidan con la búsqueda.' : showAll ? 'No hay proyectos aún. Crea el primero.' : 'No hay proyectos con este filtro.'}</p>
                             {!showAll && <Button variant="outline" onClick={() => navigate(['all'])}>Ver todos</Button>}
                             <Button onClick={() => setDialogOpen(true)} className="bg-primary">Crear Proyecto</Button>
                         </CardContent>

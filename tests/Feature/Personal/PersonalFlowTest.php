@@ -427,3 +427,13 @@ it('ignores invalid statuses and combines search with the filter', function () {
         ->assertInertia(fn ($page) => $page
             ->where('projects.data', fn ($rows) => collect($rows)->pluck('name')->all() === ['Alpha Pendiente']));
 });
+
+it('ignores nested status params instead of failing', function () {
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'in_progress']);
+
+    $this->get('/personal/projects?status[0][x]=1')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.status', ['all'])
+            ->where('projects.data', fn ($rows) => collect($rows)->count() === 1));
+});
