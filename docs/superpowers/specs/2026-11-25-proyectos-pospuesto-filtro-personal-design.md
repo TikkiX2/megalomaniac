@@ -1,6 +1,6 @@
-# Proyectos: estado Pospuesto (freelance) y filtro múltiple (personal) — Diseño
+# Proyectos: estado Pospuesto y filtro múltiple — Diseño
 
-> Fecha: 2026-11-25 · Estado: pendiente de aprobación · Alcance: módulo Proyectos (Personal y Freelance)
+> Fecha: 2026-11-25 · Estado: aprobado · Alcance: módulo Proyectos (Personal y Freelance)
 
 ## Intención
 
@@ -19,8 +19,8 @@ Cancelado ya existe (`cancelled`); no se duplica.
 ## No objetivos
 
 - No hay cambio de esquema: `projects.status` sigue siendo string.
-- Pospuesto no se ofrece en los formularios de proyectos personales.
-- No se toca el filtro del índice freelance (hoy no tiene control visible).
+- Pospuesto está disponible en ambos módulos: formularios, validación, badges y filtro personal.
+- No se toca el índice freelance (hoy no tiene control visible de filtro).
 - No hay transiciones automáticas ni fechas de reprogramación.
 
 ## Enfoque elegido (A)
@@ -60,7 +60,7 @@ Módulo TS `resources/js/lib/project-status.ts`: misma tabla con `value/label/co
 ## Frontend
 
 - Reemplazar los mapas duplicados de labels/colores en Index/Form/Show de Personal y Freelance por el módulo TS.
-- Formularios personales: Pending, InProgress, Completed, Cancelled, Maintenance.
+- Formularios personales: Pending, InProgress, Completed, Cancelled, Maintenance, Postponed.
 - Formularios/índice/show freelance: los cinco anteriores más Postponed.
 - Badge de Pospuesto con color sky.
 

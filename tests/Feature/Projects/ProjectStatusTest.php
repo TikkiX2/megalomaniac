@@ -14,7 +14,7 @@ it('defines labels, colors and active states', function () {
         ->and(ProjectStatus::Postponed->isCompleted())->toBeFalse()
         ->and(ProjectStatus::Postponed->isPseudoFinal())->toBeTrue()
         ->and(ProjectStatus::activeValues())->toBe(['pending', 'in_progress', 'maintenance'])
-        ->and(ProjectStatus::personalValues())->toBe(['pending', 'in_progress', 'completed', 'cancelled', 'maintenance'])
+        ->and(ProjectStatus::personalValues())->toBe(['pending', 'in_progress', 'completed', 'cancelled', 'maintenance', 'postponed'])
         ->and(ProjectStatus::freelanceValues())->toBe(['pending', 'in_progress', 'completed', 'cancelled', 'maintenance', 'postponed']);
 });
 

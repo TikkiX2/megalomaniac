@@ -9,7 +9,7 @@ export const PROJECT_STATUSES = [
 
 export type ProjectStatusValue = (typeof PROJECT_STATUSES)[number]['value'];
 
-export const PERSONAL_PROJECT_STATUSES = PROJECT_STATUSES.filter((status) => status.value !== 'postponed');
+export const PERSONAL_PROJECT_STATUSES = PROJECT_STATUSES;
 
 export const FREELANCE_PROJECT_STATUSES = PROJECT_STATUSES;
 

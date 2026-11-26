@@ -363,9 +363,27 @@ it('passes board columns with cancelled and postponed to the task detail page', 
             ->where('boardColumns', fn ($columns) => collect($columns)->pluck('key')->all() === ['Pending', 'In Progress', 'Done', 'Cancelled', 'Postponed']));
 });
 
-it('rejects postponed for personal projects', function () {
-    $this->post('/personal/projects', ['name' => 'No', 'status' => 'postponed'])
-        ->assertSessionHasErrors('status');
+it('accepts postponed for personal projects', function () {
+    $this->post('/personal/projects', ['name' => 'Pospuesto', 'status' => 'postponed'])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('projects', [
+        'name' => 'Pospuesto',
+        'status' => 'postponed',
+        'type' => 'personal',
+        'user_id' => $this->user->id,
+    ]);
+});
+
+it('filters personal projects by postponed', function () {
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'postponed', 'name' => 'Pospuesto']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'in_progress', 'name' => 'Activo']);
+
+    $this->get('/personal/projects?status[]=postponed')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.status', ['postponed'])
+            ->where('projects.data', fn ($rows) => collect($rows)->pluck('name')->all() === ['Pospuesto']));
 });
 
 it('still accepts legacy active and archived statuses on update', function () {

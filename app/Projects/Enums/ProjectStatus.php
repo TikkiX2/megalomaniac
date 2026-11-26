@@ -71,7 +71,7 @@ enum ProjectStatus: string
      */
     public static function personalValues(): array
     {
-        return self::valuesFor([self::Pending, self::InProgress, self::Completed, self::Cancelled, self::Maintenance]);
+        return self::valuesFor([self::Pending, self::InProgress, self::Completed, self::Cancelled, self::Maintenance, self::Postponed]);
     }
 
     /**
