@@ -7,6 +7,7 @@ use App\Http\Requests\Personal\StorePersonalProjectRequest;
 use App\Http\Requests\Personal\UpdatePersonalProjectRequest;
 use App\Models\Client;
 use App\Models\Project;
+use App\Projects\Enums\ProjectStatus;
 use App\Services\Projects\ProjectService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,10 +16,15 @@ class PersonalProjectController extends Controller
 {
     public function index(Request $request)
     {
+        $requestedStatuses = $request->input('status', ['in_progress']);
+        $requestedStatuses = is_array($requestedStatuses) ? $requestedStatuses : [$requestedStatuses];
+        $statuses = array_values(array_intersect($requestedStatuses, ProjectStatus::personalValues()));
+        $showAll = in_array('all', $requestedStatuses, true) || $statuses === [];
+
         $projects = Project::query()
             ->where('user_id', $request->user()->id)
             ->where('type', 'personal')
-            ->when($request->status, fn ($q, $v) => $q->where('status', $v))
+            ->when(! $showAll, fn ($query) => $query->whereIn('status', $statuses))
             ->when($request->search, fn ($q, $v) => $q->where('name', 'like', "%{$v}%"))
             ->withCount('tasks')
             ->with(['milestones', 'members.user'])
@@ -37,7 +43,10 @@ class PersonalProjectController extends Controller
 
         return Inertia::render('personal/projects/Index', [
             'projects' => $projects,
-            'filters' => $request->only(['status', 'search']),
+            'filters' => [
+                'status' => $showAll ? ['all'] : $statuses,
+                'search' => $request->search,
+            ],
         ]);
     }
 

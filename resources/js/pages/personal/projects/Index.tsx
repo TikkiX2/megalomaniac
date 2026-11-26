@@ -1,11 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Search, FolderKanban, Calendar, Trash, Eye, Pencil, MoreHorizontal } from 'lucide-react';
+import { Plus, Search, FolderKanban, Calendar, Trash, Eye, Pencil, MoreHorizontal, ListFilter } from 'lucide-react';
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -19,7 +19,7 @@ import type { PersonalProject } from '@/types/personal';
 
 interface Props {
     projects: { data: PersonalProject[]; links: unknown; meta?: unknown };
-    filters: { status?: string; search?: string };
+    filters: { status?: string[]; search?: string };
 }
 
 export default function PersonalProjectsIndex({ projects, filters }: Props) {
@@ -27,9 +27,29 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [form, setForm] = useState({ name: '', status: 'pending', color: '#EF4444', priority: 'Normal' });
 
+    const selected = filters.status ?? ['in_progress'];
+    const showAll = selected.includes('all');
+    const selectedLabels = PERSONAL_PROJECT_STATUSES.filter((status) => selected.includes(status.value));
+    const statusSummary = showAll || selectedLabels.length === 0
+        ? 'Todos'
+        : selectedLabels.length === 1
+            ? selectedLabels[0].label
+            : `${selectedLabels.length} estados`;
+
+    const navigate = (nextStatuses: string[], searchValue: string = search) => {
+        router.get('/personal/projects', { search: searchValue || undefined, status: nextStatuses }, { preserveState: true, replace: true });
+    };
+
+    const toggleStatus = (value: string) => {
+        const base = showAll ? [] : selected;
+        const next = base.includes(value) ? base.filter((status) => status !== value) : [...base, value];
+
+        navigate(next.length > 0 ? next : ['all']);
+    };
+
     const handleSearch = (value: string) => {
         setSearch(value);
-        router.get('/personal/projects', { search: value, status: filters.status }, { preserveState: true, replace: true });
+        navigate(selected, value);
     };
 
     const handleCreate = (e: React.FormEvent) => {
@@ -102,18 +122,43 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
                     </Dialog>
                 </div>
 
-                <div className="flex gap-4 items-center">
+                <div className="flex flex-col md:flex-row md:items-center gap-3">
                     <div className="relative flex-1 max-w-sm">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Buscar proyectos..." className="pl-8 bg-card border-border" value={search} onChange={(e) => handleSearch(e.target.value)} />
                     </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" className="bg-card border-border gap-2 w-fit">
+                                <ListFilter className="h-4 w-4" />
+                                Estado: {statusSummary}
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="bg-card border-border w-56">
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Estados</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {PERSONAL_PROJECT_STATUSES.map((status) => (
+                                <DropdownMenuCheckboxItem
+                                    key={status.value}
+                                    checked={!showAll && selected.includes(status.value)}
+                                    onCheckedChange={() => toggleStatus(status.value)}
+                                    onSelect={(event) => event.preventDefault()}
+                                >
+                                    {status.label}
+                                </DropdownMenuCheckboxItem>
+                            ))}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => navigate(['all'])}>Todos</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
 
                 {projects.data.length === 0 ? (
                     <Card className="bg-card border-border border-dashed">
                         <CardContent className="py-12 text-center flex flex-col items-center gap-3">
                             <FolderKanban className="h-10 w-10 text-muted-foreground" />
-                            <p className="text-muted-foreground">No hay proyectos aún. Crea el primero.</p>
+                            <p className="text-muted-foreground">{showAll ? 'No hay proyectos aún. Crea el primero.' : 'No hay proyectos con este filtro.'}</p>
+                            {!showAll && <Button variant="outline" onClick={() => navigate(['all'])}>Ver todos</Button>}
                             <Button onClick={() => setDialogOpen(true)} className="bg-primary">Crear Proyecto</Button>
                         </CardContent>
                     </Card>

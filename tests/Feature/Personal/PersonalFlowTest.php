@@ -68,7 +68,7 @@ it('changes a personal project type through the web update', function () {
 });
 
 it('lists personal projects', function () {
-    Project::factory()->count(2)->create(['type' => 'personal', 'user_id' => $this->user->id]);
+    Project::factory()->count(2)->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'in_progress']);
     Project::factory()->create(['type' => 'freelance', 'user_id' => $this->user->id, 'name' => 'Freelance Oculto']);
 
     $response = $this->get('/personal/projects');
@@ -85,18 +85,21 @@ it('orders personal projects by sort_order', function () {
         'type' => 'personal',
         'user_id' => $this->user->id,
         'sort_order' => 1,
+        'status' => 'in_progress',
         'created_at' => now()->subMinutes(2),
     ]);
     $first = Project::factory()->create([
         'type' => 'personal',
         'user_id' => $this->user->id,
         'sort_order' => 0,
+        'status' => 'in_progress',
         'created_at' => now()->subMinute(),
     ]);
     $third = Project::factory()->create([
         'type' => 'personal',
         'user_id' => $this->user->id,
         'sort_order' => 2,
+        'status' => 'in_progress',
         'created_at' => now(),
     ]);
 
@@ -372,4 +375,55 @@ it('still accepts legacy active and archived statuses on update', function () {
         ->assertRedirect();
 
     expect($project->fresh()->status)->toBe('archived');
+});
+
+it('filters personal projects to in_progress by default', function () {
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'in_progress', 'name' => 'Activo']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'pending', 'name' => 'Pendiente']);
+
+    $this->get('/personal/projects')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.status', ['in_progress'])
+            ->where('projects.data', fn ($rows) => collect($rows)->pluck('name')->all() === ['Activo']));
+});
+
+it('filters personal projects by multiple statuses', function () {
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'pending']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'completed']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'cancelled']);
+
+    $this->get('/personal/projects?status[]=pending&status[]=completed')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.status', ['pending', 'completed'])
+            ->where('projects.data', fn ($rows) => collect($rows)->pluck('status')->sort()->values()->all() === ['completed', 'pending']));
+});
+
+it('shows every status when the filter is all', function () {
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'archived', 'name' => 'Archivado']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'postponed', 'name' => 'Pospuesto']);
+
+    $this->get('/personal/projects?status[]=all')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.status', ['all'])
+            ->where('projects.data', fn ($rows) => collect($rows)->pluck('name')->sort()->values()->all() === ['Archivado', 'Pospuesto']));
+});
+
+it('ignores invalid statuses and combines search with the filter', function () {
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'pending', 'name' => 'Alpha Pendiente']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'completed', 'name' => 'Alpha Completado']);
+    Project::factory()->create(['type' => 'personal', 'user_id' => $this->user->id, 'status' => 'pending', 'name' => 'Beta']);
+
+    $this->get('/personal/projects?status[]=nope')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.status', ['all'])
+            ->where('projects.data', fn ($rows) => collect($rows)->count() === 3));
+
+    $this->get('/personal/projects?status[]=pending&search=Alpha')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('projects.data', fn ($rows) => collect($rows)->pluck('name')->all() === ['Alpha Pendiente']));
 });
