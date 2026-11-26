@@ -28,6 +28,7 @@ import {
     TableHeader,
     TableRow
 } from '@/components/ui/table';
+import { projectStatusBadgeClass, projectStatusLabel } from '@/lib/project-status';
 import freelance from '@/routes/freelance';
 
 export default function ProjectsIndex({ projects, filters }: any) {
@@ -50,14 +51,7 @@ export default function ProjectsIndex({ projects, filters }: any) {
     };
 
     const getStatusBadge = (status: string) => {
-        const styles: Record<string, string> = {
-            'pending': 'bg-gray-500/20 text-gray-500',
-            'in_progress': 'bg-primary/20 text-primary border-primary/20',
-            'completed': 'bg-primary/20 text-primary',
-            'maintenance': 'bg-purple-500/20 text-purple-500',
-            'cancelled': 'bg-rose-500/20 text-rose-500',
-        };
-        return <Badge variant="outline" className={`border-0 font-black uppercase tracking-tighter text-[10px] ${styles[status] || ''}`}>{status.replace('_', ' ')}</Badge>;
+        return <Badge variant="outline" className={`border-0 font-black uppercase tracking-tighter text-[10px] ${projectStatusBadgeClass(status)}`}>{projectStatusLabel(status)}</Badge>;
     };
 
     return (

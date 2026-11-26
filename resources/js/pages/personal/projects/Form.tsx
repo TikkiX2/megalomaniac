@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { PERSONAL_PROJECT_STATUSES } from '@/lib/project-status';
 import type { PersonalProject } from '@/types/personal';
 
 interface Props {
@@ -68,11 +69,9 @@ export default function PersonalProjectForm({ project, clients = [] }: Props) {
                             <Select value={data.status} onValueChange={v => setData('status', v)}>
                                 <SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="pending">Pendiente</SelectItem>
-                                    <SelectItem value="in_progress">En Progreso</SelectItem>
-                                    <SelectItem value="completed">Completado</SelectItem>
-                                    <SelectItem value="cancelled">Cancelado</SelectItem>
-                                    <SelectItem value="maintenance">Mantenimiento</SelectItem>
+                                    {PERSONAL_PROJECT_STATUSES.map((status) => (
+                                        <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>

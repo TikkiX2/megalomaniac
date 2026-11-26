@@ -10,6 +10,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    PERSONAL_PROJECT_STATUSES,
+    projectStatusBadgeClass,
+    projectStatusLabel,
+} from '@/lib/project-status';
 import type { PersonalProject } from '@/types/personal';
 
 interface Props {
@@ -40,19 +45,6 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
         }
     };
 
-    const getStatusStyle = (status: string) => {
-        const map: Record<string, string> = {
-            pending: 'bg-amber-500/20 text-amber-500 border-amber-500/20',
-            in_progress: 'bg-primary/20 text-primary border-primary/20',
-            completed: 'bg-emerald-500/20 text-emerald-500 border-emerald-500/20',
-            cancelled: 'bg-rose-500/20 text-rose-500',
-            maintenance: 'bg-violet-500/20 text-violet-500',
-            active: 'bg-primary/20 text-primary',
-            archived: 'bg-muted text-muted-foreground',
-        };
-        return map[status] || 'bg-muted text-muted-foreground';
-    };
-
     return (
         <>
             <Head title="Proyectos Personales" />
@@ -81,10 +73,9 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
                                         <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
                                             <SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="pending">Pendiente</SelectItem>
-                                                <SelectItem value="in_progress">En Progreso</SelectItem>
-                                                <SelectItem value="completed">Completado</SelectItem>
-                                                <SelectItem value="cancelled">Cancelado</SelectItem>
+                                                {PERSONAL_PROJECT_STATUSES.map((status) => (
+                                                    <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
+                                                ))}
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -138,7 +129,7 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
                                             </div>
                                             <div>
                                                 <h3 className="font-bold leading-none">{project.name}</h3>
-                                                <p className="text-xs text-muted-foreground mt-1">{project.status}</p>
+                                                <p className="text-xs text-muted-foreground mt-1">{projectStatusLabel(project.status)}</p>
                                             </div>
                                         </div>
                                         <DropdownMenu>
@@ -153,7 +144,7 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
                                     </div>
 
                                     <div className="flex gap-2 flex-wrap">
-                                        <Badge variant="outline" className={`text-[10px] font-black uppercase ${getStatusStyle(project.status)}`}>{project.status}</Badge>
+                                        <Badge variant="outline" className={`text-[10px] font-black uppercase ${projectStatusBadgeClass(project.status)}`}>{projectStatusLabel(project.status)}</Badge>
                                         {project.priority && <Badge variant="secondary" className="text-[10px]">{project.priority}</Badge>}
                                         {project.budget && <Badge variant="outline" className="text-[10px]">${project.budget}</Badge>}
                                     </div>

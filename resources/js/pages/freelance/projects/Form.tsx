@@ -14,6 +14,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { FREELANCE_PROJECT_STATUSES } from '@/lib/project-status';
 import freelance from '@/routes/freelance';
 
 interface ProjectFormProps {
@@ -157,11 +158,9 @@ export default function ProjectForm({ project, clients, currencies }: ProjectFor
                                             <SelectValue placeholder="Seleccionar estado" />
                                         </SelectTrigger>
                                         <SelectContent className="bg-[#2b1a1a] border-[#3e2121] text-white">
-                                            <SelectItem value="pending">Pendiente</SelectItem>
-                                            <SelectItem value="in_progress">En Progreso</SelectItem>
-                                            <SelectItem value="completed">Completado</SelectItem>
-                                            <SelectItem value="maintenance">Mantenimiento</SelectItem>
-                                            <SelectItem value="cancelled">Cancelado</SelectItem>
+                                            {FREELANCE_PROJECT_STATUSES.map((status) => (
+                                                <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
