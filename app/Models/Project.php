@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Observers\ProjectObserver;
+use App\Projects\Enums\ProjectStatus;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -61,7 +62,7 @@ class Project extends Model implements HasMedia
 
     public function scopeActive($query)
     {
-        return $query->whereIn('status', ['pending', 'in_progress', 'maintenance']);
+        return $query->whereIn('status', ProjectStatus::activeValues());
     }
 
     public function scopeCompleted($query)

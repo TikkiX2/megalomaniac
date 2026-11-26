@@ -87,3 +87,48 @@ test('freelance dashboard excludes personal projects', function () {
             ->where('stats.active_projects', 1)
             ->where('recent_projects', fn ($rows) => collect($rows)->pluck('name')->all() === ['Freelance Visible']));
 });
+
+test('project accepts postponed status', function () {
+    $user = User::factory()->create();
+    $client = Client::factory()->create(['user_id' => $user->id]);
+    $currency = Currency::where('code', 'USD')->first() ?? Currency::factory()->create(['code' => 'USD']);
+
+    actingAs($user)
+        ->post(route('freelance.projects.store'), [
+            'client_id' => $client->id,
+            'name' => 'Pospuesto',
+            'status' => 'postponed',
+            'currency_id' => $currency->id,
+            'total_amount' => 100,
+        ])
+        ->assertRedirect();
+
+    assertDatabaseHas('projects', ['name' => 'Pospuesto', 'status' => 'postponed']);
+});
+
+test('project rejects an unknown status', function () {
+    $user = User::factory()->create();
+    $client = Client::factory()->create(['user_id' => $user->id]);
+    $currency = Currency::where('code', 'USD')->first() ?? Currency::factory()->create(['code' => 'USD']);
+
+    actingAs($user)
+        ->post(route('freelance.projects.store'), [
+            'client_id' => $client->id,
+            'name' => 'Malo',
+            'status' => 'invented',
+            'currency_id' => $currency->id,
+            'total_amount' => 100,
+        ])
+        ->assertSessionHasErrors('status');
+});
+
+test('postponed freelance projects are not active', function () {
+    $user = User::factory()->create();
+    Project::factory()->create(['user_id' => $user->id, 'type' => 'freelance', 'status' => 'postponed']);
+    Project::factory()->create(['user_id' => $user->id, 'type' => 'freelance', 'status' => 'in_progress']);
+
+    actingAs($user)
+        ->get(route('freelance.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('stats.active_projects', 1));
+});

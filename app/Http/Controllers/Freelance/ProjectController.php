@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Currency;
 use App\Models\Project;
+use App\Projects\Enums\ProjectStatus;
 use App\Services\Projects\ProjectService;
 use App\Services\TaskBoardColumnService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -62,7 +64,7 @@ class ProjectController extends Controller
             'client_id' => 'nullable|exists:clients,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|array', // Rich text JSON
-            'status' => 'required|in:pending,in_progress,completed,cancelled,maintenance',
+            'status' => ['required', Rule::in(ProjectStatus::freelanceValues())],
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
             'deadline' => 'nullable|date',
@@ -152,7 +154,7 @@ class ProjectController extends Controller
             'client_id' => 'nullable|exists:clients,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|array',
-            'status' => 'required|in:pending,in_progress,completed,cancelled,maintenance',
+            'status' => ['required', Rule::in(ProjectStatus::freelanceValues())],
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
             'deadline' => 'nullable|date',

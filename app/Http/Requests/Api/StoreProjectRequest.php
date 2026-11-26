@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Projects\Enums\ProjectStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreProjectRequest extends FormRequest
 {
@@ -17,7 +19,7 @@ class StoreProjectRequest extends FormRequest
             'client_id' => ['nullable', 'exists:clients,id'],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable'],
-            'status' => ['sometimes', 'string', 'in:pending,in_progress,completed,maintenance,archived'],
+            'status' => ['sometimes', 'string', Rule::in([...ProjectStatus::freelanceValues(), 'archived'])],
             'type' => ['required', 'string', 'in:freelance,personal'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date'],

@@ -359,3 +359,17 @@ it('passes board columns with cancelled and postponed to the task detail page', 
             ->component('personal/tasks/Show')
             ->where('boardColumns', fn ($columns) => collect($columns)->pluck('key')->all() === ['Pending', 'In Progress', 'Done', 'Cancelled', 'Postponed']));
 });
+
+it('rejects postponed for personal projects', function () {
+    $this->post('/personal/projects', ['name' => 'No', 'status' => 'postponed'])
+        ->assertSessionHasErrors('status');
+});
+
+it('still accepts legacy active and archived statuses on update', function () {
+    $project = Project::factory()->create(['user_id' => $this->user->id, 'type' => 'personal']);
+
+    $this->put("/personal/projects/{$project->id}", ['name' => 'Legacy', 'status' => 'archived'])
+        ->assertRedirect();
+
+    expect($project->fresh()->status)->toBe('archived');
+});
