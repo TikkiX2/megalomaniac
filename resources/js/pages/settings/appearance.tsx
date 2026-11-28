@@ -1,16 +1,6 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import ThemePicker from '@/components/theme-picker';
-import { edit as editAppearance } from '@/routes/appearance';
-import type { BreadcrumbItem } from '@/types';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Appearance settings',
-        href: editAppearance().url,
-    },
-];
-
 export default function Appearance() {
     return (
         <>

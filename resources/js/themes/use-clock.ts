@@ -4,11 +4,14 @@ export function useClock(): string {
     const [now, setNow] = useState<Date | null>(null);
 
     useEffect(() => {
-        setNow(new Date());
+        const update = (): void => setNow(new Date());
+        const timeout = window.setTimeout(update, 0);
+        const interval = window.setInterval(update, 30_000);
 
-        const id = window.setInterval(() => setNow(new Date()), 30_000);
-
-        return () => window.clearInterval(id);
+        return () => {
+            window.clearTimeout(timeout);
+            window.clearInterval(interval);
+        };
     }, []);
 
     if (!now) {

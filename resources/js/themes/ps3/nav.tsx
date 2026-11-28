@@ -171,6 +171,7 @@ function Ps3ItemLink({
             aria-current={active ? 'page' : undefined}
             className="ps3-item flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground"
         >
+            {/* eslint-disable-next-line react-hooks/static-components -- itemIcon is a pure href lookup. */}
             <Icon className="h-4 w-4 shrink-0" />
             <span className="truncate">{item.title}</span>
             {showBadge && (

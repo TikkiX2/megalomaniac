@@ -19,7 +19,7 @@ export default function EmberShell({ children }: ShellProps) {
                 Saltar al contenido
             </a>
             <AppSidebar />
-            <SidebarInset className="bg-background">
+            <SidebarInset className="min-w-0 bg-background">
                 <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-4">
                     <SidebarTrigger className="-ml-1" />
                     <div className="mx-2 h-4 w-px bg-border" />
@@ -30,7 +30,7 @@ export default function EmberShell({ children }: ShellProps) {
                 <div
                     id="theme-content"
                     tabIndex={-1}
-                    className="flex flex-1 flex-col overflow-auto pb-24 md:pb-0"
+                    className="flex min-w-0 flex-1 flex-col overflow-auto pb-24 md:pb-0"
                 >
                     {children}
                 </div>

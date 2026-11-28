@@ -14,18 +14,19 @@ export type MetroNavState = {
 
 export function MetroPanorama({ state }: { state: MetroNavState }) {
     const panRef = React.useRef<HTMLElement>(null);
+    const activeKey = state.activeArea?.key ?? null;
 
     React.useEffect(() => {
-        if (!state.activeArea) {
+        if (!activeKey) {
             return;
         }
 
         panRef.current
             ?.querySelector<HTMLElement>(
-                `[data-metro-column="${state.activeArea.key}"]`,
+                `[data-metro-column="${activeKey}"]`,
             )
             ?.scrollIntoView({ block: 'nearest', inline: 'start' });
-    }, [state.activeArea?.key]);
+    }, [activeKey]);
 
     React.useEffect(() => {
         const element = panRef.current;

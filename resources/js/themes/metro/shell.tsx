@@ -5,8 +5,8 @@ import { useInitials } from '@/hooks/use-initials';
 import { findActiveArea, findActiveItem } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
-import { useClock } from '../use-clock';
 import type { ShellProps } from '../types';
+import { useClock } from '../use-clock';
 import { MetroPanorama } from './panorama';
 import type { MetroNavState } from './panorama';
 

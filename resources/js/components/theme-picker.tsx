@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { THEMES } from '@/themes/registry';
 import { useTheme } from '@/themes/theme-provider';
-import { cn } from '@/lib/utils';
 
 export default function ThemePicker() {
     const { theme, setTheme } = useTheme();

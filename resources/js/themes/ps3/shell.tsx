@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Settings } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useInitials } from '@/hooks/use-initials';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -11,8 +11,8 @@ import {
 } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
-import { useClock } from '../use-clock';
 import type { ShellProps } from '../types';
+import { useClock } from '../use-clock';
 import { Ps3ItemColumn, Ps3MobileItems, Ps3Rail } from './nav';
 import type { Ps3NavState } from './nav';
 import Ps3Wave from './wave';
@@ -24,16 +24,20 @@ export default function Ps3Shell({ children }: ShellProps) {
     const { auth } = page.props;
     const pathname = page.url.split('?')[0];
     const activeArea = findActiveArea(pathname);
-    const [previewKey, setPreviewKey] = useState<string | null>(
-        activeArea?.key ?? null,
-    );
+    const [preview, setPreview] = useState<{
+        pathname: string;
+        key: string;
+    } | null>(null);
+    const previewKey =
+        preview?.pathname === pathname
+            ? preview.key
+            : (activeArea?.key ?? null);
+    const setPreviewKey = (key: string): void => {
+        setPreview({ pathname, key });
+    };
     const isMobile = useIsMobile();
     const getInitials = useInitials();
     const clock = useClock();
-
-    useEffect(() => {
-        setPreviewKey(activeArea?.key ?? null);
-    }, [activeArea?.key]);
 
     const previewArea =
         (previewKey

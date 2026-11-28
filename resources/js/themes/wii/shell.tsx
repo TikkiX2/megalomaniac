@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Clock, LayoutGrid, Settings } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,8 +17,8 @@ import {
 } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
-import { useClock } from '../use-clock';
 import type { ShellProps } from '../types';
+import { useClock } from '../use-clock';
 import { WiiChannels } from './channels';
 import type { WiiNavState } from './channels';
 
@@ -29,20 +29,29 @@ export default function WiiShell({ children }: ShellProps) {
     const { auth } = page.props;
     const pathname = page.url.split('?')[0];
     const activeArea = findActiveArea(pathname);
-    const [previewKey, setPreviewKey] = useState<string>(
-        activeArea?.key ?? navAreas[0].key,
-    );
-    const [sheetOpen, setSheetOpen] = useState(false);
+    const [preview, setPreview] = useState<{
+        pathname: string;
+        key: string;
+    } | null>(null);
+    const previewKey =
+        preview?.pathname === pathname
+            ? preview.key
+            : (activeArea?.key ?? navAreas[0].key);
+    const setPreviewKey = (key: string): void => {
+        setPreview({ pathname, key });
+    };
+
+    const [sheet, setSheet] = useState<{
+        pathname: string;
+        open: boolean;
+    }>({ pathname, open: false });
+    const sheetOpen = sheet.pathname === pathname && sheet.open;
+    const setSheetOpen = (open: boolean): void => {
+        setSheet({ pathname, open });
+    };
+
     const getInitials = useInitials();
     const clock = useClock();
-
-    useEffect(() => {
-        setPreviewKey(activeArea?.key ?? navAreas[0].key);
-    }, [activeArea?.key]);
-
-    useEffect(() => {
-        setSheetOpen(false);
-    }, [pathname]);
 
     const previewArea =
         navAreas.find((area) => area.key === previewKey) ?? navAreas[0];
