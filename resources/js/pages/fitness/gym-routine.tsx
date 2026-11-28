@@ -128,14 +128,14 @@ function ProgressionSparkline({ rows }: { rows: ProgressionRow[] }) {
 
     return (
         <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="Progresión de peso máximo por sesión">
-            <polygon points={area} fill="#EF4444" fillOpacity="0.08" />
-            <polyline points={polyline} fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <polygon points={area} fill="var(--primary)" fillOpacity="0.08" />
+            <polyline points={polyline} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             {points.map((p, i) => (
-                <circle key={`${rows[i].workout_id}-${i}`} cx={p.x} cy={p.y} r="3" fill="#EF4444" />
+                <circle key={`${rows[i].workout_id}-${i}`} cx={p.x} cy={p.y} r="3" fill="var(--primary)" />
             ))}
             {rows.map((r, i) =>
                 i % labelStep === 0 ? (
-                    <text key={`${r.workout_id}-label`} x={Math.min(Math.max(points[i].x, 24), width - 24)} y={height - 4} textAnchor="middle" fontSize="8" fill="#E8B4B4" fontFamily="ui-monospace, SFMono-Regular, monospace">
+                    <text key={`${r.workout_id}-label`} x={Math.min(Math.max(points[i].x, 24), width - 24)} y={height - 4} textAnchor="middle" fontSize="8" fill="var(--muted-foreground)" fontFamily="ui-monospace, SFMono-Regular, monospace">
                         {formatShortDate(r.date)}
                     </text>
                 ) : null,

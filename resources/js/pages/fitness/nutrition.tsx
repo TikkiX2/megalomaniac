@@ -382,15 +382,15 @@ export default function Nutrition({ logs, currentDate }: Props) {
                 <div className="rounded-2xl bg-card border border-border p-6 mb-8 flex flex-col md:flex-row items-center gap-8">
                     <div className="relative size-40 shrink-0">
                         <svg viewBox="0 0 36 36" className="size-40 -rotate-90">
-                            <circle cx="18" cy="18" r="16" fill="none" stroke="#1c0f0f" strokeWidth="4" />
+                            <circle cx="18" cy="18" r="16" fill="none" stroke="var(--background)" strokeWidth="4" />
                             {macroTotal > 0 ? (
                                 <>
-                                    <circle cx="18" cy="18" r="16" fill="none" stroke="#ef4444" strokeWidth="4" strokeDasharray={`${proShare} ${100 - proShare}`} strokeLinecap="round" />
+                                    <circle cx="18" cy="18" r="16" fill="none" stroke="var(--primary)" strokeWidth="4" strokeDasharray={`${proShare} ${100 - proShare}`} strokeLinecap="round" />
                                     <circle cx="18" cy="18" r="16" fill="none" stroke="#3b82f6" strokeWidth="4" strokeDasharray={`${carbShare} ${100 - carbShare}`} strokeDashoffset={`-${proShare}`} strokeLinecap="round" />
                                     <circle cx="18" cy="18" r="16" fill="none" stroke="#eab308" strokeWidth="4" strokeDasharray={`${fatShare} ${100 - fatShare}`} strokeDashoffset={`-${proShare + carbShare}`} strokeLinecap="round" />
                                 </>
                             ) : (
-                                <circle cx="18" cy="18" r="16" fill="none" stroke="#3e2121" strokeWidth="4" strokeDasharray="0 100" />
+                                <circle cx="18" cy="18" r="16" fill="none" stroke="var(--muted)" strokeWidth="4" strokeDasharray="0 100" />
                             )}
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
