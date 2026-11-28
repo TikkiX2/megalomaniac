@@ -1,0 +1,123 @@
+html[data-theme='wii'] {
+    --background: #eaf4fa;
+    --foreground: #12313f;
+    --card: #ffffff;
+    --card-foreground: #12313f;
+    --popover: #ffffff;
+    --popover-foreground: #12313f;
+    --primary: #0b84c4;
+    --primary-foreground: #ffffff;
+    --secondary: #dcecf5;
+    --secondary-foreground: #12313f;
+    --muted: #dcecf5;
+    --muted-foreground: #4d6b7a;
+    --accent: #5cc8f5;
+    --accent-foreground: #062331;
+    --destructive: #c62828;
+    --destructive-foreground: #ffffff;
+    --border: #bcd8e6;
+    --input: #bcd8e6;
+    --ring: #0b84c4;
+    --radius: 0.75rem;
+    --chart-1: #0b84c4;
+    --chart-2: #5cc8f5;
+    --chart-3: #6b8fb3;
+    --chart-4: #f2b134;
+    --chart-5: #7c6bd6;
+    --font-sans: 'Instrument Sans', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+    --sidebar: #eaf4fa;
+    --sidebar-foreground: #12313f;
+    --sidebar-primary: #0b84c4;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #dcecf5;
+    --sidebar-accent-foreground: #12313f;
+    --sidebar-border: #bcd8e6;
+    --sidebar-ring: #0b84c4;
+}
+
+html[data-theme='wii'] .wii-shell {
+    background:
+        radial-gradient(90% 55% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 64%),
+        repeating-linear-gradient(
+            135deg,
+            rgba(11, 132, 196, 0.035) 0 1px,
+            transparent 1px 16px
+        ),
+        linear-gradient(180deg, #eaf4fa 0%, #e3f1f8 55%, #dcecf5 100%);
+}
+
+.wii-channel {
+    transition:
+        transform 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        background-color 180ms ease;
+}
+
+.wii-channel:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+    box-shadow: 0 16px 30px rgba(11, 132, 196, 0.16);
+}
+
+.wii-channel:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.wii-page {
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+.wii-page:hover {
+    border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+    background: color-mix(in srgb, var(--primary) 6%, white);
+}
+
+.wii-page[aria-current='page'] {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    background: color-mix(in srgb, var(--primary) 9%, white);
+}
+
+.wii-page:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+html[data-theme='wii'] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.wii-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 132, 196, 0.28) transparent;
+}
+
+.wii-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.wii-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(11, 132, 196, 0.24);
+}
+
+.wii-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wii-channel,
+    .wii-page {
+        transition: none !important;
+    }
+
+    .wii-channel:hover {
+        transform: none;
+    }
+}

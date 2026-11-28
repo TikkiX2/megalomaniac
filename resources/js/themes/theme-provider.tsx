@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { DEFAULT_THEME, isThemeId } from './registry';
+import { DEFAULT_THEME, isThemeId, THEMES } from './registry';
 import type { ThemeId } from './types';
 
 type ThemeContextValue = {
@@ -25,12 +25,23 @@ function readInitialTheme(initialTheme?: string): ThemeId {
 
 function applyTheme(theme: ThemeId): void {
     const root = document.documentElement;
+    const definition = THEMES.find((entry) => entry.id === theme);
+    const scheme = definition?.scheme ?? 'dark';
 
     root.dataset.theme = theme;
-    root.classList.add('dark');
-    root.style.colorScheme = 'dark';
+    root.classList.toggle('dark', scheme === 'dark');
+    root.style.colorScheme = scheme;
     localStorage.setItem('ui_theme', theme);
     document.cookie = `ui_theme=${theme};path=/;max-age=31536000;SameSite=Lax`;
+
+    document
+        .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+        .forEach((meta) => {
+            meta.setAttribute(
+                'content',
+                definition?.preview.background ?? '#1c0f0f',
+            );
+        });
 }
 
 export function ThemeProvider({
@@ -44,9 +55,12 @@ export function ThemeProvider({
         readInitialTheme(initialTheme),
     );
 
+    useEffect(() => {
+        applyTheme(theme);
+    }, [theme]);
+
     const setTheme = useCallback((next: ThemeId) => {
         setThemeState(next);
-        applyTheme(next);
 
         router.put(
             '/settings/appearance',

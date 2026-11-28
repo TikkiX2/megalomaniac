@@ -7,6 +7,7 @@ export type ThemeDefinition = {
     label: string;
     description: string;
     accent: string;
+    scheme: 'dark' | 'light';
     preview: { background: string; card: string; accent: string };
 };
 

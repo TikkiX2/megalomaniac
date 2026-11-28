@@ -11,31 +11,11 @@ import {
 } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
+import { useClock } from '../use-clock';
 import type { ShellProps } from '../types';
 import { Ps3ItemColumn, Ps3MobileItems, Ps3Rail } from './nav';
 import type { Ps3NavState } from './nav';
 import Ps3Wave from './wave';
-
-function useClock(): string {
-    const [now, setNow] = useState<Date | null>(null);
-
-    useEffect(() => {
-        setNow(new Date());
-
-        const id = window.setInterval(() => setNow(new Date()), 30_000);
-
-        return () => window.clearInterval(id);
-    }, []);
-
-    if (!now) {
-        return '';
-    }
-
-    return new Intl.DateTimeFormat(undefined, {
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(now);
-}
 
 export default function Ps3Shell({ children }: ShellProps) {
     const page = usePage<

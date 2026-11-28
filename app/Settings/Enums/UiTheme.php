@@ -14,4 +14,9 @@ enum UiTheme: string
     {
         return array_column(self::cases(), 'value');
     }
+
+    public function isDark(): bool
+    {
+        return $this !== self::Wii;
+    }
 }

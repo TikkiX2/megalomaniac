@@ -2,9 +2,15 @@
     $uiTheme = \App\Settings\Enums\UiTheme::tryFrom(
         request()->cookie('ui_theme', auth()->user()?->ui_theme ?? \App\Settings\Enums\UiTheme::Ember->value)
     ) ?? \App\Settings\Enums\UiTheme::Ember;
+    $themeColor = match ($uiTheme->value) {
+        'wii' => '#eaf4fa',
+        'ps3' => '#05070a',
+        'metro' => '#0b0b0b',
+        default => '#1c0f0f',
+    };
 @endphp
 <!DOCTYPE html>
-<html class="dark" data-theme="{{ $uiTheme->value }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html @class(['dark' => $uiTheme->isDark()]) style="color-scheme: {{ $uiTheme->isDark() ? 'dark' : 'light' }}" data-theme="{{ $uiTheme->value }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,10 +22,10 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#1C0F0F">
+        <meta name="theme-color" content="{{ $themeColor }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-status-bar-style" content="{{ $uiTheme->isDark() ? 'black-translucent' : 'default' }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
