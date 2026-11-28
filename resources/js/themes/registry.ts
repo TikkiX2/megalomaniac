@@ -1,0 +1,38 @@
+import type { ThemeDefinition, ThemeId } from './types';
+
+export const DEFAULT_THEME: ThemeId = 'ember';
+
+export const THEMES: ThemeDefinition[] = [
+    {
+        id: 'ember',
+        label: 'Ember',
+        description: 'El panel clásico con sidebar y acentos rojos.',
+        accent: '#ef4444',
+        preview: { background: '#1c0f0f', card: '#2b1a1a', accent: '#ef4444' },
+    },
+    {
+        id: 'ps3',
+        label: 'XMB',
+        description: 'Consola: rail horizontal de áreas y oleada.',
+        accent: '#7cc8ff',
+        preview: { background: '#05070a', card: '#0e141c', accent: '#7cc8ff' },
+    },
+    {
+        id: 'wii',
+        label: 'Wii Menu',
+        description: 'Canales claros en una grilla suave.',
+        accent: '#0b84c4',
+        preview: { background: '#eaf4fa', card: '#ffffff', accent: '#0b84c4' },
+    },
+    {
+        id: 'metro',
+        label: 'Metro',
+        description: 'Tiles y panorama horizontal con acento cian.',
+        accent: '#00b7c3',
+        preview: { background: '#0b0b0b', card: '#1f1f1f', accent: '#00b7c3' },
+    },
+];
+
+export function isThemeId(value: string): value is ThemeId {
+    return THEMES.some((theme) => theme.id === value);
+}

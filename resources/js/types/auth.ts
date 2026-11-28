@@ -9,6 +9,7 @@ export type User = {
     height?: number | string | null;
     target_weight?: number | string | null;
     timezone?: string | null;
+    ui_theme?: string;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

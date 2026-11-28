@@ -1,5 +1,10 @@
+@php
+    $uiTheme = \App\Settings\Enums\UiTheme::tryFrom(
+        request()->cookie('ui_theme', auth()->user()?->ui_theme ?? \App\Settings\Enums\UiTheme::Ember->value)
+    ) ?? \App\Settings\Enums\UiTheme::Ember;
+@endphp
 <!DOCTYPE html>
-<html class="dark" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html class="dark" data-theme="{{ $uiTheme->value }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

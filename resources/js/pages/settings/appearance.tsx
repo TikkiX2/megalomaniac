@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
-import AppearanceTabs from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
+import ThemePicker from '@/components/theme-picker';
 import { edit as editAppearance } from '@/routes/appearance';
 import type { BreadcrumbItem } from '@/types';
 
@@ -22,10 +22,10 @@ export default function Appearance() {
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="Appearance settings"
-                        description="Update your account's appearance settings"
+                        title="Apariencia"
+                        description="Elegí un tema. Cambia la navegación, los colores, los modales y los radios."
                     />
-                    <AppearanceTabs />
+                    <ThemePicker />
                 </div>
             </>
         </>
