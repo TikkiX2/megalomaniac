@@ -4,6 +4,7 @@
 
 @import './themes/ps3.css';
 @import './themes/wii.css';
+@import './themes/metro.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

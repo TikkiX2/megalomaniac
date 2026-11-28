@@ -1,0 +1,107 @@
+html[data-theme='metro'] {
+    --background: #0b0b0b;
+    --foreground: #ffffff;
+    --card: #1f1f1f;
+    --card-foreground: #ffffff;
+    --popover: #1f1f1f;
+    --popover-foreground: #ffffff;
+    --primary: #00b7c3;
+    --primary-foreground: #001417;
+    --secondary: #262626;
+    --secondary-foreground: #ffffff;
+    --muted: #262626;
+    --muted-foreground: #a6a6a6;
+    --accent: #00b7c3;
+    --accent-foreground: #001417;
+    --destructive: #e81123;
+    --destructive-foreground: #ffffff;
+    --border: #333333;
+    --input: #333333;
+    --ring: #00b7c3;
+    --radius: 0.125rem;
+    --chart-1: #00b7c3;
+    --chart-2: #4dd0d8;
+    --chart-3: #7a7a7a;
+    --chart-4: #f2b134;
+    --chart-5: #a78bfa;
+    --font-sans: 'Segoe UI', system-ui, -apple-system, 'Instrument Sans', sans-serif;
+    --sidebar: #0b0b0b;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #00b7c3;
+    --sidebar-primary-foreground: #001417;
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #333333;
+    --sidebar-ring: #00b7c3;
+}
+
+html[data-theme='metro'] :where(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+    border-radius: 0.125rem;
+}
+
+html[data-theme='metro'] :where(.shadow-xs, .shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+    box-shadow: none;
+}
+
+html[data-theme='metro'] .glow-primary,
+html[data-theme='metro'] .glow-primary-lg {
+    box-shadow: none;
+}
+
+html[data-theme='metro'] .metro-shell {
+    background:
+        radial-gradient(90% 55% at 12% 0%, rgba(0, 183, 195, 0.09), transparent 58%),
+        #0b0b0b;
+}
+
+html[data-theme='metro'] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.metro-pan {
+    scrollbar-width: none;
+}
+
+.metro-column {
+    scroll-margin-inline: 1rem;
+}
+
+.metro-pan::-webkit-scrollbar {
+    display: none;
+}
+
+.metro-tile {
+    transition:
+        transform 140ms ease,
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease;
+}
+
+.metro-tile:hover {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.metro-tile:active {
+    transform: scale(0.97);
+}
+
+.metro-tile:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.metro-column[data-active='true'] h2 {
+    color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .metro-tile {
+        transition: none !important;
+    }
+
+    .metro-tile:active {
+        transform: none;
+    }
+}
