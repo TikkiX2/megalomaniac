@@ -1,0 +1,233 @@
+html[data-theme='ps3'] {
+    --background: #05070a;
+    --foreground: #f4f7fb;
+    --card: #0e141c;
+    --card-foreground: #f4f7fb;
+    --popover: #101823;
+    --popover-foreground: #f4f7fb;
+    --primary: #7cc8ff;
+    --primary-foreground: #04121f;
+    --secondary: #16202c;
+    --secondary-foreground: #f4f7fb;
+    --muted: #16202c;
+    --muted-foreground: #9fb2c6;
+    --accent: #7cc8ff;
+    --accent-foreground: #04121f;
+    --destructive: #b3261e;
+    --destructive-foreground: #ffffff;
+    --border: #26394d;
+    --input: #26394d;
+    --ring: #dff3ff;
+    --radius: 0.375rem;
+    --chart-1: #7cc8ff;
+    --chart-2: #c9e7ff;
+    --chart-3: #6b8fb3;
+    --chart-4: #9fb2c6;
+    --chart-5: #e6f4ff;
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --sidebar: #05070a;
+    --sidebar-foreground: #f4f7fb;
+    --sidebar-primary: #7cc8ff;
+    --sidebar-primary-foreground: #04121f;
+    --sidebar-accent: #16202c;
+    --sidebar-accent-foreground: #f4f7fb;
+    --sidebar-border: #26394d;
+    --sidebar-ring: #dff3ff;
+}
+
+html[data-theme='ps3'] :where(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+    border-radius: 0.75rem;
+}
+
+html[data-theme='ps3'] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.ps3-shell {
+    isolation: isolate;
+}
+
+.ps3-wave {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        radial-gradient(120% 90% at 50% -10%, rgba(30, 92, 138, 0.28), transparent 55%),
+        linear-gradient(180deg, #05070a 0%, #061019 48%, #05070a 100%);
+}
+
+.ps3-wave__ribbon {
+    position: absolute;
+    left: -30%;
+    width: 160vmax;
+    height: 30vmax;
+    border-radius: 50%;
+    filter: blur(64px);
+    mix-blend-mode: screen;
+    transform: translate3d(-12%, 0, 0) rotate(-12deg) scale(1.1);
+    will-change: transform;
+}
+
+.ps3-wave__ribbon--a {
+    top: 2%;
+    opacity: 0.34;
+    background: linear-gradient(90deg, transparent 5%, #1b6ea8 38%, #7cc8ff 52%, transparent 92%);
+    animation: ps3-drift-a 22s ease-in-out infinite;
+}
+
+.ps3-wave__ribbon--b {
+    top: 38%;
+    opacity: 0.26;
+    background: linear-gradient(90deg, transparent 8%, #0b3a5c 40%, #2b8fbd 55%, transparent 94%);
+    animation: ps3-drift-b 28s ease-in-out infinite;
+}
+
+.ps3-wave__ribbon--c {
+    top: 68%;
+    opacity: 0.18;
+    background: linear-gradient(90deg, transparent 10%, #133b5c 42%, #4aa3cc 58%, transparent 96%);
+    animation: ps3-drift-c 34s ease-in-out infinite;
+}
+
+.ps3-wave__vignette {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(90% 70% at 50% 20%, transparent 0%, rgba(5, 7, 10, 0.2) 58%, rgba(5, 7, 10, 0.82) 100%),
+        linear-gradient(180deg, transparent 55%, rgba(5, 7, 10, 0.9) 100%);
+}
+
+@keyframes ps3-drift-a {
+    0%,
+    100% {
+        transform: translate3d(-12%, 0, 0) rotate(-12deg) scale(1.08);
+    }
+    50% {
+        transform: translate3d(10%, -4%, 0) rotate(-4deg) scale(1.22);
+    }
+}
+
+@keyframes ps3-drift-b {
+    0%,
+    100% {
+        transform: translate3d(8%, 0, 0) rotate(8deg) scale(1.16);
+    }
+    50% {
+        transform: translate3d(-10%, 5%, 0) rotate(-2deg) scale(1.04);
+    }
+}
+
+@keyframes ps3-drift-c {
+    0%,
+    100% {
+        transform: translate3d(-6%, 2%, 0) rotate(-6deg) scale(1.2);
+    }
+    50% {
+        transform: translate3d(12%, -3%, 0) rotate(3deg) scale(1.1);
+    }
+}
+
+.ps3-rail {
+    scrollbar-width: none;
+}
+
+.ps3-rail::-webkit-scrollbar {
+    display: none;
+}
+
+.ps3-area {
+    color: var(--muted-foreground);
+    transition:
+        color 180ms ease,
+        transform 180ms ease;
+}
+
+.ps3-area__icon {
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+.ps3-area[data-active='true'] {
+    color: var(--foreground);
+}
+
+.ps3-area[data-active='true'] .ps3-area__icon {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--primary);
+}
+
+.ps3-area[data-preview='true'] {
+    color: var(--foreground);
+}
+
+.ps3-area[data-preview='true'] .ps3-area__icon {
+    border-color: rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 26px rgba(124, 200, 255, 0.24);
+    transform: translateY(-2px) scale(1.05);
+}
+
+.ps3-area:focus-visible {
+    outline: none;
+}
+
+.ps3-area:focus-visible .ps3-area__icon {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+}
+
+.ps3-item {
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.ps3-item[aria-current='page'] {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--foreground);
+    box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.ps3-item:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+}
+
+.ps3-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 200, 255, 0.32) transparent;
+}
+
+.ps3-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.ps3-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(124, 200, 255, 0.28);
+}
+
+.ps3-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ps3-wave__ribbon {
+        animation: none !important;
+    }
+
+    .ps3-area,
+    .ps3-area__icon,
+    .ps3-item {
+        transition: none !important;
+    }
+}
