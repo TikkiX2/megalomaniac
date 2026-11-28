@@ -78,3 +78,26 @@ Motivo: balance energía atlética + legibilidad financiera + contraste AA sobre
 
 ### Archivos tocados
 `app.css`, `app.blade.php`, `welcome.tsx`, `main-layout.tsx`, `gym-layout.tsx`, `nutrition-layout.tsx`, `grocery-layout.tsx`, `supplement-layout.tsx`, `fitness/dashboard.tsx`, `gym-routine.tsx`, `nutrition.tsx`, `grocery.tsx`, `supplement.tsx`, `finance/*`, `freelance/*`, `components/ui/*`, `html-preview/*`.
+
+## Temas (2026-11-27)
+
+La app tiene cuatro temas completos: **Ember** (default), **PS3/XMB**, **Wii Menu** y **Metro**. El tema se guarda en `users.ui_theme`, se comparte por Inertia, se pre-pinta con `data-theme` + cookie `ui_theme` y se elige en **Ajustes → Apariencia**. Los tokens de cada tema viven en `resources/css/themes/{ps3,wii,metro}.css`; Ember sigue en el `:root` de `app.css`.
+
+| Token | Ember | PS3 | Wii | Metro |
+|---|---|---|---|---|
+| `--background` | `#1c0f0f` | `#05070a` | `#eaf4fa` | `#0b0b0b` |
+| `--foreground` | `#ffffff` | `#f4f7fb` | `#12313f` | `#ffffff` |
+| `--card` / `--card-foreground` | `#2b1a1a` / `#ffffff` | `#0e141c` / `#f4f7fb` | `#ffffff` / `#12313f` | `#1f1f1f` / `#ffffff` |
+| `--popover` / `--popover-foreground` | `#2b1a1a` / `#ffffff` | `#101823` / `#f4f7fb` | `#ffffff` / `#12313f` | `#1f1f1f` / `#ffffff` |
+| `--primary` / `--primary-foreground` | `#ef4444` / `#ffffff` | `#7cc8ff` / `#04121f` | `#0b84c4` / `#ffffff` | `#00b7c3` / `#001417` |
+| `--secondary` / `--secondary-foreground` | `#3e1e1e` / `#ffffff` | `#16202c` / `#f4f7fb` | `#dcecf5` / `#12313f` | `#262626` / `#ffffff` |
+| `--muted` / `--muted-foreground` | `#3a2020` / `#e8b4b4` | `#16202c` / `#9fb2c6` | `#dcecf5` / `#4d6b7a` | `#262626` / `#a6a6a6` |
+| `--border` / `--input` | `#3e2121` | `#26394d` | `#bcd8e6` | `#333333` |
+| `--ring` | `#ef4444` | `#dff3ff` | `#0b84c4` | `#00b7c3` |
+| `--radius` | `0.75rem` | `0.375rem` | `0.75rem` | `0.125rem` |
+| `--font-sans` | Instrument Sans | Instrument Sans | Instrument Sans + `ui-rounded` | Segoe UI / system-ui |
+
+- La capa visual compartida incluye colores, radios, sombras, modales, menús, foco y scrollbars; las páginas heredan los tokens sin reescribirse.
+- PS3 usa una oleada CSS optimizada (`blur(48px)`, sin `mix-blend-mode`), Wii un fondo claro con canales y Metro tiles planos con `shadow: none`.
+- `prefers-reduced-motion` desactiva oleada, tilt y transiciones de los tres shells.
+- Cada shell no-Ember se carga en su propio chunk (`themes/{ps3,wii,metro}/shell.tsx`).
