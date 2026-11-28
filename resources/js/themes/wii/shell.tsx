@@ -70,7 +70,7 @@ export default function WiiShell({ children }: ShellProps) {
 
             <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border/60 bg-background/80 px-4 py-3 backdrop-blur-xl md:static md:border-none md:bg-transparent md:px-6 md:py-4 md:backdrop-blur-none">
                 <Link href="/dashboard" className="flex items-center gap-2.5">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-primary shadow-[0_10px_24px_rgba(11,132,196,0.18)]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-primary shadow-[0_10px_24px_rgba(11,132,196,0.18)] md:h-10 md:w-10">
                         <AppLogoIcon className="h-5 w-5 fill-current" />
                     </span>
                     <div className="hidden sm:block">
@@ -92,7 +92,7 @@ export default function WiiShell({ children }: ShellProps) {
                     <Link
                         href="/settings/profile"
                         aria-label={`Perfil de ${auth.user.name}`}
-                        className="flex items-center gap-2 rounded-full border border-border bg-white/80 py-1 pr-1 pl-1 text-xs font-semibold text-foreground shadow-sm sm:pr-3"
+                        className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-white/80 py-2 pr-1 pl-1 text-xs font-semibold text-foreground shadow-sm sm:py-1 sm:pr-3"
                     >
                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[10px] font-black text-primary">
                             {getInitials(auth.user.name)}
@@ -106,7 +106,7 @@ export default function WiiShell({ children }: ShellProps) {
                         href="/settings/appearance"
                         aria-label="Ajustes de apariencia"
                         className={cn(
-                            'flex h-9 w-9 items-center justify-center rounded-full border bg-white/80 shadow-sm transition-colors',
+                            'flex h-11 w-11 items-center justify-center rounded-full border bg-white/80 shadow-sm transition-colors md:h-9 md:w-9',
                             settingsActive
                                 ? 'border-primary text-primary'
                                 : 'border-border text-muted-foreground hover:text-foreground',
@@ -119,7 +119,7 @@ export default function WiiShell({ children }: ShellProps) {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="gap-1.5 border-border bg-white/80 text-foreground shadow-sm md:hidden"
+                        className="h-11 gap-1.5 border-border bg-white/80 text-foreground shadow-sm md:hidden"
                         onClick={() => setSheetOpen(true)}
                     >
                         <LayoutGrid className="h-4 w-4" />

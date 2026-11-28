@@ -27,6 +27,10 @@ function handleItemKeyDown(
     itemRefs: ItemRefs,
     onBackToAreas: () => void,
 ): void {
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        return;
+    }
+
     const links = focusableRefs(itemRefs);
     const index = links.indexOf(document.activeElement as HTMLAnchorElement);
 
@@ -165,7 +169,7 @@ function Ps3ItemLink({
             ref={(node) => refCallback(node as HTMLAnchorElement | null)}
             data-ps3-item
             aria-current={active ? 'page' : undefined}
-            className="ps3-item flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground"
+            className="ps3-item flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground"
         >
             <Icon className="h-4 w-4 shrink-0" />
             <span className="truncate">{item.title}</span>
@@ -293,7 +297,7 @@ export function Ps3MobileItems({
                             data-ps3-item
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                                'ps3-item inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs',
+                                'ps3-item inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs',
                                 active
                                     ? 'border-primary/40 bg-primary/10 text-primary'
                                     : 'border-white/10 bg-white/[0.03] text-muted-foreground',

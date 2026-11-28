@@ -87,7 +87,7 @@ export default function Ps3Shell({ children }: ShellProps) {
                             href="/dashboard"
                             className="flex items-center gap-2.5"
                         >
-                            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-primary">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-primary md:h-9 md:w-9">
                                 <AppLogoIcon className="h-5 w-5 fill-current" />
                             </span>
                             <span className="hidden text-[10px] font-semibold tracking-[0.28em] text-muted-foreground uppercase sm:block">
@@ -99,7 +99,7 @@ export default function Ps3Shell({ children }: ShellProps) {
                             <Link
                                 href="/settings/profile"
                                 aria-label={`Perfil de ${auth.user.name}`}
-                                className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pr-3 pl-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                                className="flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/5 py-2 pr-1 pl-1 text-xs text-muted-foreground transition-colors hover:text-foreground sm:py-1 sm:pr-3"
                             >
                                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-foreground">
                                     {getInitials(auth.user.name)}
@@ -117,7 +117,7 @@ export default function Ps3Shell({ children }: ShellProps) {
                                 href="/settings/appearance"
                                 aria-label="Ajustes de apariencia"
                                 className={cn(
-                                    'flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+                                    'flex h-11 w-11 items-center justify-center rounded-full border transition-colors md:h-9 md:w-9',
                                     settingsActive
                                         ? 'border-primary/50 bg-primary/10 text-primary'
                                         : 'border-white/10 bg-white/5 text-muted-foreground hover:text-foreground',

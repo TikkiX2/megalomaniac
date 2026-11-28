@@ -54,6 +54,7 @@ html[data-theme='ps3'] :where(a, button, input, select, textarea, [tabindex]):fo
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
+    contain: paint;
     background:
         radial-gradient(120% 90% at 50% -10%, rgba(30, 92, 138, 0.28), transparent 55%),
         linear-gradient(180deg, #05070a 0%, #061019 48%, #05070a 100%);
@@ -62,11 +63,10 @@ html[data-theme='ps3'] :where(a, button, input, select, textarea, [tabindex]):fo
 .ps3-wave__ribbon {
     position: absolute;
     left: -30%;
-    width: 160vmax;
-    height: 30vmax;
+    width: 140vmax;
+    height: 26vmax;
     border-radius: 50%;
-    filter: blur(64px);
-    mix-blend-mode: screen;
+    filter: blur(48px);
     transform: translate3d(-12%, 0, 0) rotate(-12deg) scale(1.1);
     will-change: transform;
 }

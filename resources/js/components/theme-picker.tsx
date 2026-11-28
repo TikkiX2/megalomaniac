@@ -18,7 +18,7 @@ export default function ThemePicker() {
                         onClick={() => setTheme(entry.id)}
                         aria-pressed={selected}
                         className={cn(
-                            'group rounded-xl border p-3 text-left transition-colors',
+                            'group rounded-xl border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
                             selected
                                 ? 'border-primary bg-primary/5 ring-2 ring-primary/30'
                                 : 'border-border bg-card hover:border-primary/40',

@@ -45,7 +45,7 @@ export default function MetroShell({ children }: ShellProps) {
                         href="/dashboard"
                         className="flex items-center gap-2.5"
                     >
-                        <span className="flex h-9 w-9 items-center justify-center border border-primary/50 bg-primary/15 text-primary">
+                        <span className="flex h-11 w-11 items-center justify-center border border-primary/50 bg-primary/15 text-primary md:h-9 md:w-9">
                             <AppLogoIcon className="h-5 w-5 fill-current" />
                         </span>
                         <div className="hidden sm:block">
@@ -66,7 +66,7 @@ export default function MetroShell({ children }: ShellProps) {
                         <Link
                             href="/settings/profile"
                             aria-label={`Perfil de ${auth.user.name}`}
-                            className="flex items-center gap-2 border border-border bg-card py-1 pr-1 pl-1 text-xs font-semibold text-foreground sm:pr-3"
+                            className="flex min-h-11 items-center gap-2 border border-border bg-card py-2 pr-1 pl-1 text-xs font-semibold text-foreground sm:py-1 sm:pr-3"
                         >
                             <span className="flex h-7 w-7 items-center justify-center bg-secondary text-[10px] font-black text-primary">
                                 {getInitials(auth.user.name)}
@@ -80,7 +80,7 @@ export default function MetroShell({ children }: ShellProps) {
                             href="/settings/appearance"
                             aria-label="Ajustes de apariencia"
                             className={cn(
-                                'flex h-9 w-9 items-center justify-center border transition-colors',
+                                'flex h-11 w-11 items-center justify-center border transition-colors md:h-9 md:w-9',
                                 settingsActive
                                     ? 'border-primary bg-primary/10 text-primary'
                                     : 'border-border bg-card text-muted-foreground hover:text-foreground',

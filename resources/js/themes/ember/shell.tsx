@@ -12,6 +12,12 @@ export default function EmberShell({ children }: ShellProps) {
 
     return (
         <AppShell variant="sidebar">
+            <a
+                href="#theme-content"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+            >
+                Saltar al contenido
+            </a>
             <AppSidebar />
             <SidebarInset className="bg-background">
                 <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-4">
@@ -21,7 +27,11 @@ export default function EmberShell({ children }: ShellProps) {
                         Megalomaniac Pro · Panel
                     </span>
                 </header>
-                <div className="flex flex-1 flex-col overflow-auto pb-24 md:pb-0">
+                <div
+                    id="theme-content"
+                    tabIndex={-1}
+                    className="flex flex-1 flex-col overflow-auto pb-24 md:pb-0"
+                >
                     {children}
                 </div>
             </SidebarInset>

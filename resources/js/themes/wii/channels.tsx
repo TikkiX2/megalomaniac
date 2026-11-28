@@ -256,7 +256,7 @@ export function WiiChannels({
                                         }
                                         onClick={() => onNavigate?.()}
                                         className={cn(
-                                            'wii-page flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2 text-[11px] font-semibold text-card-foreground shadow-sm',
+                                            'wii-page flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2 text-[11px] font-semibold text-card-foreground shadow-sm',
                                             isActive &&
                                                 'border-primary/60 bg-primary/10',
                                         )}
