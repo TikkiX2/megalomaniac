@@ -24,7 +24,7 @@ export function MetroPanorama({ state }: { state: MetroNavState }) {
             ?.querySelector<HTMLElement>(
                 `[data-metro-column="${state.activeArea.key}"]`,
             )
-            ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            ?.scrollIntoView({ block: 'nearest', inline: 'start' });
     }, [state.activeArea?.key]);
 
     React.useEffect(() => {
