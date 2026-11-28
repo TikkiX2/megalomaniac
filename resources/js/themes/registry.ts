@@ -23,9 +23,9 @@ export const THEMES: ThemeDefinition[] = [
         id: 'wii',
         label: 'Wii Menu',
         description: 'Canales claros en una grilla suave.',
-        accent: '#0b84c4',
+        accent: '#0b6f9e',
         scheme: 'light',
-        preview: { background: '#eaf4fa', card: '#ffffff', accent: '#0b84c4' },
+        preview: { background: '#eaf4fa', card: '#ffffff', accent: '#0b6f9e' },
     },
     {
         id: 'metro',

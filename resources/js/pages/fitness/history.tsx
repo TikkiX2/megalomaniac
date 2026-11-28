@@ -358,7 +358,7 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                 )}
 
                 {repeatError && (
-                    <div role="alert" className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-bold text-primary-foreground">
+                    <div role="alert" className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-bold text-foreground">
                         <span className="material-symbols-outlined text-primary shrink-0">error</span>
                         <span className="flex-1">{repeatError}</span>
                         <button
@@ -398,7 +398,7 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                                                 title={expanded ? 'Ocultar detalle' : 'Ver detalle'}
                                                 aria-expanded={expanded}
                                                 aria-label={expanded ? 'Ocultar detalle' : 'Ver detalle'}
-                                                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${expanded ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border bg-background text-muted-foreground hover:text-primary-foreground'}`}
+                                                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${expanded ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border bg-background text-muted-foreground hover:text-foreground'}`}
                                             >
                                                 <span className={`material-symbols-outlined text-base transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
                                             </button>
@@ -502,7 +502,7 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                                                                 onClick={() => toggleExpand(w.id)}
                                                                 title={expanded ? 'Ocultar detalle' : 'Ver detalle'}
                                                                 aria-expanded={expanded}
-                                                                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${expanded ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border bg-background text-muted-foreground hover:text-primary-foreground'}`}
+                                                                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${expanded ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border bg-background text-muted-foreground hover:text-foreground'}`}
                                                             >
                                                                 <span className={`material-symbols-outlined text-base transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
                                                             </button>
@@ -592,7 +592,7 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                                             key={`${link.label}-${idx}`}
                                             disabled={isDisabled}
                                             onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true })}
-                                            className={`min-h-[44px] min-w-9 rounded-lg px-3 py-1.5 text-xs font-black border transition ${link.active ? 'bg-primary border-primary text-primary-foreground shadow' : isDisabled ? 'bg-card border-border text-muted-foreground/40 cursor-not-allowed' : 'bg-card border-border text-muted-foreground hover:bg-muted hover:text-primary-foreground'}`}
+                                            className={`min-h-[44px] min-w-9 rounded-lg px-3 py-1.5 text-xs font-black border transition ${link.active ? 'bg-primary border-primary text-primary-foreground shadow' : isDisabled ? 'bg-card border-border text-muted-foreground/40 cursor-not-allowed' : 'bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                                             dangerouslySetInnerHTML={{ __html: label }}
                                         />
                                     );
@@ -603,7 +603,7 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                 </div>
 
                 <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60 text-center">
-                    Historial vía WorkoutController@history · Inertia paginate(10) · Ember palette #EF4444
+                    Historial de entrenamientos
                 </p>
             </div>
 

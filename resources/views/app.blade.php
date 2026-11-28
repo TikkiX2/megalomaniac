@@ -1,7 +1,7 @@
 @php
-    $uiTheme = \App\Settings\Enums\UiTheme::tryFrom(
-        request()->cookie('ui_theme', auth()->user()?->ui_theme ?? \App\Settings\Enums\UiTheme::Ember->value)
-    ) ?? \App\Settings\Enums\UiTheme::Ember;
+    $uiTheme = auth()->check()
+        ? (\App\Settings\Enums\UiTheme::tryFrom(auth()->user()->ui_theme ?? '') ?? \App\Settings\Enums\UiTheme::Ember)
+        : \App\Settings\Enums\UiTheme::Ember;
     $themeColor = match ($uiTheme->value) {
         'wii' => '#eaf4fa',
         'ps3' => '#05070a',

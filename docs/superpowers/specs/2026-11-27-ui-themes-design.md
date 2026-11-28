@@ -58,8 +58,8 @@ Un tema no es un cambio de colores: cambia **navegación, tokens, tipografía, r
 - **Wii claro** exige la tokenización; se acepta ese costo porque es la identidad del menú original.
 - **Sin assets de consola**: oleada, canales y tiles son CSS + Lucide.
 - **Selector en Ajustes → Apariencia**, con 4 tarjetas de preview. Sin switcher global.
-- **Persistencia**: `users.ui_theme` + cookie `ui_theme` para el pre-paint; localStorage como espejo cliente.
-- **Fallback**: cookie/DB inválidos → `ember`, nunca una pantalla rota.
+- **Persistencia**: `users.ui_theme` es la fuente de verdad. La DB pre-pinta a usuarios autenticados; los invitados siempre pintan Ember. Cookie y localStorage quedan como espejo cliente.
+- **Fallback**: DB inválida → `ember`; cookie inválida o ausente se ignora en el pre-paint; nunca una pantalla rota.
 - **Ajustes (`/settings/*`) no pertenece a ninguna área**: el shell se muestra sin ítem activo y con el acceso a Ajustes visible.
 - **Auth queda fuera del sistema de temas** (Ember).
 
@@ -69,16 +69,16 @@ Un tema no es un cambio de colores: cambia **navegación, tokens, tipografía, r
 
 - `App\Settings\Enums\UiTheme` (backed string): `ember`, `ps3`, `wii`, `metro`.
 - Migración: `users.ui_theme` string, default `ember`.
-- `AppearanceController@edit` renderiza `settings/appearance`; `@update` valida `theme` con `Rule::in(UiTheme::values())`, guarda y encola cookie `ui_theme` (1 año, `SameSite=Lax`, `HttpOnly=false` para que el cliente pueda leerla).
+- `AppearanceController@edit` renderiza `settings/appearance`; `@update` valida `theme` con `Rule::in(UiTheme::values())`, guarda y encola la cookie espejo `ui_theme` (1 año, `SameSite=Lax`, fuera de `EncryptCookies`).
 - Rutas `GET/PUT settings/appearance` (`appearance.edit`, `appearance.update`) dentro de `auth,verified`.
 - `auth.user.ui_theme` se comparte automáticamente.
-- Blade: resuelve `UiTheme::tryFrom(cookie ?? user->ui_theme ?? 'ember')` y pinta `data-theme` en `<html>` antes de hidratar.
+- Blade: autenticados → `UiTheme::tryFrom(user->ui_theme)`; invitados → `ember`. Pinta `data-theme` en `<html>` antes de hidratar.
 
 ### Frontend
 
 - `resources/js/themes/types.ts`: `ThemeId`, `ThemeDefinition`, `ShellProps`.
 - `resources/js/themes/registry.ts`: metadata de los 4 temas (label, descripción, acento).
-- `resources/js/themes/theme-provider.tsx`: contexto `useTheme()`; aplica `data-theme`, cookie y localStorage; persiste con `router.put('/settings/appearance', ..., { preserveScroll, preserveState })`.
+- `resources/js/themes/theme-provider.tsx`: contexto `useTheme()`; aplica `data-theme`, cookie y localStorage; sincroniza con `router.on('navigate')` para login/logout; persiste con `router.put('/settings/appearance', ..., { preserveScroll, preserveState })`.
 - `resources/js/themes/shells.ts`: mapa `ThemeId → ComponentType<ShellProps>`; Ember estático, el resto `lazy()` + `Suspense`.
 - `resources/js/layouts/main-layout.tsx` queda como cáscara fina que renderiza el shell del tema.
 - `resources/js/themes/ember/shell.tsx`: extracción exacta del `MainLayout` actual (sidebar, header, bottom nav, FAB IA).
@@ -94,13 +94,13 @@ Un tema no es un cambio de colores: cambia **navegación, tokens, tipografía, r
 | `--foreground` | `#ffffff` | `#f4f7fb` | `#12313f` | `#ffffff` |
 | `--card` | `#2b1a1a` | `#0e141c` | `#ffffff` | `#1f1f1f` |
 | `--card-foreground` | `#ffffff` | `#f4f7fb` | `#12313f` | `#ffffff` |
-| `--primary` | `#ef4444` | `#7cc8ff` | `#0b84c4` | `#00b7c3` |
+| `--primary` | `#ef4444` | `#7cc8ff` | `#0b6f9e` | `#00b7c3` |
 | `--primary-foreground` | `#ffffff` | `#04121f` | `#ffffff` | `#001417` |
 | `--secondary` | `#3e1e1e` | `#16202c` | `#dcecf5` | `#262626` |
 | `--muted` | `#3a2020` | `#16202c` | `#dcecf5` | `#262626` |
 | `--muted-foreground` | `#e8b4b4` | `#9fb2c6` | `#4d6b7a` | `#a6a6a6` |
 | `--border` / `--input` | `#3e2121` | `#26394d` | `#bcd8e6` | `#333333` |
-| `--ring` | `#ef4444` | `#dff3ff` | `#0b84c4` | `#00b7c3` |
+| `--ring` | `#ef4444` | `#dff3ff` | `#0b6f9e` | `#00b7c3` |
 | `--radius` | `0.75rem` | `0.375rem` | `0.75rem` | `0.125rem` |
 
 - PS3: `--font-sans` con pesos livianos; foco blanco/cian.
@@ -182,4 +182,4 @@ Un tema no es un cambio de colores: cambia **navegación, tokens, tipografía, r
 - **Wii claro**: superficies hardcodeadas que no se detecten. Mitigación: auditoría por página + `text-white` y `bg-white` migrados.
 - **Scroll anidado**: el shell fija altura y el contenido scrollea dentro. Mitigación: probar páginas con `sticky` (tareas, rutinas, diario) y tablas anchas.
 - **Foco de consola**: teclado puede competir con modales. Mitigación: handlers solo en el nav, no en el documento.
-- **Flash de tema**: mitigado con cookie + Blade.
+- **Flash de tema**: mitigado con el pre-paint desde la DB en Blade y la sincronización del provider en navegaciones Inertia.

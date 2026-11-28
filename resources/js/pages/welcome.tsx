@@ -10,7 +10,7 @@ export default function Welcome({
     const { auth } = usePage<SharedData>().props;
 
     return (
-        <div className="flex min-h-screen flex-col items-center bg-background text-primary-foreground p-6 lg:justify-center lg:p-8 selection:bg-primary selection:text-primary-foreground antialiased">
+        <div className="flex min-h-screen flex-col items-center bg-background text-foreground p-6 lg:justify-center lg:p-8 selection:bg-primary selection:text-primary-foreground antialiased">
             <Head title="Welcome to Megalomaniac Pro">
                 <link rel="preconnect" href="https://fonts.bunny.net" />
                 <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />

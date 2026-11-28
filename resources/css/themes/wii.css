@@ -5,7 +5,7 @@ html[data-theme='wii'] {
     --card-foreground: #12313f;
     --popover: #ffffff;
     --popover-foreground: #12313f;
-    --primary: #0b84c4;
+    --primary: #0b6f9e;
     --primary-foreground: #ffffff;
     --secondary: #dcecf5;
     --secondary-foreground: #12313f;
@@ -17,22 +17,22 @@ html[data-theme='wii'] {
     --destructive-foreground: #ffffff;
     --border: #bcd8e6;
     --input: #bcd8e6;
-    --ring: #0b84c4;
+    --ring: #0b6f9e;
     --radius: 0.75rem;
-    --chart-1: #0b84c4;
+    --chart-1: #0b6f9e;
     --chart-2: #5cc8f5;
     --chart-3: #6b8fb3;
     --chart-4: #f2b134;
     --chart-5: #7c6bd6;
-    --font-sans: 'Instrument Sans', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+    --font-sans: ui-rounded, 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
     --sidebar: #eaf4fa;
     --sidebar-foreground: #12313f;
-    --sidebar-primary: #0b84c4;
+    --sidebar-primary: #0b6f9e;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #dcecf5;
     --sidebar-accent-foreground: #12313f;
     --sidebar-border: #bcd8e6;
-    --sidebar-ring: #0b84c4;
+    --sidebar-ring: #0b6f9e;
 }
 
 html[data-theme='wii'] .wii-shell {
@@ -120,4 +120,22 @@ html[data-theme='wii'] :where(a, button, input, select, textarea, [tabindex]):fo
     .wii-channel:hover {
         transform: none;
     }
+}
+
+html[data-theme='wii'] .text-rose-400,
+html[data-theme='wii'] .text-rose-500 {
+    color: #be123c;
+}
+
+html[data-theme='wii'] .text-orange-400,
+html[data-theme='wii'] .text-orange-500 {
+    color: #9a3412;
+}
+
+html[data-theme='wii'] .text-amber-400 {
+    color: #92400e;
+}
+
+html[data-theme='wii'] .text-emerald-400 {
+    color: #047857;
 }

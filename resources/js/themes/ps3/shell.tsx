@@ -2,6 +2,12 @@ import { Link, usePage } from '@inertiajs/react';
 import { Settings } from 'lucide-react';
 import { useRef, useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -100,18 +106,25 @@ export default function Ps3Shell({ children }: ShellProps) {
                         </Link>
 
                         <div className="flex items-center gap-2.5">
-                            <Link
-                                href="/settings/profile"
-                                aria-label={`Perfil de ${auth.user.name}`}
-                                className="flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/5 py-2 pr-1 pl-1 text-xs text-muted-foreground transition-colors hover:text-foreground sm:py-1 sm:pr-3"
-                            >
-                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-foreground">
-                                    {getInitials(auth.user.name)}
-                                </span>
-                                <span className="hidden max-w-32 truncate sm:inline">
-                                    {auth.user.name}
-                                </span>
-                            </Link>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        aria-label={`Menú de ${auth.user.name}`}
+                                        className="flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/5 py-2 pr-1 pl-1 text-xs text-muted-foreground transition-colors hover:text-foreground sm:py-1 sm:pr-3"
+                                    >
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-foreground">
+                                            {getInitials(auth.user.name)}
+                                        </span>
+                                        <span className="hidden max-w-32 truncate sm:inline">
+                                            {auth.user.name}
+                                        </span>
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56">
+                                    <UserMenuContent user={auth.user} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
 
                             <time className="hidden text-[11px] font-medium tabular-nums text-muted-foreground sm:block">
                                 {clock}

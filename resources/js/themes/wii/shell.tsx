@@ -4,11 +4,17 @@ import { useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
     Sheet,
     SheetContent,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import {
     findActiveArea,
@@ -98,18 +104,25 @@ export default function WiiShell({ children }: ShellProps) {
                         {clock}
                     </div>
 
-                    <Link
-                        href="/settings/profile"
-                        aria-label={`Perfil de ${auth.user.name}`}
-                        className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-white/80 py-2 pr-1 pl-1 text-xs font-semibold text-foreground shadow-sm sm:py-1 sm:pr-3"
-                    >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[10px] font-black text-primary">
-                            {getInitials(auth.user.name)}
-                        </span>
-                        <span className="hidden max-w-28 truncate sm:inline">
-                            {auth.user.name}
-                        </span>
-                    </Link>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={`Menú de ${auth.user.name}`}
+                                className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-white/80 py-2 pr-1 pl-1 text-xs font-semibold text-foreground shadow-sm sm:py-1 sm:pr-3"
+                            >
+                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[10px] font-black text-primary">
+                                    {getInitials(auth.user.name)}
+                                </span>
+                                <span className="hidden max-w-28 truncate sm:inline">
+                                    {auth.user.name}
+                                </span>
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                            <UserMenuContent user={auth.user} />
+                        </DropdownMenuContent>
+                    </DropdownMenu>
 
                     <Link
                         href="/settings/appearance"

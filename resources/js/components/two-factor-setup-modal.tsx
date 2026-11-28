@@ -16,10 +16,11 @@ import {
     InputOTPGroup,
     InputOTPSlot,
 } from '@/components/ui/input-otp';
-import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { confirm } from '@/routes/two-factor';
+import { THEMES } from '@/themes/registry';
+import { useTheme } from '@/themes/theme-provider';
 import AlertError from './alert-error';
 import { Spinner } from './ui/spinner';
 
@@ -62,7 +63,8 @@ function TwoFactorSetupStep({
     onNextStep: () => void;
     errors: string[];
 }) {
-    const { resolvedAppearance } = useAppearance();
+    const { theme } = useTheme();
+    const isDarkTheme = THEMES.find((entry) => entry.id === theme)?.scheme === 'dark';
     const [copiedText, copy] = useClipboard();
     const IconComponent = copiedText === manualSetupKey ? Check : Copy;
 
@@ -83,7 +85,7 @@ function TwoFactorSetupStep({
                                         }}
                                         style={{
                                             filter:
-                                                resolvedAppearance === 'dark'
+                                                isDarkTheme
                                                     ? 'invert(1) brightness(1.5)'
                                                     : undefined,
                                         }}

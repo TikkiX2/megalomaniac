@@ -78,7 +78,7 @@ function TabButton({ active, label, count, icon, onClick }: TabButtonProps) {
                 className={cn(
                     'rounded-full px-1.5 text-[10px] font-black',
                     active
-                        ? 'bg-background/25 text-primary-foreground'
+                        ? 'bg-background text-foreground'
                         : 'bg-muted text-foreground/80',
                 )}
             >

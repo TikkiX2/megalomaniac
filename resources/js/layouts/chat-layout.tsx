@@ -17,7 +17,7 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
     const activeThreadId = props.thread?.id ?? null;
 
     return (
-        <div className="flex h-[calc(100dvh-3rem)]">
+        <div className="flex h-full min-h-0 flex-1">
             <aside className="hidden w-72 shrink-0 border-r border-border lg:block">
                 <ThreadRail threads={threads} activeThreadId={activeThreadId} />
             </aside>

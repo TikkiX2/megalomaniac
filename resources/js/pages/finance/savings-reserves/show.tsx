@@ -152,8 +152,8 @@ export default function SavingsReserveShow({ reserve }: Props) {
                                             />
                                         </div>
                                         <div className="flex justify-end gap-2 mt-2">
-                                            <Button type="button" variant="ghost" onClick={() => setActionType(null)} className="text-gray-400">Cancel</Button>
-                                            <Button disabled={processing} className="bg-white text-black font-bold hover:bg-gray-200">
+                                            <Button type="button" variant="ghost" onClick={() => setActionType(null)} className="text-muted-foreground">Cancel</Button>
+                                            <Button disabled={processing} className="bg-secondary text-secondary-foreground font-bold hover:bg-secondary/80">
                                                 Confirm {actionType === 'deposit' ? 'Deposit' : 'Withdrawal'}
                                             </Button>
                                         </div>

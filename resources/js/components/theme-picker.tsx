@@ -15,6 +15,7 @@ export default function ThemePicker() {
                     <button
                         key={entry.id}
                         type="button"
+                        data-theme-picker
                         onClick={() => setTheme(entry.id)}
                         aria-pressed={selected}
                         className={cn(
@@ -24,51 +25,51 @@ export default function ThemePicker() {
                                 : 'border-border bg-card hover:border-primary/40',
                         )}
                     >
-                        <div
-                            className="h-24 overflow-hidden rounded-lg border border-border/60"
+                        <span
+                            className="block h-24 overflow-hidden rounded-lg border border-border/60"
                             style={{ backgroundColor: entry.preview.background }}
                         >
-                            <div className="flex h-full flex-col gap-1.5 p-3">
-                                <div
-                                    className="h-2 w-1/3 rounded-full"
+                            <span className="flex h-full flex-col gap-1.5 p-3">
+                                <span
+                                    className="block h-2 w-1/3 rounded-full"
                                     style={{
                                         backgroundColor: entry.preview.accent,
                                     }}
                                 />
-                                <div className="grid flex-1 grid-cols-3 gap-1.5">
-                                    <div
-                                        className="col-span-2 rounded-md"
+                                <span className="grid flex-1 grid-cols-3 gap-1.5">
+                                    <span
+                                        className="col-span-2 block rounded-md"
                                         style={{
                                             backgroundColor: entry.preview.card,
                                         }}
                                     />
-                                    <div
-                                        className="rounded-md opacity-70"
+                                    <span
+                                        className="block rounded-md opacity-70"
                                         style={{
                                             backgroundColor: entry.preview.card,
                                         }}
                                     />
-                                    <div
-                                        className="col-span-3 rounded-md opacity-50"
+                                    <span
+                                        className="col-span-3 block rounded-md opacity-50"
                                         style={{
                                             backgroundColor: entry.preview.card,
                                         }}
                                     />
-                                </div>
-                            </div>
-                        </div>
+                                </span>
+                            </span>
+                        </span>
 
-                        <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="mt-3 flex items-center justify-between gap-2">
                             <span className="text-sm font-bold text-foreground">
                                 {entry.label}
                             </span>
                             {selected && (
                                 <Check className="h-4 w-4 text-primary" />
                             )}
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
                             {entry.description}
-                        </p>
+                        </span>
                     </button>
                 );
             })}

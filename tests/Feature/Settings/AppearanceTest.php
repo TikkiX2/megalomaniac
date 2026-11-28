@@ -20,7 +20,7 @@ test('theme can be updated', function () {
         ->put(route('appearance.update'), ['theme' => UiTheme::Ps3->value]);
 
     $response->assertSessionHasNoErrors()->assertRedirect(route('appearance.edit'));
-    $response->assertCookie('ui_theme', UiTheme::Ps3->value);
+    $response->assertCookie('ui_theme', UiTheme::Ps3->value, false);
 
     expect($user->refresh()->ui_theme)->toBe(UiTheme::Ps3->value);
 });
@@ -48,4 +48,39 @@ test('ui theme is shared through inertia', function () {
     $this->actingAs($user)
         ->get(route('appearance.edit'))
         ->assertInertia(fn ($page) => $page->where('auth.user.ui_theme', UiTheme::Metro->value));
+});
+
+test('authenticated pages prepaint the stored theme', function () {
+    $user = User::factory()->create(['ui_theme' => UiTheme::Ps3->value]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-theme="ps3"', false);
+});
+
+test('guests prepaint ember even with a theme cookie', function () {
+    $this->withCookie('ui_theme', UiTheme::Wii->value)
+        ->get('/login')
+        ->assertOk()
+        ->assertSee('data-theme="ember"', false);
+});
+
+test('a stale theme cookie does not override the stored theme', function () {
+    $user = User::factory()->create(['ui_theme' => UiTheme::Ps3->value]);
+
+    $this->withCookie('ui_theme', UiTheme::Wii->value)
+        ->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-theme="ps3"', false);
+});
+
+test('an invalid stored theme falls back to ember', function () {
+    $user = User::factory()->create(['ui_theme' => 'nintendo-64']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-theme="ember"', false);
 });

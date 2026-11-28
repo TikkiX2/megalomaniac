@@ -82,14 +82,14 @@ html[data-theme='ps3'] :where(a, button, input, select, textarea, [tabindex]):fo
     top: 38%;
     opacity: 0.26;
     background: linear-gradient(90deg, transparent 8%, #0b3a5c 40%, #2b8fbd 55%, transparent 94%);
-    animation: ps3-drift-b 28s ease-in-out infinite;
+    animation: ps3-drift-b 26s ease-in-out infinite;
 }
 
 .ps3-wave__ribbon--c {
     top: 68%;
     opacity: 0.18;
     background: linear-gradient(90deg, transparent 10%, #133b5c 42%, #4aa3cc 58%, transparent 96%);
-    animation: ps3-drift-c 34s ease-in-out infinite;
+    animation: ps3-drift-c 24s ease-in-out infinite;
 }
 
 .ps3-wave__vignette {

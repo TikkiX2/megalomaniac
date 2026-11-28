@@ -198,12 +198,12 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                         <button
                             onClick={fetchInsight}
                             disabled={insightLoading}
-                            className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-5 h-12 rounded-xl border border-border bg-card hover:bg-[#2a4d35] text-foreground text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-5 h-12 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <span className="material-symbols-outlined text-lg">psychology</span>
                             AI Shopping List
                         </button>
-                        <button className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-5 h-12 rounded-xl border border-border bg-card hover:bg-[#2a4d35] text-foreground text-xs font-black uppercase tracking-widest transition-all">
+                        <button className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-5 h-12 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-black uppercase tracking-widest transition-all">
                             <span className="material-symbols-outlined text-lg">download</span>
                             Export Report
                         </button>
@@ -212,7 +212,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                         <div className="flex w-full sm:w-auto overflow-x-auto no-scrollbar bg-card rounded-xl p-1 border border-border">
                             <button
                                 onClick={() => setActiveTab('inventory')}
-                                className={`px-6 py-2 min-h-[44px] rounded-lg text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'inventory' ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-primary-foreground'}`}
+                                className={`px-6 py-2 min-h-[44px] rounded-lg text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'inventory' ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 Inventory
                             </button>
@@ -221,7 +221,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                                     setActiveTab('history');
                                     router.visit('/grocery/history', { only: ['history'], preserveState: true });
                                 }}
-                                className={`px-6 py-2 min-h-[44px] rounded-lg text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'history' ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-primary-foreground'}`}
+                                className={`px-6 py-2 min-h-[44px] rounded-lg text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'history' ? 'bg-primary text-primary-foreground shadow-lg' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 History
                             </button>
@@ -230,7 +230,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
 
                         <button
                             onClick={openRestockModal}
-                            className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-5 h-12 rounded-xl border border-border bg-card hover:bg-[#2a4d35] text-foreground text-xs font-black uppercase tracking-widest transition-all relative"
+                            className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-5 h-12 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs font-black uppercase tracking-widest transition-all relative"
                         >
                             <span className="material-symbols-outlined text-lg">shopping_cart_checkout</span>
                             Complete Shopping
@@ -299,7 +299,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                                     <DialogFooter className="mt-4">
                                         <button
                                             type="submit"
-                                            className="w-full bg-primary text-primary-foreground py-5 rounded-xl font-black text-sm uppercase tracking-widest glow-primary-lg hover:bg-[#dc2626] transition-all active:scale-95"
+                                            className="w-full bg-primary text-primary-foreground py-5 rounded-xl font-black text-sm uppercase tracking-widest glow-primary-lg hover:bg-destructive hover:text-destructive-foreground transition-all active:scale-95"
                                         >
                                             Confirm Restock & Update Prices
                                         </button>
@@ -320,7 +320,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                             <DialogTrigger asChild>
                                 <button
                                     onClick={handleAdd}
-                                    className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-6 h-12 rounded-xl bg-primary hover:bg-[#dc2626] text-primary-foreground text-xs font-black uppercase tracking-widest transition-all glow-primary-lg hover:scale-105 active:scale-95"
+                                    className="flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-2 px-6 h-12 rounded-xl bg-primary hover:bg-destructive hover:text-destructive-foreground text-primary-foreground text-xs font-black uppercase tracking-widest transition-all glow-primary-lg hover:scale-105 active:scale-95"
                                 >
                                     <span className="material-symbols-outlined text-xl font-black">add</span>
                                     Add Item
@@ -418,7 +418,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                                         <button
                                             type="submit"
                                             disabled={processing}
-                                            className="w-full bg-primary text-primary-foreground py-5 rounded-xl font-black text-sm uppercase tracking-widest glow-primary-lg hover:bg-[#dc2626] transition-all active:scale-95 disabled:opacity-50"
+                                            className="w-full bg-primary text-primary-foreground py-5 rounded-xl font-black text-sm uppercase tracking-widest glow-primary-lg hover:bg-destructive hover:text-destructive-foreground transition-all active:scale-95 disabled:opacity-50"
                                         >
                                             {editingItem ? 'Update Item' : 'Add to stock list'}
                                         </button>
@@ -544,7 +544,7 @@ export default function GroceryPage({ items, categories, history = {} }: Props) 
                                             <option key={cat} value={cat}>{cat}</option>
                                         ))}
                                     </select>
-                                    <button className="p-3.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-[#2a4d35] outline-none transition-all">
+                                    <button className="p-3.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary outline-none transition-all">
                                         <span className="material-symbols-outlined text-2xl">filter_list</span>
                                     </button>
                                 </div>

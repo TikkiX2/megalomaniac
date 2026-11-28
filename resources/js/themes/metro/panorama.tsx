@@ -14,6 +14,11 @@ export type MetroNavState = {
 
 export function MetroPanorama({ state }: { state: MetroNavState }) {
     const panRef = React.useRef<HTMLElement>(null);
+    const dragRef = React.useRef<{
+        active: boolean;
+        startX: number;
+        startLeft: number;
+    }>({ active: false, startX: 0, startLeft: 0 });
     const activeKey = state.activeArea?.key ?? null;
 
     React.useEffect(() => {
@@ -60,6 +65,16 @@ export function MetroPanorama({ state }: { state: MetroNavState }) {
     const handleKeyDown = (
         event: React.KeyboardEvent<HTMLElement>,
     ): void => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            panRef.current?.scrollTo({ left: 0, behavior: 'auto' });
+            panRef.current
+                ?.querySelector<HTMLAnchorElement>('[data-metro-tile]')
+                ?.focus();
+
+            return;
+        }
+
         if (event.key === 'Home' || event.key === 'End') {
             const columns = Array.from(
                 event.currentTarget.querySelectorAll<HTMLElement>(
@@ -108,12 +123,60 @@ export function MetroPanorama({ state }: { state: MetroNavState }) {
         tiles[(current + step + tiles.length) % tiles.length]?.focus();
     };
 
+    const handlePointerDown = (
+        event: React.PointerEvent<HTMLElement>,
+    ): void => {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
+        if ((event.target as HTMLElement).closest('a')) {
+            return;
+        }
+
+        const element = panRef.current;
+
+        if (!element) {
+            return;
+        }
+
+        dragRef.current = {
+            active: true,
+            startX: event.clientX,
+            startLeft: element.scrollLeft,
+        };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+    };
+
+    const handlePointerMove = (
+        event: React.PointerEvent<HTMLElement>,
+    ): void => {
+        const element = panRef.current;
+
+        if (!dragRef.current.active || !element) {
+            return;
+        }
+
+        element.scrollLeft =
+            dragRef.current.startLeft -
+            (event.clientX - dragRef.current.startX);
+    };
+
+    const stopDrag = (): void => {
+        dragRef.current.active = false;
+    };
+
     return (
         <nav
             ref={panRef}
             aria-label="Áreas y páginas"
-            className="metro-pan overflow-x-auto"
+            className="metro-pan cursor-grab overflow-x-auto active:cursor-grabbing"
             onKeyDown={handleKeyDown}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={stopDrag}
+            onPointerCancel={stopDrag}
+            onPointerLeave={stopDrag}
         >
             <div className="flex items-start gap-3 px-4 py-3 md:px-6">
                 {navAreas.map((area) => {

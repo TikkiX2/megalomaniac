@@ -695,7 +695,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
 
                                         <button
                                             onClick={() => handleLogSet(workoutExercise.id, (workoutExercise.sets.length || 0) + 1, {})}
-                                            className="w-full mt-4 py-3 min-h-[48px] border border-dashed border-border rounded-xl text-muted-foreground hover:text-primary-foreground hover:border-primary hover:bg-primary/5 transition-all flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest"
+                                            className="w-full mt-4 py-3 min-h-[48px] border border-dashed border-border rounded-xl text-muted-foreground hover:text-primary hover:border-primary hover:bg-primary/5 transition-all flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest"
                                         >
                                             <span className="material-symbols-outlined text-lg">add</span> Add Set
                                         </button>
@@ -812,7 +812,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                                 <button
                                     key={cat}
                                     onClick={() => setActiveFilter(cat)}
-                                    className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${activeFilter === cat ? 'bg-primary text-primary-foreground shadow' : 'bg-muted text-muted-foreground hover:text-primary-foreground hover:bg-secondary'}`}
+                                    className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${activeFilter === cat ? 'bg-primary text-primary-foreground shadow' : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-secondary'}`}
                                 >
                                     {cat}
                                 </button>
@@ -948,7 +948,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                         </DialogDescription>
                     </DialogHeader>
                     {conflictError && (
-                        <div role="alert" className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2.5 text-xs font-bold text-primary-foreground">
+                        <div role="alert" className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2.5 text-xs font-bold text-foreground">
                             <span className="material-symbols-outlined text-primary shrink-0 text-base">error</span>
                             <div className="min-w-0 flex-1">
                                 <p>{conflictError}</p>
@@ -1177,11 +1177,11 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                     background: transparent;
                 }
                 .custom-scrollbar::-webkit-scrollbar-thumb {
-                    background: #3e2121;
+                    background: var(--border);
                     border-radius: 10px;
                 }
                 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-                    background: #ef4444;
+                    background: var(--primary);
                 }
                 .no-scrollbar::-webkit-scrollbar {
                     display: none;

@@ -186,7 +186,9 @@
     }
 }
 
-[data-slot='dialog-content'],
-[data-slot='dialog-overlay'] {
-    animation-duration: 150ms !important;
+@media (prefers-reduced-motion: no-preference) {
+    [data-slot='dialog-content'],
+    [data-slot='dialog-overlay'] {
+        animation-duration: 150ms !important;
+    }
 }
