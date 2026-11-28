@@ -61,7 +61,7 @@ export default function ConditionForm({ condition: conditionProp, kindOptions, s
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         {isEditing ? 'Editar condición' : 'Nueva condición'}
                     </h1>
                 </div>
@@ -160,7 +160,7 @@ export default function ConditionForm({ condition: conditionProp, kindOptions, s
                         <Button type="button" variant="outline" asChild>
                             <Link href={health.conditions.index().url}>Cancelar</Link>
                         </Button>
-                        <Button type="submit" disabled={processing} className="bg-primary text-white font-bold">
+                        <Button type="submit" disabled={processing} className="bg-primary text-primary-foreground font-bold">
                             {isEditing ? 'Guardar cambios' : 'Crear condición'}
                         </Button>
                     </div>

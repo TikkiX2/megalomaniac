@@ -109,6 +109,12 @@
     .pb-safe {
         padding-bottom: env(safe-area-inset-bottom);
     }
+    .glow-primary {
+        box-shadow: 0 0 15px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .glow-primary-lg {
+        box-shadow: 0 8px 30px color-mix(in srgb, var(--primary) 25%, transparent);
+    }
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }

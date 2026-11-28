@@ -140,7 +140,7 @@ export default function PersonalTasksIndex({ tasks, projects, savedViews, boardC
                                         .finally(() => setInsightLoading(false));
                                 }}
                                 disabled={insightLoading}
-                                className="bg-[#2b1a1a] border-[#3e2121] text-[#e8b4b4] hover:bg-white/5 font-bold shrink-0"
+                                className="bg-card border-border text-muted-foreground hover:bg-foreground/5 font-bold shrink-0"
                             >
                                 <Sparkles className="mr-2 h-4 w-4" />
                                 {insightLoading ? 'Analyzing...' : 'AI Prioritize'}

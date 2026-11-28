@@ -253,7 +253,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                             {day.label}
                         </SheetTitle>
                         {day.is_today && (
-                            <span className="rounded bg-primary px-1.5 text-[9px] font-black tracking-wider text-white uppercase">
+                            <span className="rounded bg-primary px-1.5 text-[9px] font-black tracking-wider text-primary-foreground uppercase">
                                 Hoy
                             </span>
                         )}

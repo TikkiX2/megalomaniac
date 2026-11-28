@@ -103,7 +103,7 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                 </div>
 
                 {/* AI Insights */}
-                <Card className="bg-[#2b1a1a] border-[#3e2121]">
+                <Card className="bg-card border-border">
                     <CardContent className="p-6">
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-3">
@@ -111,7 +111,7 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                                     <Sparkles className="h-4 w-4" />
                                 </span>
                                 <div>
-                                    <h3 className="text-sm font-black uppercase tracking-widest text-white">AI Insights</h3>
+                                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground">AI Insights</h3>
                                     <p className="text-[11px] font-bold text-muted-foreground">Project health overview</p>
                                 </div>
                             </div>
@@ -126,11 +126,11 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                                 <span className="text-xs font-bold text-muted-foreground">Analyzing projects...</span>
                             </div>
                         ) : projectHealth ? (
-                            <div className="rounded-xl bg-[#1c0f0f] border border-[#3e2121]/50 p-4">
-                                <p className="text-sm text-[#e8b4b4] leading-relaxed">{projectHealth}</p>
+                            <div className="rounded-xl bg-background border border-border/50 p-4">
+                                <p className="text-sm text-muted-foreground leading-relaxed">{projectHealth}</p>
                             </div>
                         ) : (
-                            <div className="flex flex-col items-center justify-center py-6 text-center rounded-xl bg-[#1c0f0f] border border-dashed border-[#3e2121]">
+                            <div className="flex flex-col items-center justify-center py-6 text-center rounded-xl bg-background border border-dashed border-border">
                                 <Settings className="h-6 w-6 text-muted-foreground mb-2" />
                                 <p className="text-xs font-bold text-muted-foreground">No hay datos de proyectos para analizar</p>
                                 <p className="text-[10px] text-muted-foreground/60 mt-1">Crea un proyecto para obtener insights IA</p>
@@ -140,7 +140,7 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                 </Card>
 
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-                    <Card className="col-span-4 bg-[#2b1a1a] border-[#3e2121]">
+                    <Card className="col-span-4 bg-card border-border">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Proyectos Recientes</CardTitle>
                             <Button variant="ghost" size="sm" asChild>
@@ -153,7 +153,7 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                                     <p className="text-sm text-muted-foreground py-4 text-center">No hay proyectos recientes.</p>
                                 ) : (
                                     recent_projects.map((project) => (
-                                        <div key={project.id} className="flex items-center justify-between p-3 rounded-lg border border-[#3e2121] bg-[#1c0f0f]">
+                                        <div key={project.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-background">
                                             <div className="flex flex-col">
                                                 <span className="font-medium">{project.name}</span>
                                                 <span className="text-xs text-muted-foreground">{project.client?.name}</span>
@@ -175,7 +175,7 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                         </CardContent>
                     </Card>
 
-                    <Card className="col-span-3 bg-[#2b1a1a] border-[#3e2121]">
+                    <Card className="col-span-3 bg-card border-border">
                         <CardHeader>
                             <CardTitle>Próximas Tareas</CardTitle>
                         </CardHeader>
@@ -185,7 +185,7 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
                                     <p className="text-sm text-muted-foreground py-4 text-center">No hay tareas pendientes.</p>
                                 ) : (
                                     upcoming_tasks.map((task) => (
-                                        <div key={task.id} className="flex items-start gap-3 p-3 rounded-lg border border-[#3e2121] bg-[#1c0f0f]">
+                                        <div key={task.id} className="flex items-start gap-3 p-3 rounded-lg border border-border bg-background">
                                             <Clock className="h-4 w-4 text-primary mt-0.5" />
                                             <div className="flex flex-col flex-1">
                                                 <span className="text-sm font-medium">{task.title}</span>
@@ -210,10 +210,10 @@ export default function Dashboard({ stats, recent_projects, upcoming_tasks }: Da
 
 function StatCard({ title, value, icon: Icon, description }: any) {
     return (
-        <Card className="bg-[#2b1a1a] border-[#3e2121]">
+        <Card className="bg-card border-border">
             <CardContent className="p-6">
                 <div className="flex items-center justify-between space-y-0 pb-2">
-                    <p className="text-sm font-medium text-[#e8b4b4] uppercase tracking-widest">{title}</p>
+                    <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">{title}</p>
                     <Icon className="h-4 w-4 text-primary" />
                 </div>
                 <div className="flex flex-col gap-1">

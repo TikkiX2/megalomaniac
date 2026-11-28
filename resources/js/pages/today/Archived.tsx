@@ -16,7 +16,7 @@ export default function Archived({ items, undoable = 0 }: { items: ArchivedItem[
         <>
             <Head title="Archivadas" />
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 p-4">
-                <h2 className="text-xl font-black text-white">Archivadas</h2>
+                <h2 className="text-xl font-black text-foreground">Archivadas</h2>
                 {undoable > 0 && (
                     <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
                         <p className="text-sm text-foreground">Se archivaron {undoable} tareas.</p>

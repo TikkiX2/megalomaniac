@@ -305,7 +305,7 @@ export default function PlanRuleDialog({ open, onOpenChange, rule, weekdays, rul
                                     aria-pressed={kind === option.value}
                                     className={`h-11 flex-1 rounded-lg border px-3 text-xs font-black transition ${
                                         kind === option.value
-                                            ? 'border-primary bg-primary text-white'
+                                            ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-border bg-background text-muted-foreground hover:border-primary/60 hover:text-foreground'
                                     }`}
                                 >
@@ -447,7 +447,7 @@ export default function PlanRuleDialog({ open, onOpenChange, rule, weekdays, rul
                                     aria-label={chip.full}
                                     className={`h-11 min-w-11 rounded-lg border px-2 text-xs font-black transition ${
                                         days.includes(chip.value)
-                                            ? 'border-primary bg-primary text-white'
+                                            ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-border bg-background text-muted-foreground hover:border-primary/60 hover:text-foreground'
                                     }`}
                                 >
@@ -535,7 +535,7 @@ export default function PlanRuleDialog({ open, onOpenChange, rule, weekdays, rul
                         type="button"
                         onClick={submit}
                         disabled={!canSubmit}
-                        className="h-11 rounded-lg bg-primary px-5 text-xs font-black text-white transition hover:bg-primary/90 disabled:opacity-40"
+                        className="h-11 rounded-lg bg-primary px-5 text-xs font-black text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
                     >
                         {saving ? 'Guardando…' : 'Guardar'}
                     </button>

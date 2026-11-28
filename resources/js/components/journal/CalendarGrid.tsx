@@ -151,12 +151,12 @@ export default function CalendarGrid({
                         }
                         aria-current={isToday ? 'date' : undefined}
                         className={cn(
-                            'relative flex flex-col items-center justify-center gap-0.5 rounded-md border border-transparent text-white/80 transition-colors outline-none hover:border-primary/40 hover:text-white focus-visible:ring-3 focus-visible:ring-primary/40',
+                            'relative flex flex-col items-center justify-center gap-0.5 rounded-md border border-transparent text-foreground/80 transition-colors outline-none hover:border-primary/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-primary/40',
                             compact
                                 ? 'aspect-square text-[11px]'
                                 : 'min-h-11 min-w-0 text-sm',
                             isToday
-                                ? 'border-primary/60 text-white ring-1 ring-primary/60'
+                                ? 'border-primary/60 text-foreground ring-1 ring-primary/60'
                                 : '',
                         )}
                     >

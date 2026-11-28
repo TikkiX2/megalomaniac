@@ -188,7 +188,7 @@ function SearchBody({
                     className="size-5 text-muted-foreground"
                 />
                 <div>
-                    <p className="text-sm font-semibold text-white/90">
+                    <p className="text-sm font-semibold text-foreground/90">
                         Nada con esa palabra
                     </p>
                     <p className="mt-1 text-[13px] text-muted-foreground">
@@ -223,7 +223,7 @@ function TimelineBody({ days }: { days: JournalTimelinePaginator }) {
                     className="size-5 text-muted-foreground"
                 />
                 <div>
-                    <p className="text-sm font-semibold text-white/90">
+                    <p className="text-sm font-semibold text-foreground/90">
                         Todavía no hay memorias
                     </p>
                     <p className="mt-1 text-[13px] text-muted-foreground">
@@ -324,7 +324,7 @@ export default function JournalAll({
                         Diario
                     </p>
                     <div className="flex items-baseline justify-between gap-3">
-                        <h1 className="text-xl font-semibold text-white/90">
+                        <h1 className="text-xl font-semibold text-foreground/90">
                             {isSearch ? 'Buscar' : 'Todas las memorias'}
                         </h1>
                         <p className="text-[11px] text-muted-foreground tabular-nums">
@@ -341,7 +341,7 @@ export default function JournalAll({
                     {isSearch && query.trim().length > 0 && (
                         <p className="text-[13px] text-muted-foreground">
                             Resultados para{' '}
-                            <span className="text-white/90">
+                            <span className="text-foreground/90">
                                 “{query.trim()}”
                             </span>
                         </p>

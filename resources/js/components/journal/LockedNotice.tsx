@@ -47,7 +47,7 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
                     <Lock aria-hidden="true" className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-semibold text-white/90">
+                    <h2 className="text-sm font-semibold text-foreground/90">
                         Hay memorias privadas en este día
                     </h2>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -111,7 +111,7 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
 
                     <a
                         href="/forgot-password"
-                        className="mt-2 inline-block text-xs text-muted-foreground underline-offset-4 hover:text-white/90 hover:underline"
+                        className="mt-2 inline-block text-xs text-muted-foreground underline-offset-4 hover:text-foreground/90 hover:underline"
                     >
                         ¿Olvidaste tu contraseña?
                     </a>

@@ -27,7 +27,7 @@ export default function AuthCardLayout({
                     className="flex items-center gap-2 self-center font-medium"
                 >
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-                        <span className="material-symbols-outlined text-white font-bold text-2xl">bolt</span>
+                        <span className="material-symbols-outlined text-foreground font-bold text-2xl">bolt</span>
                     </div>
                 </Link>
 

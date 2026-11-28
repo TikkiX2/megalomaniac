@@ -143,7 +143,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                             {mobileOverlay !== null && (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute inset-0 flex items-center justify-center bg-background/75 text-sm font-bold text-white/90 tabular-nums sm:hidden"
+                                    className="absolute inset-0 flex items-center justify-center bg-background/75 text-sm font-bold text-foreground/90 tabular-nums sm:hidden"
                                 >
                                     +{mobileOverlay}
                                 </span>
@@ -152,7 +152,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                             {desktopOverlay !== null && (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute inset-0 hidden items-center justify-center bg-background/75 text-sm font-bold text-white/90 tabular-nums sm:flex"
+                                    className="absolute inset-0 hidden items-center justify-center bg-background/75 text-sm font-bold text-foreground/90 tabular-nums sm:flex"
                                 >
                                     +{desktopOverlay}
                                 </span>
@@ -167,7 +167,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                         onClick={() => inputRef.current?.click()}
                         disabled={uploading}
                         aria-label="Agregar foto"
-                        className="flex aspect-square items-center justify-center rounded-md border border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-primary/40 hover:text-white/90 focus-visible:ring-3 focus-visible:ring-primary/40 disabled:opacity-50"
+                        className="flex aspect-square items-center justify-center rounded-md border border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-primary/40 hover:text-foreground/90 focus-visible:ring-3 focus-visible:ring-primary/40 disabled:opacity-50"
                     >
                         <ImagePlus aria-hidden="true" className="size-4" />
                     </button>
@@ -225,7 +225,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     size="icon"
                                     aria-label="Foto anterior"
                                     onClick={() => moveViewer(-1)}
-                                    className="absolute top-1/2 left-1 size-11 -translate-y-1/2 bg-background/60 text-white/90 hover:bg-background/80"
+                                    className="absolute top-1/2 left-1 size-11 -translate-y-1/2 bg-background/60 text-foreground/90 hover:bg-background/80"
                                 >
                                     <ChevronLeft
                                         aria-hidden="true"
@@ -241,7 +241,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     size="icon"
                                     aria-label="Foto siguiente"
                                     onClick={() => moveViewer(1)}
-                                    className="absolute top-1/2 right-1 size-11 -translate-y-1/2 bg-background/60 text-white/90 hover:bg-background/80"
+                                    className="absolute top-1/2 right-1 size-11 -translate-y-1/2 bg-background/60 text-foreground/90 hover:bg-background/80"
                                 >
                                     <ChevronRight
                                         aria-hidden="true"
@@ -271,7 +271,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     type="button"
                                     onClick={confirmDelete}
                                     disabled={deleting}
-                                    className="min-h-11 bg-destructive text-white hover:bg-destructive/90"
+                                    className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 >
                                     {deleting ? 'Eliminando…' : 'Eliminar'}
                                 </Button>

@@ -578,7 +578,7 @@ export default function Index({
                         onClick={openAdd}
                         aria-haspopup="dialog"
                         aria-expanded={addOpen}
-                        className="self-start shadow-[0_0_18px_rgba(239,68,68,0.3)] hover:bg-primary/90 sm:self-auto"
+                        className="self-start glow-primary hover:bg-primary/90 sm:self-auto"
                     >
                         <Plus aria-hidden className="h-4 w-4" />
                         Añadir obra

@@ -35,7 +35,7 @@ export default function MoodPicker({ value, onChange }: MoodPickerProps) {
                             'min-h-11 rounded-full border px-3 text-xs font-black tracking-widest uppercase transition-colors outline-none focus-visible:ring-3 focus-visible:ring-primary/40',
                             active
                                 ? 'border-primary bg-primary/15 text-primary ring-2 ring-primary/40'
-                                : 'border-border text-muted-foreground hover:border-primary/40 hover:text-white/90',
+                                : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground/90',
                         )}
                     >
                         {mood.label}

@@ -123,7 +123,7 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                             </AvatarFallback>
                         </Avatar>
                         <div>
-                            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-white">
+                            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
                                 {person.full_name}
                                 {person.is_favorite && <Star className="h-4 w-4 fill-primary text-primary" />}
                             </h1>
@@ -136,7 +136,7 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Button onClick={quickLog} className="bg-primary text-white font-bold">
+                        <Button onClick={quickLog} className="bg-primary text-primary-foreground font-bold">
                             <MessageCircle className="mr-2 h-4 w-4" /> Registrar contacto
                         </Button>
                         <Button variant="outline" asChild>
@@ -148,7 +148,7 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                 <div className="grid gap-4 lg:grid-cols-3">
                     <Card className="bg-card border-border lg:col-span-1">
                         <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Perfil</CardTitle></CardHeader>
-                        <CardContent className="space-y-2 text-sm text-white/90">
+                        <CardContent className="space-y-2 text-sm text-foreground/90">
                             {person.birthday && <p><span className="text-muted-foreground">Cumpleaños:</span> {person.birthday.slice(0, 10)}</p>}
                             {person.email && <p><span className="text-muted-foreground">Email:</span> {person.email}</p>}
                             {person.phone && <p><span className="text-muted-foreground">Teléfono:</span> {person.phone}</p>}
@@ -175,10 +175,10 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                                 {person.key_dates.length === 0 ? (
                                     <p className="py-4 text-center text-sm text-muted-foreground italic">Sin fechas clave.</p>
                                 ) : person.key_dates.map((keyDate: any) => (
-                                    <div key={keyDate.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-white/5">
+                                    <div key={keyDate.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-foreground/5">
                                         <Cake className="h-4 w-4 text-primary" />
                                         <div className="flex-1">
-                                            <p className="text-sm font-medium text-white">{keyDate.label || keyDate.type.replace(/_/g, ' ')}</p>
+                                            <p className="text-sm font-medium text-foreground">{keyDate.label || keyDate.type.replace(/_/g, ' ')}</p>
                                             <p className="text-xs text-muted-foreground">
                                                 {keyDate.date.slice(0, 10)} · avisa {keyDate.remind_days_before} días antes
                                                 {keyDate.is_recurring_annually ? ' · cada año' : ''}
@@ -225,12 +225,12 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                                             <Input id="kd_remind" type="number" min={0} max={90} value={keyDateForm.data.remind_days_before}
                                                 onChange={(e) => keyDateForm.setData('remind_days_before', e.target.value)} />
                                         </div>
-                                        <label className="flex items-center gap-2 text-sm text-white/90">
+                                        <label className="flex items-center gap-2 text-sm text-foreground/90">
                                             <Checkbox checked={keyDateForm.data.is_recurring_annually}
                                                 onCheckedChange={(checked) => keyDateForm.setData('is_recurring_annually', !!checked)} />
                                             Se repite cada año
                                         </label>
-                                        <Button type="submit" disabled={keyDateForm.processing} className="bg-primary text-white font-bold">Guardar</Button>
+                                        <Button type="submit" disabled={keyDateForm.processing} className="bg-primary text-primary-foreground font-bold">Guardar</Button>
                                     </form>
                                 </DialogContent>
                             </Dialog>
@@ -247,7 +247,7 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                                     <p className="w-full py-4 text-center text-sm text-muted-foreground italic">Sin redes cargadas.</p>
                                 ) : person.socials.map((social: any) => (
                                     <div key={social.id} className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5">
-                                        <span className="text-xs font-bold text-white">{social.network}</span>
+                                        <span className="text-xs font-bold text-foreground">{social.network}</span>
                                         {social.handle && <span className="text-xs text-muted-foreground">{social.handle}</span>}
                                         <button
                                             type="button"
@@ -284,7 +284,7 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                                             <Input id="url" value={socialForm.data.url} onChange={(e) => socialForm.setData('url', e.target.value)} />
                                             {socialForm.errors.url && <p className="text-xs text-destructive">{socialForm.errors.url}</p>}
                                         </div>
-                                        <Button type="submit" disabled={socialForm.processing} className="bg-primary text-white font-bold">Guardar</Button>
+                                        <Button type="submit" disabled={socialForm.processing} className="bg-primary text-primary-foreground font-bold">Guardar</Button>
                                     </form>
                                 </DialogContent>
                             </Dialog>
@@ -332,7 +332,7 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                                                 <Label htmlFor="notes">Notas</Label>
                                                 <Textarea id="notes" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
                                             </div>
-                                            <Button type="submit" disabled={form.processing} className="bg-primary text-white font-bold">Guardar</Button>
+                                            <Button type="submit" disabled={form.processing} className="bg-primary text-primary-foreground font-bold">Guardar</Button>
                                         </form>
                                     </DialogContent>
                                 </Dialog>
@@ -341,10 +341,10 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                                 {interactions.data.length === 0 ? (
                                     <p className="py-6 text-center text-sm text-muted-foreground italic">Todavía no hay interacciones.</p>
                                 ) : interactions.data.map((item: any) => (
-                                    <div key={item.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-white/5">
+                                    <div key={item.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-foreground/5">
                                         <MessageCircle className="h-4 w-4 text-primary" />
                                         <div className="flex-1">
-                                            <p className="text-sm font-medium text-white">{item.title || 'Interacción'}</p>
+                                            <p className="text-sm font-medium text-foreground">{item.title || 'Interacción'}</p>
                                             <p className="text-xs text-muted-foreground">
                                                 {new Date(item.occurred_at).toLocaleDateString('es-ES')} · {item.channel.replace(/_/g, ' ')}
                                             </p>
@@ -381,11 +381,11 @@ export default function PersonShow({ person, interactions, upcoming, channelOpti
                             <Link
                                 key={memory.id}
                                 href={`/diario/${memory.date}`}
-                                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 outline-none hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-primary/40"
+                                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-primary/40"
                             >
                                 <BookOpen className="h-4 w-4 shrink-0 text-primary" />
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm text-white/90">
+                                    <p className="truncate text-sm text-foreground/90">
                                         {memory.is_private ? 'Momento privado' : memory.excerpt}
                                     </p>
                                     <p className="text-xs text-muted-foreground">{formatMemoryDate(memory.date)}</p>

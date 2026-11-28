@@ -43,10 +43,10 @@ export default function ProfessionalsIndex({ professionals: paginator, filters, 
             <div className="flex h-full flex-col gap-6 p-4 md:p-6 animate-in fade-in duration-700">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-white">Profesionales</h1>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">Profesionales</h1>
                         <p className="text-muted-foreground">Profesionales y centros de tu red de salud.</p>
                     </div>
-                    <Button asChild className="bg-primary text-white font-bold">
+                    <Button asChild className="bg-primary text-primary-foreground font-bold">
                         <Link href={health.professionals.create().url}><Plus className="mr-2 h-4 w-4" /> Nuevo Profesional</Link>
                     </Button>
                 </div>
@@ -93,9 +93,9 @@ export default function ProfessionalsIndex({ professionals: paginator, filters, 
                                     </TableCell>
                                 </TableRow>
                             ) : paginator.data.map((professional: any) => (
-                                <TableRow key={professional.id} className="hover:bg-white/5 border-border">
+                                <TableRow key={professional.id} className="hover:bg-foreground/5 border-border">
                                     <TableCell>
-                                        <span className="font-bold text-white">{professional.name}</span>
+                                        <span className="font-bold text-foreground">{professional.name}</span>
                                         {professional.address && (
                                             <p className="text-xs text-muted-foreground">{professional.address}</p>
                                         )}
@@ -105,8 +105,8 @@ export default function ProfessionalsIndex({ professionals: paginator, filters, 
                                             {TYPE_LABELS[professional.type] ?? professional.type}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-white/80">{professional.specialty || '—'}</TableCell>
-                                    <TableCell className="text-white/80">
+                                    <TableCell className="text-foreground/80">{professional.specialty || '—'}</TableCell>
+                                    <TableCell className="text-foreground/80">
                                         <div className="flex flex-col">
                                             <span>{professional.phone || '—'}</span>
                                             {professional.email && <span className="text-xs text-muted-foreground">{professional.email}</span>}
@@ -125,13 +125,13 @@ export default function ProfessionalsIndex({ professionals: paginator, filters, 
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" className="h-8 w-8 p-0 text-white hover:bg-white/10">
+                                                <Button variant="ghost" className="h-8 w-8 p-0 text-foreground hover:bg-foreground/10">
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" className="bg-card border-border text-white">
+                                            <DropdownMenuContent align="end" className="bg-card border-border text-foreground">
                                                 <DropdownMenuLabel className="text-muted-foreground text-[10px] uppercase font-black">Acciones</DropdownMenuLabel>
-                                                <DropdownMenuItem asChild className="focus:bg-secondary focus:text-white">
+                                                <DropdownMenuItem asChild className="focus:bg-secondary focus:text-foreground">
                                                     <Link href={health.professionals.edit(professional.id).url}><Pencil className="mr-2 h-4 w-4" /> Editar</Link>
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator className="bg-border" />

@@ -136,7 +136,7 @@ export default function JournalIndex({
                                 <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                                     Diario
                                 </p>
-                                <h1 className="text-xl font-semibold text-white/90">
+                                <h1 className="text-xl font-semibold text-foreground/90">
                                     {formatLongDate(date)}
                                 </h1>
                             </div>
@@ -225,7 +225,7 @@ export default function JournalIndex({
                             <button
                                 type="button"
                                 onClick={() => setEditor({ moment: null })}
-                                className="flex min-h-24 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border text-sm text-muted-foreground transition-colors outline-none hover:border-primary/40 hover:text-white/90 focus-visible:ring-3 focus-visible:ring-primary/40"
+                                className="flex min-h-24 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border text-sm text-muted-foreground transition-colors outline-none hover:border-primary/40 hover:text-foreground/90 focus-visible:ring-3 focus-visible:ring-primary/40"
                             >
                                 <Plus aria-hidden="true" className="size-4" />
                                 Agregar el primer momento
@@ -262,7 +262,7 @@ export default function JournalIndex({
                                         onClick={() =>
                                             setEditor({ moment: null })
                                         }
-                                        className="min-h-11 justify-start px-0 text-sm text-muted-foreground hover:bg-transparent hover:text-white/90"
+                                        className="min-h-11 justify-start px-0 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground/90"
                                     >
                                         <Plus
                                             aria-hidden="true"

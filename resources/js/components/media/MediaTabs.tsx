@@ -68,7 +68,7 @@ function TabButton({ active, label, count, icon, onClick }: TabButtonProps) {
             className={cn(
                 'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none',
                 active
-                    ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_18px_rgba(239,68,68,0.35)]'
+                    ? 'border-primary bg-primary text-primary-foreground glow-primary'
                     : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
             )}
         >

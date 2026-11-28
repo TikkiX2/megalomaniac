@@ -58,7 +58,7 @@ export default function JournalSubnav() {
                             'inline-flex min-h-11 shrink-0 items-center rounded-md border px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-primary/40',
                             isActive
                                 ? 'border-primary/40 bg-primary/10 text-primary'
-                                : 'border-border bg-card/40 text-muted-foreground hover:border-primary/40 hover:text-white/90',
+                                : 'border-border bg-card/40 text-muted-foreground hover:border-primary/40 hover:text-foreground/90',
                         )}
                     >
                         {item.title}

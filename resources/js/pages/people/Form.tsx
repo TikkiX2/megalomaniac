@@ -71,7 +71,7 @@ export default function PersonForm({ person: personProp, closenessOptions, relat
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         {isEditing ? 'Editar persona' : 'Nueva persona'}
                     </h1>
                 </div>
@@ -164,12 +164,12 @@ export default function PersonForm({ person: personProp, closenessOptions, relat
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <label className="flex items-center gap-2 text-sm text-white/90">
+                            <label className="flex items-center gap-2 text-sm text-foreground/90">
                                 <Checkbox checked={data.is_favorite} onCheckedChange={(checked) => setData('is_favorite', !!checked)} />
                                 Favorito
                             </label>
                             {isEditing && (
-                                <label className="flex items-center gap-2 text-sm text-white/90">
+                                <label className="flex items-center gap-2 text-sm text-foreground/90">
                                     <Checkbox checked={data.is_archived} onCheckedChange={(checked) => setData('is_archived', !!checked)} />
                                     Archivada
                                 </label>
@@ -242,7 +242,7 @@ export default function PersonForm({ person: personProp, closenessOptions, relat
                         <Button type="button" variant="outline" asChild>
                             <Link href={isEditing ? people.show(person.id).url : people.index().url}>Cancelar</Link>
                         </Button>
-                        <Button type="submit" disabled={processing} className="bg-primary text-white font-bold">
+                        <Button type="submit" disabled={processing} className="bg-primary text-primary-foreground font-bold">
                             {isEditing ? 'Guardar cambios' : 'Crear persona'}
                         </Button>
                     </div>

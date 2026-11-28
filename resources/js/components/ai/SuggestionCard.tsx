@@ -55,14 +55,14 @@ export function SuggestionCard({ suggestion, onDismiss }: SuggestionCardProps) {
 
     return (
         <div className={cn(
-            'relative rounded-xl border border-[#3e2121] bg-[#2b1a1a] p-4 transition-colors hover:border-primary/30'
+            'relative rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30'
         )}>
             <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleDismiss}
                 disabled={dismissing}
-                className="absolute right-2 top-2 h-6 w-6 text-muted-foreground hover:text-white"
+                className="absolute right-2 top-2 h-6 w-6 text-muted-foreground hover:text-foreground"
             >
                 <X className="h-3.5 w-3.5" />
             </Button>
@@ -77,8 +77,8 @@ export function SuggestionCard({ suggestion, onDismiss }: SuggestionCardProps) {
                             {config.label}
                         </Badge>
                     </div>
-                    <h4 className="text-sm font-semibold text-white mb-1">{suggestion.title}</h4>
-                    <p className="text-xs text-[#e8b4b4] leading-relaxed">{suggestion.content}</p>
+                    <h4 className="text-sm font-semibold text-foreground mb-1">{suggestion.title}</h4>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{suggestion.content}</p>
                 </div>
             </div>
         </div>

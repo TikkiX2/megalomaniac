@@ -190,7 +190,7 @@ export default function Lightbox({
                 <button
                     type="button"
                     onClick={onClose}
-                    className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-primary-foreground transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     aria-label="Cerrar visor"
                 >
                     <X className="h-5 w-5" />
@@ -219,7 +219,7 @@ export default function Lightbox({
                             <button
                                 type="button"
                                 onClick={() => go(-1)}
-                                className="absolute left-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:left-4"
+                                className="absolute left-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-primary-foreground transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:left-4"
                                 aria-label="Imagen anterior"
                             >
                                 <ChevronLeft className="h-6 w-6" />
@@ -227,7 +227,7 @@ export default function Lightbox({
                             <button
                                 type="button"
                                 onClick={() => go(1)}
-                                className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-4"
+                                className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-primary-foreground transition-colors hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-4"
                                 aria-label="Imagen siguiente"
                             >
                                 <ChevronRight className="h-6 w-6" />

@@ -70,7 +70,7 @@ export default function MemoryCard({ memory, href }: MemoryCardProps) {
                 dateTime={memory.date}
                 className="flex w-14 shrink-0 flex-col items-center self-start rounded-md border border-border bg-background/60 px-1 py-1.5 text-center"
             >
-                <span className="text-lg leading-none font-bold text-white/90 tabular-nums">
+                <span className="text-lg leading-none font-bold text-foreground/90 tabular-nums">
                     {day}
                 </span>
                 <span className="mt-1 text-[10px] font-black tracking-widest text-primary uppercase">
@@ -91,7 +91,7 @@ export default function MemoryCard({ memory, href }: MemoryCardProps) {
                         Privado — desbloqueá para leer
                     </p>
                 ) : memory.excerpt ? (
-                    <p className="line-clamp-3 text-[15px] leading-relaxed text-white/80">
+                    <p className="line-clamp-3 text-[15px] leading-relaxed text-foreground/80">
                         {memory.excerpt}
                     </p>
                 ) : (

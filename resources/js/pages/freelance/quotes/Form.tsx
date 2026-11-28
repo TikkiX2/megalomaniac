@@ -148,12 +148,12 @@ export default function QuoteForm({ quote, clients, projects, currencies }: Quot
 
             <div className="flex h-full flex-col gap-6 p-4 md:p-6 max-w-4xl mx-auto w-full animate-in fade-in duration-700 pb-20">
                 <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" asChild className="bg-[#2b1a1a] border-[#3e2121] text-[#e8b4b4] hover:bg-white/5">
+                    <Button variant="outline" size="icon" asChild className="bg-card border-border text-muted-foreground hover:bg-foreground/5">
                         <Link href={freelance.quotes.index().url}>
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         {isEditing ? `Editar Cotización: ${quote.quote_number}` : 'Nueva Cotización'}
                     </h1>
                     <Button
@@ -161,7 +161,7 @@ export default function QuoteForm({ quote, clients, projects, currencies }: Quot
                         variant="outline"
                         onClick={handleAiAssist}
                         disabled={aiLoading}
-                        className="ml-auto bg-[#2b1a1a] border-[#3e2121] text-[#e8b4b4] hover:bg-white/5 font-bold"
+                        className="ml-auto bg-card border-border text-muted-foreground hover:bg-foreground/5 font-bold"
                     >
                         {aiLoading ? (
                             <>
@@ -184,15 +184,15 @@ export default function QuoteForm({ quote, clients, projects, currencies }: Quot
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <Card className="md:col-span-2 bg-[#2b1a1a] border-[#3e2121] text-white">
+                        <Card className="md:col-span-2 bg-card border-border text-foreground">
                             <CardHeader>
-                                <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Items del Presupuesto</CardTitle>
+                                <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Items del Presupuesto</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 {data.items.map((item: any, index: number) => (
-                                    <div key={index} className="space-y-3 p-4 rounded-lg bg-[#1c0f0f] border border-[#3e2121]">
+                                    <div key={index} className="space-y-3 p-4 rounded-lg bg-background border border-border">
                                         <div className="flex justify-between items-center">
-                                            <span className="text-[10px] font-black uppercase text-[#e8b4b4]">Item {index + 1}</span>
+                                            <span className="text-[10px] font-black uppercase text-muted-foreground">Item {index + 1}</span>
                                             {data.items.length > 1 && (
                                                 <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-rose-400 hover:bg-rose-500/10" onClick={() => removeItem(index)}>
                                                     <Trash className="h-3.5 w-3.5" />
@@ -200,61 +200,61 @@ export default function QuoteForm({ quote, clients, projects, currencies }: Quot
                                             )}
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-[10px] uppercase font-bold text-white/60">Descripción</Label>
+                                            <Label className="text-[10px] uppercase font-bold text-foreground/60">Descripción</Label>
                                             <Input
                                                 value={item.description}
                                                 onChange={(e) => updateItem(index, 'description', e.target.value)}
-                                                className="bg-[#2b1a1a] border-[#3e2121]"
+                                                className="bg-card border-border"
                                                 placeholder="Ej: Desarrollo de Landing Page"
                                             />
                                         </div>
                                         <div className="grid grid-cols-3 gap-4">
                                             <div className="space-y-2">
-                                                <Label className="text-[10px] uppercase font-bold text-white/60">Horas</Label>
+                                                <Label className="text-[10px] uppercase font-bold text-foreground/60">Horas</Label>
                                                 <Input
                                                     type="number"
                                                     value={item.hours}
                                                     onChange={(e) => updateItem(index, 'hours', parseFloat(e.target.value))}
-                                                    className="bg-[#2b1a1a] border-[#3e2121]"
+                                                    className="bg-card border-border"
                                                 />
                                             </div>
                                             <div className="space-y-2">
-                                                <Label className="text-[10px] uppercase font-bold text-white/60">Tarifa p/h</Label>
+                                                <Label className="text-[10px] uppercase font-bold text-foreground/60">Tarifa p/h</Label>
                                                 <Input
                                                     type="number"
                                                     value={item.hourly_rate}
                                                     onChange={(e) => updateItem(index, 'hourly_rate', parseFloat(e.target.value))}
-                                                    className="bg-[#2b1a1a] border-[#3e2121]"
+                                                    className="bg-card border-border"
                                                 />
                                             </div>
                                             <div className="space-y-2">
-                                                <Label className="text-[10px] uppercase font-bold text-[#e8b4b4]">Subtotal</Label>
-                                                <div className="h-10 flex items-center px-3 rounded-md bg-[#2b1a1a] border border-[#3e2121] font-bold text-primary">
+                                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Subtotal</Label>
+                                                <div className="h-10 flex items-center px-3 rounded-md bg-card border border-border font-bold text-primary">
                                                     ${Number(item.subtotal).toLocaleString()}
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 ))}
-                                <Button type="button" variant="outline" className="w-full border-dashed border-[#3e2121] text-[#e8b4b4] hover:bg-white/5" onClick={addItem}>
+                                <Button type="button" variant="outline" className="w-full border-dashed border-border text-muted-foreground hover:bg-foreground/5" onClick={addItem}>
                                     <Plus className="mr-2 h-4 w-4" /> Agregar Item
                                 </Button>
                             </CardContent>
                         </Card>
 
                         <div className="space-y-6">
-                            <Card className="bg-[#2b1a1a] border-[#3e2121] text-white">
+                            <Card className="bg-card border-border text-foreground">
                                 <CardHeader>
-                                    <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Información</CardTitle>
+                                    <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Información</CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <div className="space-y-2">
-                                        <Label className="text-white/80">Cliente *</Label>
+                                        <Label className="text-foreground/80">Cliente *</Label>
                                         <Select value={data.client_id.toString()} onValueChange={(v) => setData('client_id', v)}>
-                                            <SelectTrigger className="bg-[#1c0f0f] border-[#3e2121]">
+                                            <SelectTrigger className="bg-background border-border">
                                                 <SelectValue placeholder="Seleccionar Cliente" />
                                             </SelectTrigger>
-                                            <SelectContent className="bg-[#2b1a1a] border-[#3e2121] text-white">
+                                            <SelectContent className="bg-card border-border text-foreground">
                                                 {clients.map(c => (
                                                     <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
                                                 ))}
@@ -264,12 +264,12 @@ export default function QuoteForm({ quote, clients, projects, currencies }: Quot
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label className="text-white/80">Moneda *</Label>
+                                        <Label className="text-foreground/80">Moneda *</Label>
                                         <Select value={data.currency_id.toString()} onValueChange={(v) => setData('currency_id', v)}>
-                                            <SelectTrigger className="bg-[#1c0f0f] border-[#3e2121]">
+                                            <SelectTrigger className="bg-background border-border">
                                                 <SelectValue placeholder="Moneda" />
                                             </SelectTrigger>
-                                            <SelectContent className="bg-[#2b1a1a] border-[#3e2121] text-white">
+                                            <SelectContent className="bg-card border-border text-foreground">
                                                 {currencies.map(c => (
                                                     <SelectItem key={c.id} value={c.id.toString()}>{c.code} ({c.symbol})</SelectItem>
                                                 ))}
@@ -278,46 +278,46 @@ export default function QuoteForm({ quote, clients, projects, currencies }: Quot
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label className="text-white/80">Nro Cotización</Label>
+                                        <Label className="text-foreground/80">Nro Cotización</Label>
                                         <Input
                                             value={data.quote_number}
                                             onChange={(e) => setData('quote_number', e.target.value)}
-                                            className="bg-[#1c0f0f] border-[#3e2121]"
+                                            className="bg-background border-border"
                                         />
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-4">
                                         <div className="space-y-2">
-                                            <Label className="text-white/80">Fecha de Emisión</Label>
+                                            <Label className="text-foreground/80">Fecha de Emisión</Label>
                                             <Input
                                                 type="date"
                                                 value={data.issue_date}
                                                 onChange={(e) => setData('issue_date', e.target.value)}
-                                                className="bg-[#1c0f0f] border-[#3e2121]"
+                                                className="bg-background border-border"
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label className="text-white/80">Vencimiento</Label>
+                                            <Label className="text-foreground/80">Vencimiento</Label>
                                             <Input
                                                 type="date"
                                                 value={data.expiry_date}
                                                 onChange={(e) => setData('expiry_date', e.target.value)}
-                                                className="bg-[#1c0f0f] border-[#3e2121]"
+                                                className="bg-background border-border"
                                             />
                                         </div>
                                     </div>
                                 </CardContent>
                             </Card>
 
-                            <Card className="bg-[#1c0f0f] border-primary/20 text-white shadow-[0_0_20px_rgba(239,68,68,0.05)]">
+                            <Card className="bg-background border-primary/20 text-foreground glow-primary-lg">
                                 <CardContent className="p-6">
                                     <div className="flex flex-col gap-2">
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-[#e8b4b4]">Total Presupuestado</span>
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Total Presupuestado</span>
                                         <div className="text-3xl font-black text-primary">
                                             {currencies.find(c => c.id.toString() === data.currency_id.toString())?.symbol || '$'} {data.total_amount.toLocaleString()}
                                         </div>
                                     </div>
-                                    <Button type="submit" disabled={processing} className="w-full mt-6 bg-primary text-white font-black uppercase tracking-widest shadow-[0_0_15px_rgba(239,68,68,0.2)]">
+                                    <Button type="submit" disabled={processing} className="w-full mt-6 bg-primary text-primary-foreground font-black uppercase tracking-widest glow-primary">
                                         <Save className="mr-2 h-4 w-4" />
                                         {isEditing ? 'Actualizar' : 'Guardar'}
                                     </Button>

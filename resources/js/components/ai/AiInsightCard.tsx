@@ -25,7 +25,7 @@ export function AiInsightCard({
     return (
         <div
             className={cn(
-                'rounded-2xl bg-[#2b1a1a] border border-[#3e2121] p-6 shadow-lg relative overflow-hidden',
+                'rounded-2xl bg-card border border-border p-6 shadow-lg relative overflow-hidden',
                 className,
             )}
         >
@@ -39,7 +39,7 @@ export function AiInsightCard({
                             </span>
                         </span>
                         <div>
-                            <h3 className="text-sm font-black uppercase tracking-widest text-white">
+                            <h3 className="text-sm font-black uppercase tracking-widest text-foreground">
                                 {title}
                             </h3>
                             <p className="text-[11px] font-bold text-muted-foreground">
@@ -65,15 +65,15 @@ export function AiInsightCard({
                         {error && (
                             <div
                                 role="alert"
-                                className="rounded-xl bg-[#1c0f0f] border border-primary/30 p-3 text-center"
+                                className="rounded-xl bg-background border border-primary/30 p-3 text-center"
                             >
-                                <p className="text-xs font-bold text-[#e8b4b4]">
+                                <p className="text-xs font-bold text-muted-foreground">
                                     {error}
                                 </p>
                             </div>
                         )}
-                        <div className="rounded-xl bg-[#1c0f0f] border border-[#3e2121]/50 p-4">
-                            <p className="text-sm text-[#e8b4b4] leading-relaxed whitespace-pre-wrap">
+                        <div className="rounded-xl bg-background border border-border/50 p-4">
+                            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
                                 {insight}
                             </p>
                             {onRequest && (
@@ -81,7 +81,7 @@ export function AiInsightCard({
                                     type="button"
                                     onClick={onRequest}
                                     data-test="ai-insight-refresh"
-                                    className="mt-4 min-h-[44px] rounded-xl border border-[#3e2121] bg-[#2b1a1a] px-4 py-2 text-xs font-black uppercase tracking-widest text-white transition hover:bg-[#3e2121]"
+                                    className="mt-4 min-h-[44px] rounded-xl border border-border bg-card px-4 py-2 text-xs font-black uppercase tracking-widest text-foreground transition hover:bg-muted"
                                 >
                                     Actualizar análisis
                                 </button>
@@ -91,9 +91,9 @@ export function AiInsightCard({
                 ) : error ? (
                     <div
                         role="alert"
-                        className="rounded-xl bg-[#1c0f0f] border border-[#3e2121] p-4 text-center"
+                        className="rounded-xl bg-background border border-border p-4 text-center"
                     >
-                        <p className="text-xs font-bold text-[#e8b4b4]">
+                        <p className="text-xs font-bold text-muted-foreground">
                             {error}
                         </p>
                         {onRequest && (
@@ -101,14 +101,14 @@ export function AiInsightCard({
                                 type="button"
                                 onClick={onRequest}
                                 data-test="ai-insight-retry"
-                                className="mt-3 min-h-[44px] rounded-xl border border-[#3e2121] bg-[#2b1a1a] px-4 py-2 text-xs font-black uppercase tracking-widest text-white transition hover:bg-[#3e2121]"
+                                className="mt-3 min-h-[44px] rounded-xl border border-border bg-card px-4 py-2 text-xs font-black uppercase tracking-widest text-foreground transition hover:bg-muted"
                             >
                                 Reintentar
                             </button>
                         )}
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-6 text-center rounded-xl bg-[#1c0f0f] border border-dashed border-[#3e2121]">
+                    <div className="flex flex-col items-center justify-center py-6 text-center rounded-xl bg-background border border-dashed border-border">
                         <span className="material-symbols-outlined text-2xl text-muted-foreground mb-2">
                             psychology
                         </span>
@@ -125,7 +125,7 @@ export function AiInsightCard({
                                     type="button"
                                     onClick={onRequest}
                                     data-test="ai-insight-request"
-                                    className="mt-4 min-h-[44px] rounded-xl bg-primary px-4 py-2 text-xs font-black uppercase tracking-widest text-white shadow-[0_0_15px_rgba(239,68,68,0.25)] transition hover:bg-primary/90"
+                                    className="mt-4 min-h-[44px] rounded-xl bg-primary px-4 py-2 text-xs font-black uppercase tracking-widest text-primary-foreground glow-primary transition hover:bg-primary/90"
                                 >
                                     {requestLabel ?? 'Analizar con IA'}
                                 </button>

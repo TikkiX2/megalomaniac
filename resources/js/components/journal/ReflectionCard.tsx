@@ -100,7 +100,7 @@ function SourceBadge({ reflection }: { reflection: JournalReflectionData }) {
 
 function ReflectionBody({ reflection }: { reflection: JournalReflectionData }) {
     return (
-        <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-white/80">
+        <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-foreground/80">
             {reflection.body}
         </p>
     );

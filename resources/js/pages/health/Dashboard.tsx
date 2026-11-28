@@ -80,7 +80,7 @@ export default function HealthDashboard({ summary }: { summary: HealthSummary })
             <div className="flex h-full flex-col gap-6 p-4 md:p-6 animate-in fade-in duration-700">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-white">Salud</h1>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">Salud</h1>
                         <p className="text-muted-foreground">Tu expediente: condiciones, medicación, mediciones y síntomas.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -100,7 +100,7 @@ export default function HealthDashboard({ summary }: { summary: HealthSummary })
                                 {card.items.length === 0 ? (
                                     <p className="text-sm text-muted-foreground italic">Sin datos.</p>
                                 ) : (card.items as unknown[]).slice(0, 4).map((item, index) => (
-                                    <p key={index} className="truncate text-sm text-white/90">
+                                    <p key={index} className="truncate text-sm text-foreground/90">
                                         {(card.render as (item: unknown) => string)(item)}
                                     </p>
                                 ))}
@@ -114,7 +114,7 @@ export default function HealthDashboard({ summary }: { summary: HealthSummary })
                     <div className="flex items-center gap-3">
                         <HeartPulse className="h-5 w-5 text-primary" />
                         <div>
-                            <p className="text-sm font-bold text-white">Chats exclusivos de salud</p>
+                            <p className="text-sm font-bold text-foreground">Chats exclusivos de salud</p>
                             <p className="text-xs text-muted-foreground">
                                 Abrí una conversación categorizada y vinculada a una condición o persona.
                             </p>

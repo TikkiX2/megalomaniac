@@ -156,7 +156,7 @@ export default function DayItemRow({
                     aria-hidden="true"
                     className={`flex h-6 w-6 items-center justify-center rounded-full border transition motion-reduce:transition-none ${
                         isDone
-                            ? 'border-primary bg-primary text-white'
+                            ? 'border-primary bg-primary text-primary-foreground'
                             : isReleased
                               ? 'border-dashed border-border bg-transparent'
                               : 'border-border bg-background group-hover:border-primary/60'
@@ -268,7 +268,7 @@ export default function DayItemRow({
                         <button
                             type="button"
                             onClick={saveNote}
-                            className="h-11 rounded-lg bg-primary px-4 text-xs font-black text-white transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                            className="h-11 rounded-lg bg-primary px-4 text-xs font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
                             Guardar
                         </button>

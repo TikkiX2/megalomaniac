@@ -61,20 +61,20 @@ export default function ProjectShow({ project, tasks, comments, currencies, clie
                 {/* Header */}
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div className="flex items-center gap-4">
-                        <Button variant="outline" size="icon" asChild className="bg-[#2b1a1a] border-[#3e2121] text-[#e8b4b4] hover:bg-white/5">
+                        <Button variant="outline" size="icon" asChild className="bg-card border-border text-muted-foreground hover:bg-foreground/5">
                             <Link href={freelance.projects.index().url}>
                                 <ArrowLeft className="h-4 w-4" />
                             </Link>
                         </Button>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h1 className="text-2xl font-bold tracking-tight text-white">{project.name}</h1>
+                                <h1 className="text-2xl font-bold tracking-tight text-foreground">{project.name}</h1>
                                 {getStatusBadge(project.status)}
                             </div>
                             <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                                 <User className="h-3 w-3" /> {project.client?.name}
                                 {project.notion_page_id && (
-                                    <Badge variant="secondary" className="bg-white/5 text-[10px] h-4">Notion Synced</Badge>
+                                    <Badge variant="secondary" className="bg-foreground/5 text-[10px] h-4">Notion Synced</Badge>
                                 )}
                             </p>
                         </div>
@@ -85,7 +85,7 @@ export default function ProjectShow({ project, tasks, comments, currencies, clie
                             clients={clients ?? []}
                             updateUrl={freelance.projects.update(project.id).url}
                         />
-                        <Button variant="outline" asChild className="bg-[#2b1a1a] border-[#3e2121] text-[#e8b4b4] hover:bg-white/5">
+                        <Button variant="outline" asChild className="bg-card border-border text-muted-foreground hover:bg-foreground/5">
                             <Link href={freelance.projects.edit(project.id).url}>
                                 <Pencil className="mr-2 h-4 w-4" /> Editar
                             </Link>
@@ -97,17 +97,17 @@ export default function ProjectShow({ project, tasks, comments, currencies, clie
                     {/* Main Content Area */}
                     <div className="lg:col-span-3 space-y-6">
                         <Tabs defaultValue="overview" className="w-full">
-                            <TabsList className="bg-[#2b1a1a] border border-[#3e2121] p-1 h-12">
-                                <TabsTrigger value="overview" className="data-[state=active]:bg-[#1c0f0f] data-[state=active]:text-primary px-6">Resumen</TabsTrigger>
-                                <TabsTrigger value="tasks" className="data-[state=active]:bg-[#1c0f0f] data-[state=active]:text-primary px-6">Tareas</TabsTrigger>
-                                <TabsTrigger value="comments" className="data-[state=active]:bg-[#1c0f0f] data-[state=active]:text-primary px-6">Discusión</TabsTrigger>
-                                <TabsTrigger value="files" className="data-[state=active]:bg-[#1c0f0f] data-[state=active]:text-primary px-6">Archivos</TabsTrigger>
+                            <TabsList className="bg-card border border-border p-1 h-12">
+                                <TabsTrigger value="overview" className="data-[state=active]:bg-background data-[state=active]:text-primary px-6">Resumen</TabsTrigger>
+                                <TabsTrigger value="tasks" className="data-[state=active]:bg-background data-[state=active]:text-primary px-6">Tareas</TabsTrigger>
+                                <TabsTrigger value="comments" className="data-[state=active]:bg-background data-[state=active]:text-primary px-6">Discusión</TabsTrigger>
+                                <TabsTrigger value="files" className="data-[state=active]:bg-background data-[state=active]:text-primary px-6">Archivos</TabsTrigger>
                             </TabsList>
 
                             <TabsContent value="overview" className="mt-6 space-y-6">
-                                <Card className="bg-[#2b1a1a] border-[#3e2121] text-white">
+                                <Card className="bg-card border-border text-foreground">
                                     <CardHeader>
-                                        <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Descripción del Proyecto</CardTitle>
+                                        <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Descripción del Proyecto</CardTitle>
                                     </CardHeader>
                                     <CardContent>
                                         <RichTextEditor value={project.description} readOnly className="border-0 p-0 shadow-none min-h-[100px]" />
@@ -124,9 +124,9 @@ export default function ProjectShow({ project, tasks, comments, currencies, clie
                             </TabsContent>
 
                             <TabsContent value="files" className="mt-6">
-                                <Card className="bg-[#2b1a1a] border-[#3e2121]">
+                                <Card className="bg-card border-border">
                                     <CardHeader>
-                                        <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Documentos y Archivos</CardTitle>
+                                        <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Documentos y Archivos</CardTitle>
                                     </CardHeader>
                                     <CardContent>
                                         <MediaGallery
@@ -143,9 +143,9 @@ export default function ProjectShow({ project, tasks, comments, currencies, clie
 
                     {/* Sidebar Info */}
                     <div className="space-y-6">
-                        <Card className="bg-[#2b1a1a] border-[#3e2121] text-white">
+                        <Card className="bg-card border-border text-foreground">
                             <CardHeader>
-                                <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Detalles del Proyecto</CardTitle>
+                                <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Detalles del Proyecto</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="space-y-1">
@@ -166,17 +166,17 @@ export default function ProjectShow({ project, tasks, comments, currencies, clie
                             </CardContent>
                         </Card>
 
-                        <Card className="bg-[#1c0f0f] border-primary/20 text-white">
+                        <Card className="bg-background border-primary/20 text-foreground">
                             <CardHeader>
-                                <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Finanzas</CardTitle>
+                                <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Finanzas</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="space-y-1">
                                     <p className="text-[10px] text-muted-foreground uppercase font-bold">Total Presupuestado</p>
-                                    <p className="text-2xl font-black text-white">{project.currency?.symbol} {Number(project.total_amount).toLocaleString()}</p>
+                                    <p className="text-2xl font-black text-foreground">{project.currency?.symbol} {Number(project.total_amount).toLocaleString()}</p>
                                 </div>
                                 <div className="space-y-1">
-                                    <p className="text-[10px] text-[#e8b4b4] uppercase font-bold">Pagado hasta la fecha</p>
+                                    <p className="text-[10px] text-muted-foreground uppercase font-bold">Pagado hasta la fecha</p>
                                     <p className="text-lg font-bold text-primary">{project.currency?.symbol} {Number(project.paid_amount).toLocaleString()}</p>
                                 </div>
                                 <div className="space-y-2 pt-2">

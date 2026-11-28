@@ -40,7 +40,7 @@ export default function ShelfView({
                             incrementing={pendingIncrementIds?.has(entry.id)}
                             selected={selectedId === entry.id}
                             caption={false}
-                            className="border-border/80 shadow-[0_20px_35px_-18px_rgba(239,68,68,0.55)]"
+                            className="border-border/80 glow-primary-lg"
                         />
 
                         <div

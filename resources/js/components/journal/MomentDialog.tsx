@@ -253,7 +253,7 @@ export default function MomentDialog({
                                 {people.map((person) => (
                                     <label
                                         key={person.id}
-                                        className="flex min-h-11 cursor-pointer items-center gap-2 px-3 hover:bg-white/5"
+                                        className="flex min-h-11 cursor-pointer items-center gap-2 px-3 hover:bg-foreground/5"
                                     >
                                         <Checkbox
                                             checked={form.data.person_ids.includes(
@@ -267,7 +267,7 @@ export default function MomentDialog({
                                                 )
                                             }
                                         />
-                                        <span className="truncate text-sm text-white/90">
+                                        <span className="truncate text-sm text-foreground/90">
                                             {person.name}
                                         </span>
                                     </label>

@@ -45,10 +45,10 @@ export default function ImageCard({ item, savedBoardId, onSave, onExpand }: Imag
                     {(item.title || item.author) && (
                         <div className="mb-2">
                             {item.title && (
-                                <p className="line-clamp-2 text-xs font-semibold text-white">{item.title}</p>
+                                <p className="line-clamp-2 text-xs font-semibold text-foreground">{item.title}</p>
                             )}
                             {item.author && (
-                                <p className="truncate text-[10px] text-white/70">{item.author}</p>
+                                <p className="truncate text-[10px] text-foreground/70">{item.author}</p>
                             )}
                         </div>
                     )}
@@ -78,7 +78,7 @@ export default function ImageCard({ item, savedBoardId, onSave, onExpand }: Imag
                         <button
                             type="button"
                             onClick={(event) => onExpand(event.currentTarget)}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/15 text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-foreground/15 text-foreground hover:bg-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                             aria-label="Expandir imagen"
                         >
                             <Maximize2 className="h-3.5 w-3.5" />
@@ -88,7 +88,7 @@ export default function ImageCard({ item, savedBoardId, onSave, onExpand }: Imag
                             href={item.page_url}
                             target="_blank"
                             rel="noopener"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/15 text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-foreground/15 text-foreground hover:bg-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                             aria-label="Abrir en la fuente original"
                         >
                             <ExternalLink className="h-3.5 w-3.5" />

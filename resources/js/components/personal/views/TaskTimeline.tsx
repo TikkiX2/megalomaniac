@@ -65,7 +65,7 @@ export default function TaskTimeline({ tasks, onTaskClick }: Props) {
                             <div className="flex-1 relative h-6 bg-muted rounded">
                                 <button
                                     onClick={() => onTaskClick?.(task)}
-                                    className={`absolute h-6 rounded text-[10px] font-bold flex items-center px-2 truncate text-white ${isDone ? 'bg-emerald-500' : 'bg-primary'} hover:opacity-80`}
+                                    className={`absolute h-6 rounded text-[10px] font-bold flex items-center px-2 truncate text-primary-foreground ${isDone ? 'bg-emerald-500' : 'bg-primary'} hover:opacity-80`}
                                     style={{ left: `${left}%`, width: `${width}%`, minWidth: '40px' }}
                                     title={`${task.title} — ${task.status}`}
                                 >

@@ -175,7 +175,7 @@ export default function Moodboard() {
                                         )}
 
                                         {item.download_status === 'failed' && (
-                                            <span className="absolute right-2 top-2 rounded-md bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
+                                            <span className="absolute right-2 top-2 rounded-md bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-destructive-foreground">
                                                 Error
                                             </span>
                                         )}

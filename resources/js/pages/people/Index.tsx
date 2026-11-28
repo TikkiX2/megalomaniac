@@ -57,14 +57,14 @@ export default function PeopleIndex({ people: paginator, filters, closenessOptio
             <div className="flex h-full flex-col gap-6 p-4 md:p-6 animate-in fade-in duration-700">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-white">Personas</h1>
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">Personas</h1>
                         <p className="text-muted-foreground">Tu agenda social: vínculos, fechas y contacto.</p>
                     </div>
                     <div className="flex gap-2">
                         <Button variant="outline" asChild>
                             <Link href={people.calendar().url}><Cake className="mr-2 h-4 w-4" /> Calendario</Link>
                         </Button>
-                        <Button asChild className="bg-primary text-white font-bold">
+                        <Button asChild className="bg-primary text-primary-foreground font-bold">
                             <Link href={people.create().url}><Plus className="mr-2 h-4 w-4" /> Nueva Persona</Link>
                         </Button>
                         <ModuleAiButton module="people" />
@@ -136,7 +136,7 @@ export default function PeopleIndex({ people: paginator, filters, closenessOptio
                                     </TableCell>
                                 </TableRow>
                             ) : paginator.data.map((person: any) => (
-                                <TableRow key={person.id} className="hover:bg-white/5 border-border">
+                                <TableRow key={person.id} className="hover:bg-foreground/5 border-border">
                                     <TableCell>
                                         <Avatar className="h-9 w-9">
                                             {person.avatar_url && <AvatarImage src={person.avatar_url} alt={person.full_name} />}
@@ -146,7 +146,7 @@ export default function PeopleIndex({ people: paginator, filters, closenessOptio
                                         </Avatar>
                                     </TableCell>
                                     <TableCell>
-                                        <Link href={people.show(person.id).url} className="font-bold text-white hover:text-primary">
+                                        <Link href={people.show(person.id).url} className="font-bold text-foreground hover:text-primary">
                                             {person.full_name}
                                         </Link>
                                         {person.nickname && <span className="ml-2 text-xs text-muted-foreground">“{person.nickname}”</span>}
@@ -157,18 +157,18 @@ export default function PeopleIndex({ people: paginator, filters, closenessOptio
                                             {CLOSENESS_LABELS[person.closeness] ?? person.closeness}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-white/80">{relativeDays(person.last_contacted_at)}</TableCell>
-                                    <TableCell className="text-white/80">{person.birthday?.slice(0, 10) || '-'}</TableCell>
+                                    <TableCell className="text-foreground/80">{relativeDays(person.last_contacted_at)}</TableCell>
+                                    <TableCell className="text-foreground/80">{person.birthday?.slice(0, 10) || '-'}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" className="h-8 w-8 p-0 text-white hover:bg-white/10">
+                                                <Button variant="ghost" className="h-8 w-8 p-0 text-foreground hover:bg-foreground/10">
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" className="bg-card border-border text-white">
+                                            <DropdownMenuContent align="end" className="bg-card border-border text-foreground">
                                                 <DropdownMenuLabel className="text-muted-foreground text-[10px] uppercase font-black">Acciones</DropdownMenuLabel>
-                                                <DropdownMenuItem asChild className="focus:bg-secondary focus:text-white">
+                                                <DropdownMenuItem asChild className="focus:bg-secondary focus:text-foreground">
                                                     <Link href={people.edit(person.id).url}><Pencil className="mr-2 h-4 w-4" /> Editar</Link>
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator className="bg-border" />

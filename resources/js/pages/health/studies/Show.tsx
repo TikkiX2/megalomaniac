@@ -54,7 +54,7 @@ export default function StudyShow({ study: studyProp, evolution }: any) {
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">{study.title}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{study.title}</h1>
                 </div>
 
                 <Card className="bg-card border-border">
@@ -66,31 +66,31 @@ export default function StudyShow({ study: studyProp, evolution }: any) {
                     <CardContent className="grid gap-4 md:grid-cols-2">
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Tipo</p>
-                            <p className="font-semibold text-white">
+                            <p className="font-semibold text-foreground">
                                 {TYPE_LABELS[study.type] ?? study.type}
                             </p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Fecha de realización</p>
-                            <p className="font-semibold text-white">
+                            <p className="font-semibold text-foreground">
                                 {study.performed_at ? new Date(study.performed_at).toLocaleDateString() : '—'}
                             </p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Persona</p>
-                            <p className="font-semibold text-white">{fullName(study.person)}</p>
+                            <p className="font-semibold text-foreground">{fullName(study.person)}</p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Profesional</p>
-                            <p className="font-semibold text-white">{study.provider?.name ?? '—'}</p>
+                            <p className="font-semibold text-foreground">{study.provider?.name ?? '—'}</p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Condición asociada</p>
-                            <p className="font-semibold text-white">{study.condition?.name ?? '—'}</p>
+                            <p className="font-semibold text-foreground">{study.condition?.name ?? '—'}</p>
                         </div>
                         <div className="md:col-span-2">
                             <p className="text-xs uppercase text-muted-foreground">Notas</p>
-                            <p className="text-white/80 whitespace-pre-wrap">{study.notes ?? '—'}</p>
+                            <p className="text-foreground/80 whitespace-pre-wrap">{study.notes ?? '—'}</p>
                         </div>
                     </CardContent>
                 </Card>
@@ -105,7 +105,7 @@ export default function StudyShow({ study: studyProp, evolution }: any) {
                                 <select
                                     value={analyte ?? ''}
                                     onChange={(e) => setSelected(e.target.value)}
-                                    className="rounded-md border border-border bg-background px-2 py-1 text-sm text-white"
+                                    className="rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
                                 >
                                     {analytes.map((a) => (
                                         <option key={a} value={a}>
@@ -129,7 +129,7 @@ export default function StudyShow({ study: studyProp, evolution }: any) {
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <ul className="list-disc pl-5 space-y-1 text-white/80">
+                            <ul className="list-disc pl-5 space-y-1 text-foreground/80">
                                 {study.results.map((r: any) => (
                                     <li key={r.id}>
                                         {r.analyte ?? 'Resultado'}: {r.value} {r.unit ?? ''}{' '}
@@ -153,7 +153,7 @@ export default function StudyShow({ study: studyProp, evolution }: any) {
                                 {study.media.map((m: any) => (
                                     <li key={m.id} className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2">
                                         <Paperclip className="h-4 w-4 shrink-0 text-primary" />
-                                        <span className="min-w-0 flex-1 truncate text-sm text-white/90">{m.file_name}</span>
+                                        <span className="min-w-0 flex-1 truncate text-sm text-foreground/90">{m.file_name}</span>
                                         <a
                                             href={health.studies.attachments.download([study.id, m.id]).url}
                                             className="text-primary hover:underline"

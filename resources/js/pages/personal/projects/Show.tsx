@@ -30,7 +30,7 @@ export default function PersonalProjectShow({ project, clients = [] }: Props) {
 
                 <div className="flex flex-col md:flex-row gap-4 md:items-start justify-between">
                     <div className="flex gap-4">
-                        <div className="h-14 w-14 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0" style={{ backgroundColor: project.color || '#EF4444' }}>
+                        <div className="h-14 w-14 rounded-xl flex items-center justify-center text-foreground font-black text-lg shrink-0" style={{ backgroundColor: project.color || '#EF4444' }}>
                             {project.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>

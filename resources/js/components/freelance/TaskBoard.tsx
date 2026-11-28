@@ -349,9 +349,9 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-black tracking-tight text-white">Tablero Kanban</h2>
+                    <h2 className="text-xl font-black tracking-tight text-foreground">Tablero Kanban</h2>
                     {totalOverdue > 0 && (
-                        <Badge className="bg-destructive text-destructive-foreground border-destructive shadow-[0_0_10px_rgba(239,68,68,0.35)] gap-1">
+                        <Badge className="bg-destructive text-destructive-foreground border-destructive glow-primary gap-1">
                             <AlertTriangle className="h-3 w-3" />
                             {totalOverdue} vencida{totalOverdue > 1 ? 's' : ''}
                         </Badge>
@@ -361,7 +361,7 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                     <AddColumnButton projectId={project.id} onCreated={handleColumnCreated} />
                     <Button
                         size="sm"
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_15px_rgba(239,68,68,0.3)] font-bold"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 glow-primary font-bold"
                         onClick={() => setOpen(true)}
                     >
                         <Plus className="h-4 w-4" /> Nueva Tarea
@@ -371,17 +371,17 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
 
             {/* Dialog creación */}
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-[#1C0F0F] border-[#3E2121] text-white sm:max-w-[480px]">
+                <DialogContent className="bg-background border-border text-foreground sm:max-w-[480px]">
                     <DialogHeader>
-                        <DialogTitle className="text-white">Nueva Tarea</DialogTitle>
-                        <DialogDescription className="text-[#E8B4B4]">
-                            Crea una tarea para <span className="text-white font-bold">{project?.name ?? 'este proyecto'}</span>.
+                        <DialogTitle className="text-foreground">Nueva Tarea</DialogTitle>
+                        <DialogDescription className="text-muted-foreground">
+                            Crea una tarea para <span className="text-foreground font-bold">{project?.name ?? 'este proyecto'}</span>.
                         </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={handleCreate} className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="task-title" className="text-[#E8B4B4]">
+                            <Label htmlFor="task-title" className="text-muted-foreground">
                                 Título *
                             </Label>
                             <Input
@@ -389,14 +389,14 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                                 value={data.title}
                                 onChange={(e) => setData('title', e.target.value)}
                                 placeholder="Ej. Diseñar landing page"
-                                className="bg-[#2B1A1A] border-[#3E2121] text-white placeholder:text-muted-foreground"
+                                className="bg-card border-border text-foreground placeholder:text-muted-foreground"
                                 required
                             />
-                            {errors.title && <p className="text-xs text-[#EF4444]">{errors.title}</p>}
+                            {errors.title && <p className="text-xs text-primary">{errors.title}</p>}
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="task-description" className="text-[#E8B4B4]">
+                            <Label htmlFor="task-description" className="text-muted-foreground">
                                 Descripción
                             </Label>
                             <Textarea
@@ -404,20 +404,20 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                                 value={data.description}
                                 onChange={(e) => setData('description', e.target.value)}
                                 placeholder="Detalles opcionales..."
-                                className="bg-[#2B1A1A] border-[#3E2121] text-white placeholder:text-muted-foreground min-h-[80px]"
+                                className="bg-card border-border text-foreground placeholder:text-muted-foreground min-h-[80px]"
                                 rows={3}
                             />
-                            {errors.description && <p className="text-xs text-[#EF4444]">{errors.description}</p>}
+                            {errors.description && <p className="text-xs text-primary">{errors.description}</p>}
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label className="text-[#E8B4B4]">Estado *</Label>
+                                <Label className="text-muted-foreground">Estado *</Label>
                                 <Select value={data.status} onValueChange={(v) => setData('status', v)}>
-                                    <SelectTrigger className="bg-[#2B1A1A] border-[#3E2121] text-white">
+                                    <SelectTrigger className="bg-card border-border text-foreground">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-[#2B1A1A] border-[#3E2121] text-white">
+                                    <SelectContent className="bg-card border-border text-foreground">
                                         {boardColumns.map((column) => (
                                             <SelectItem key={column.key} value={column.key}>
                                                 {column.label}
@@ -425,28 +425,28 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.status && <p className="text-xs text-[#EF4444]">{errors.status}</p>}
+                                {errors.status && <p className="text-xs text-primary">{errors.status}</p>}
                             </div>
 
                             <div className="space-y-2">
-                                <Label className="text-[#E8B4B4]">Prioridad</Label>
+                                <Label className="text-muted-foreground">Prioridad</Label>
                                 <Select value={data.priority} onValueChange={(v) => setData('priority', v)}>
-                                    <SelectTrigger className="bg-[#2B1A1A] border-[#3E2121] text-white">
+                                    <SelectTrigger className="bg-card border-border text-foreground">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-[#2B1A1A] border-[#3E2121] text-white">
+                                    <SelectContent className="bg-card border-border text-foreground">
                                         <SelectItem value="Low">Baja</SelectItem>
                                         <SelectItem value="Normal">Normal</SelectItem>
                                         <SelectItem value="High">Alta</SelectItem>
                                         <SelectItem value="Urgent">Urgente</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                {errors.priority && <p className="text-xs text-[#EF4444]">{errors.priority}</p>}
+                                {errors.priority && <p className="text-xs text-primary">{errors.priority}</p>}
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="task-due_date" className="text-[#E8B4B4]">
+                            <Label htmlFor="task-due_date" className="text-muted-foreground">
                                 Fecha límite
                             </Label>
                             <Input
@@ -454,9 +454,9 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                                 type="date"
                                 value={data.due_date}
                                 onChange={(e) => setData('due_date', e.target.value)}
-                                className="bg-[#2B1A1A] border-[#3E2121] text-white"
+                                className="bg-card border-border text-foreground"
                             />
-                            {errors.due_date && <p className="text-xs text-[#EF4444]">{errors.due_date}</p>}
+                            {errors.due_date && <p className="text-xs text-primary">{errors.due_date}</p>}
                         </div>
 
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -464,7 +464,7 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                                 type="button"
                                 variant="ghost"
                                 onClick={() => setOpen(false)}
-                                className="text-[#E8B4B4] hover:bg-white/5 hover:text-white"
+                                className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                                 disabled={processing}
                             >
                                 Cancelar
@@ -472,7 +472,7 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                             <Button
                                 type="submit"
                                 disabled={processing || !data.title.trim()}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 font-black shadow-[0_0_15px_rgba(239,68,68,0.3)]"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 font-black glow-primary"
                             >
                                 {processing ? 'Guardando…' : 'Crear tarea'}
                             </Button>
@@ -566,22 +566,22 @@ function DroppableColumn({
         <div
             ref={setNodeRef}
             className={`flex w-[320px] shrink-0 flex-col rounded-xl border overflow-hidden transition-colors ${
-                isOver ? 'border-primary/50 bg-primary/5' : 'border-[#3E2121] bg-[#1C0F0F]'
+                isOver ? 'border-primary/50 bg-primary/5' : 'border-border bg-background'
             }`}
         >
             {/* Col header */}
-            <div className={`flex items-center justify-between px-4 py-3 bg-[#2B1A1A] border-b border-[#3E2121] ${columnAccentClass(col.color)} border-l-2`}>
+            <div className={`flex items-center justify-between px-4 py-3 bg-card border-b border-border ${columnAccentClass(col.color)} border-l-2`}>
                 <div className="flex items-center gap-2.5 min-w-0">
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${columnDotClass(col.color)} shadow-[0_0_8px_currentColor]`} />
-                    <h3 className="truncate text-[11px] font-black uppercase tracking-widest text-white">{col.label}</h3>
+                    <h3 className="truncate text-[11px] font-black uppercase tracking-widest text-foreground">{col.label}</h3>
                     {overdueInCol > 0 && !col.is_done && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-destructive text-white px-1.5 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded-full">
                             <Clock className="h-3 w-3" /> {overdueInCol}
                         </span>
                     )}
                 </div>
                 <div className="flex items-center gap-1">
-                    <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-full bg-[#3E2121] border border-[#3E2121] text-xs font-black text-[#E8B4B4]">
+                    <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-full bg-muted border border-border text-xs font-black text-muted-foreground">
                         {tasks.length}
                     </span>
                     {!isUnknown && (
@@ -598,7 +598,7 @@ function DroppableColumn({
             </div>
 
             {/* Col body */}
-            <div className="flex flex-col gap-3 p-3 min-h-[420px] bg-[#1C0F0F]">
+            <div className="flex flex-col gap-3 p-3 min-h-[420px] bg-background">
                 <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
                     {tasks.map((task) => (
                         <TaskCard
@@ -614,7 +614,7 @@ function DroppableColumn({
                     ))}
                 </SortableContext>
                 {tasks.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-10 px-4 rounded-lg border border-dashed border-[#3E2121] bg-[#2B1A1A]/40">
+                    <div className="flex flex-col items-center justify-center py-10 px-4 rounded-lg border border-dashed border-border bg-card/40">
                         <p className="text-xs font-medium text-muted-foreground italic">Sin tareas</p>
                         <p className="text-[10px] text-muted-foreground/60 mt-1">Arrastra o mueve con el menú</p>
                     </div>
@@ -653,13 +653,13 @@ function TaskCard({
     };
 
     const priorityMap: Record<string, string> = {
-        High: 'text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/20',
-        Alta: 'text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/20',
+        High: 'text-primary bg-primary/10 border-primary/20',
+        Alta: 'text-primary bg-primary/10 border-primary/20',
         Urgent: 'text-purple-300 bg-purple-500/10 border-purple-500/20',
         Urgente: 'text-purple-300 bg-purple-500/10 border-purple-500/20',
-        Normal: 'text-[#E8B4B4] bg-[#3E2121] border-[#3E2121]',
-        Low: 'text-muted-foreground bg-[#1C0F0F] border-[#3E2121]',
-        Baja: 'text-muted-foreground bg-[#1C0F0F] border-[#3E2121]',
+        Normal: 'text-muted-foreground bg-muted border-border',
+        Low: 'text-muted-foreground bg-background border-border',
+        Baja: 'text-muted-foreground bg-background border-border',
     };
 
     const currentIdx = columns.findIndex((column) => column.key === resolveColumnKey(task.status, columns));
@@ -671,7 +671,7 @@ function TaskCard({
         <Card
             ref={setNodeRef}
             style={style}
-            className="bg-[#2B1A1A] border-[#3E2121] shadow-sm hover:shadow-[0_4px_20px_rgba(239,68,68,0.08)] hover:border-primary/20 transition-all group cursor-grab active:cursor-grabbing"
+            className="bg-card border-border shadow-sm hover:glow-primary-lg hover:border-primary/20 transition-all group cursor-grab active:cursor-grabbing"
             {...attributes}
             {...listeners}
             onClick={() => {
@@ -687,14 +687,14 @@ function TaskCard({
                         <span aria-hidden="true" className="mt-0.5 shrink-0 text-muted-foreground/60">
                             <GripVertical className="h-3.5 w-3.5" />
                         </span>
-                        <h4 className="font-semibold text-sm leading-tight text-white line-clamp-2">{task.title}</h4>
+                        <h4 className="font-semibold text-sm leading-tight text-foreground line-clamp-2">{task.title}</h4>
                     </div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-white hover:bg-white/5 opacity-60 group-hover:opacity-100 transition-opacity"
+                                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground hover:bg-foreground/5 opacity-60 group-hover:opacity-100 transition-opacity"
                                 aria-label="Mover tarea"
                                 onPointerDown={(e) => e.stopPropagation()}
                                 onKeyDown={(e) => e.stopPropagation()}
@@ -703,22 +703,22 @@ function TaskCard({
                                 <MoreHorizontal className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-[#2B1A1A] border-[#3E2121] text-white min-w-[180px]">
+                        <DropdownMenuContent align="end" className="bg-card border-border text-foreground min-w-[180px]">
                             {columns
                                 .filter((column) => column.key !== resolveColumnKey(task.status, columns))
                                 .map((column) => (
                                     <DropdownMenuItem
                                         key={column.key}
                                         onClick={() => onStatusChange(task, column.key)}
-                                        className="focus:bg-white/5 focus:text-white cursor-pointer"
+                                        className="focus:bg-foreground/5 focus:text-foreground cursor-pointer"
                                     >
                                         <span className={`h-2 w-2 rounded-full ${columnDotClass(column.color)} mr-2`} />
                                         Mover a {column.label}
                                     </DropdownMenuItem>
                                 ))}
-                            <DropdownMenuSeparator className="bg-[#3E2121]" />
+                            <DropdownMenuSeparator className="bg-muted" />
                             <DropdownMenuItem
-                                className="text-[#EF4444] focus:text-[#EF4444] focus:bg-[#EF4444]/10 cursor-pointer"
+                                className="text-primary focus:text-primary focus:bg-primary/10 cursor-pointer"
                                 onClick={onDelete}
                             >
                                 Eliminar
@@ -732,18 +732,18 @@ function TaskCard({
                     {task.priority && (
                         <Badge
                             variant="outline"
-                            className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0 h-5 border ${priorityMap[task.priority] ?? 'text-[#E8B4B4] bg-[#3E2121] border-[#3E2121]'}`}
+                            className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0 h-5 border ${priorityMap[task.priority] ?? 'text-muted-foreground bg-muted border-border'}`}
                         >
                             {task.priority}
                         </Badge>
                     )}
                     {isOverdue && (
-                        <Badge className="bg-destructive text-white border-destructive text-[10px] font-black uppercase tracking-wider h-5 gap-1 shadow-[0_0_8px_rgba(153,27,27,0.5)]">
+                        <Badge className="bg-destructive text-destructive-foreground border-destructive text-[10px] font-black uppercase tracking-wider h-5 gap-1 shadow-[0_0_8px_rgba(153,27,27,0.5)]">
                             <AlertTriangle className="h-3 w-3" /> Vencida
                         </Badge>
                     )}
                     {task.tags?.slice(0, 3).map((tag) => (
-                        <Badge key={tag} variant="secondary" className="bg-[#1C0F0F] border border-[#3E2121] text-[#E8B4B4] text-[10px] px-1.5 h-5 font-medium">
+                        <Badge key={tag} variant="secondary" className="bg-background border border-border text-muted-foreground text-[10px] px-1.5 h-5 font-medium">
                             {tag}
                         </Badge>
                     ))}
@@ -754,7 +754,7 @@ function TaskCard({
 
                 {/* Meta row */}
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground pl-5">
-                    <span className={`flex items-center gap-1 ${isOverdue ? 'text-[#EF4444] font-bold' : ''}`}>
+                    <span className={`flex items-center gap-1 ${isOverdue ? 'text-primary font-bold' : ''}`}>
                         <Calendar className="h-3 w-3" />
                         {formatDueDate(task.due_date)}
                     </span>
@@ -772,7 +772,7 @@ function TaskCard({
                         <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 flex-1 bg-[#1C0F0F] border-[#3E2121] text-[#E8B4B4] hover:bg-white/5 hover:text-white hover:border-[#3E2121] text-[11px] font-bold"
+                            className="h-7 flex-1 bg-background border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground hover:border-border text-[11px] font-bold"
                             onClick={(e) => { e.stopPropagation(); onStatusChange(task, prevCol.key); }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
@@ -786,7 +786,7 @@ function TaskCard({
                     {nextCol ? (
                         <Button
                             size="sm"
-                            className="h-7 flex-1 bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_10px_rgba(239,68,68,0.25)] text-[11px] font-black"
+                            className="h-7 flex-1 bg-primary text-primary-foreground hover:bg-primary/90 glow-primary text-[11px] font-black"
                             onClick={(e) => { e.stopPropagation(); onStatusChange(task, nextCol.key); }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
@@ -807,27 +807,27 @@ function TaskCard({
 
 function TaskOverlay({ task }: { task: Task }) {
     const priorityMap: Record<string, string> = {
-        High: 'text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/20',
-        Alta: 'text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/20',
+        High: 'text-primary bg-primary/10 border-primary/20',
+        Alta: 'text-primary bg-primary/10 border-primary/20',
         Urgent: 'text-purple-300 bg-purple-500/10 border-purple-500/20',
-        Normal: 'text-[#E8B4B4] bg-[#3E2121] border-[#3E2121]',
+        Normal: 'text-muted-foreground bg-muted border-border',
     };
 
     return (
-        <Card className="bg-[#2B1A1A] border-primary/50 shadow-2xl rotate-2 opacity-90 w-[280px]">
+        <Card className="bg-card border-primary/50 shadow-2xl rotate-2 opacity-90 w-[280px]">
             <CardContent className="p-3 space-y-2">
                 <div className="flex items-center gap-2">
                     <GripVertical className="h-3.5 w-3.5 text-primary" />
-                    <p className="font-semibold text-sm leading-tight text-white">{task.title}</p>
+                    <p className="font-semibold text-sm leading-tight text-foreground">{task.title}</p>
                 </div>
                 <div className="flex gap-1.5 flex-wrap pl-5">
                     {task.priority && (
-                        <Badge variant="outline" className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0 h-5 border ${priorityMap[task.priority] ?? 'text-[#E8B4B4] bg-[#3E2121] border-[#3E2121]'}`}>
+                        <Badge variant="outline" className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0 h-5 border ${priorityMap[task.priority] ?? 'text-muted-foreground bg-muted border-border'}`}>
                             {task.priority}
                         </Badge>
                     )}
                     {task.tags?.slice(0, 2).map((tag) => (
-                        <Badge key={tag} variant="secondary" className="bg-[#1C0F0F] border border-[#3E2121] text-[#E8B4B4] text-[10px] px-1.5 h-5 font-medium">
+                        <Badge key={tag} variant="secondary" className="bg-background border border-border text-muted-foreground text-[10px] px-1.5 h-5 font-medium">
                             {tag}
                         </Badge>
                     ))}

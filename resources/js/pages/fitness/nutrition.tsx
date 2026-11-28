@@ -276,7 +276,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
             <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <header className="flex flex-col flex-wrap md:flex-row md:items-end justify-between gap-6 mb-10">
                     <div>
-                        <h1 className="text-2xl md:text-4xl font-black text-white tracking-tight leading-none">Nutrición diaria</h1>
+                        <h1 className="text-2xl md:text-4xl font-black text-foreground tracking-tight leading-none">Nutrición diaria</h1>
                         <p className="mt-2 text-muted-foreground font-medium uppercase text-xs tracking-widest flex items-center gap-2">
                             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse"></span>
                             Registra tus macros y comidas
@@ -288,7 +288,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                         <button
                             type="button"
                             onClick={() => changeDate(-1)}
-                            className="p-1 hover:bg-background rounded-lg transition-colors text-muted-foreground hover:text-white"
+                            className="p-1 hover:bg-background rounded-lg transition-colors text-muted-foreground hover:text-foreground"
                             aria-label="Día anterior"
                         >
                             <span className="material-symbols-outlined">chevron_left</span>
@@ -297,12 +297,12 @@ export default function Nutrition({ logs, currentDate }: Props) {
                             type="date"
                             value={currentDate}
                             onChange={handleDateInput}
-                            className="bg-transparent border-none text-white font-bold text-sm focus:ring-0 cursor-pointer uppercase p-0"
+                            className="bg-transparent border-none text-foreground font-bold text-sm focus:ring-0 cursor-pointer uppercase p-0"
                         />
                         <button
                             type="button"
                             onClick={() => changeDate(1)}
-                            className="p-1 hover:bg-background rounded-lg transition-colors text-muted-foreground hover:text-white"
+                            className="p-1 hover:bg-background rounded-lg transition-colors text-muted-foreground hover:text-foreground"
                             aria-label="Día siguiente"
                         >
                             <span className="material-symbols-outlined">chevron_right</span>
@@ -329,9 +329,9 @@ export default function Nutrition({ logs, currentDate }: Props) {
                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Métricas corporales</p>
                             {weightNum && heightNum ? (
                                 <div className="flex items-baseline gap-3 mt-1">
-                                    <span className="text-sm font-bold text-white">{weightNum} kg</span>
+                                    <span className="text-sm font-bold text-foreground">{weightNum} kg</span>
                                     <span className="text-muted-foreground">·</span>
-                                    <span className="text-sm font-bold text-white">{heightNum} cm</span>
+                                    <span className="text-sm font-bold text-foreground">{heightNum} cm</span>
                                     {targetWeightNum && (
                                         <>
                                             <span className="text-muted-foreground">→</span>
@@ -348,7 +348,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                         <div className="flex items-center gap-6">
                             <div className="text-right">
                                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">IMC</p>
-                                <p className="text-2xl font-black text-white">{imcInfo.imc.toFixed(1)}</p>
+                                <p className="text-2xl font-black text-foreground">{imcInfo.imc.toFixed(1)}</p>
                                 <p className={`text-xs font-bold ${imcInfo.color}`}>{imcInfo.label}</p>
                             </div>
                             <div className="hidden sm:block h-12 w-px bg-border" />
@@ -369,7 +369,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                         <div key={i} className="bg-card rounded-2xl p-5 border border-border shadow-lg">
                             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{card.label}</span>
                             <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className="text-2xl font-black text-white">{card.val}</span>
+                                <span className="text-2xl font-black text-foreground">{card.val}</span>
                                 <span className="text-[10px] font-bold text-muted-foreground">{card.goal}</span>
                             </div>
                             <div className="mt-4 h-1.5 w-full bg-background rounded-full overflow-hidden">
@@ -394,7 +394,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                             )}
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-2xl font-black text-white">{totals.cal.toLocaleString('es-ES')}</span>
+                            <span className="text-2xl font-black text-foreground">{totals.cal.toLocaleString('es-ES')}</span>
                             <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">kcal</span>
                         </div>
                     </div>
@@ -409,7 +409,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                     <span className={`h-2 w-2 rounded-full ${m.dot}`}></span>
                                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{m.label}</span>
                                 </div>
-                                <span className="text-xl font-black text-white">{m.val}</span>
+                                <span className="text-xl font-black text-foreground">{m.val}</span>
                                 <span className="text-[10px] font-bold text-muted-foreground">{m.grams}</span>
                                 <div className="h-1.5 w-full bg-card rounded-full overflow-hidden">
                                     <div className={`${m.color} h-full`} style={{ width: m.val }}></div>
@@ -426,7 +426,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                             <span className="material-symbols-outlined">auto_awesome</span>
                         </div>
                         <div>
-                            <h3 className="text-lg font-black text-white">AI Meal Assistant</h3>
+                            <h3 className="text-lg font-black text-foreground">AI Meal Assistant</h3>
                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Get a meal suggestion to hit your targets</p>
                         </div>
                     </div>
@@ -491,11 +491,11 @@ export default function Nutrition({ logs, currentDate }: Props) {
                             {mealSuggestion && (
                                 <div className="bg-background rounded-xl border border-primary/20 p-5">
                                     <div className="flex items-center justify-between mb-3">
-                                        <h4 className="text-lg font-black text-white">{mealSuggestion.name}</h4>
+                                        <h4 className="text-lg font-black text-foreground">{mealSuggestion.name}</h4>
                                         <button
                                             type="button"
                                             onClick={() => setMealSuggestion(null)}
-                                            className="text-xs text-muted-foreground hover:text-white"
+                                            className="text-xs text-muted-foreground hover:text-foreground"
                                         >
                                             Clear
                                         </button>
@@ -546,7 +546,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                             <span className="material-symbols-outlined text-[24px]">{meal.icon}</span>
                                         </div>
                                         <div>
-                                            <h2 className="text-lg font-black text-white capitalize leading-tight">{meal.label}</h2>
+                                            <h2 className="text-lg font-black text-foreground capitalize leading-tight">{meal.label}</h2>
                                             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
                                                 {items.length ? `${items.length} alimento(s) · ${mealCal} kcal · ${Math.round(mealPro)}g proteína` : 'Recomendado: 600 - 800 kcal'}
                                             </p>
@@ -555,7 +555,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => openDialog(meal.id)}
-                                        className="flex items-center gap-2 text-primary hover:text-primary font-bold text-xs uppercase tracking-widest px-4 py-2 hover:bg-white/5 rounded-xl transition-all border border-transparent hover:border-primary/20"
+                                        className="flex items-center gap-2 text-primary hover:text-primary font-bold text-xs uppercase tracking-widest px-4 py-2 hover:bg-foreground/5 rounded-xl transition-all border border-transparent hover:border-primary/20"
                                     >
                                         <span className="material-symbols-outlined text-[20px]">add_circle</span>
                                         Añadir alimento
@@ -566,7 +566,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                         {items.map((it) => (
                                             <div key={it.id} className="p-4 flex items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
                                                 <div className="min-w-0">
-                                                    <p className="font-bold text-white truncate">{it.food.name}</p>
+                                                    <p className="font-bold text-foreground truncate">{it.food.name}</p>
                                                     {it.food.brand && <p className="text-xs text-muted-foreground">{it.food.brand}</p>}
                                                     <p className="text-[11px] text-muted-foreground mt-1">
                                                         {Number(it.quantity)} × {it.food.serving_size ? `${it.food.serving_size}${it.food.serving_unit ?? 'g'}` : 'porción'} · {it.food.calories} kcal
@@ -574,7 +574,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                                 </div>
                                                 <div className="flex items-center gap-4 shrink-0">
                                                     <div className="text-right">
-                                                        <p className="text-sm font-black text-white">{Number(it.calories_snapshot)} kcal</p>
+                                                        <p className="text-sm font-black text-foreground">{Number(it.calories_snapshot)} kcal</p>
                                                         <p className="text-[10px] text-muted-foreground">
                                                             P {Number(it.protein_snapshot).toFixed(1)} · C {Number(it.carbs_snapshot).toFixed(1)} · G {Number(it.fats_snapshot).toFixed(1)}
                                                         </p>
@@ -592,7 +592,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                         ))}
                                         <div className="p-3 bg-background/50 flex justify-between text-xs font-bold text-muted-foreground uppercase tracking-widest">
                                             <span>Total {meal.label}</span>
-                                            <span className="text-white">{mealCal} kcal</span>
+                                            <span className="text-foreground">{mealCal} kcal</span>
                                         </div>
                                     </div>
                                 ) : (
@@ -617,7 +617,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogContent className="bg-card border-border text-foreground max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="text-white">Añadir alimento — {mealTypes.find((m) => m.id === selectedMeal)?.label}</DialogTitle>
+                        <DialogTitle className="text-foreground">Añadir alimento — {mealTypes.find((m) => m.id === selectedMeal)?.label}</DialogTitle>
                         <DialogDescription className="text-muted-foreground">
                             Busca un alimento existente o crea uno nuevo. Fecha: {currentDate}
                         </DialogDescription>
@@ -657,7 +657,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                                     className="w-full text-left p-3 hover:bg-card transition-colors flex justify-between gap-2"
                                                 >
                                                     <div>
-                                                        <p className="text-sm font-bold text-white">{f.name}</p>
+                                                        <p className="text-sm font-bold text-foreground">{f.name}</p>
                                                         {f.brand && <p className="text-xs text-muted-foreground">{f.brand}</p>}
                                                         <p className="text-[11px] text-muted-foreground">
                                                             {f.calories} kcal · P{f.protein} C{f.carbs} G{f.fats} {f.serving_size ? `· ${f.serving_size}${f.serving_unit ?? 'g'}` : ''}
@@ -686,7 +686,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                 {selectedFood && (
                                     <div className="rounded-lg bg-background border border-primary/20 p-3 flex justify-between items-center">
                                         <div>
-                                            <p className="text-sm font-bold text-white flex items-center gap-2">
+                                            <p className="text-sm font-bold text-foreground flex items-center gap-2">
                                                 {selectedFood.name}
                                                 <span className="text-[10px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded font-black">SELECCIONADO</span>
                                             </p>
@@ -701,7 +701,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                                 form.setData('food_id', '');
                                                 setQuery('');
                                             }}
-                                            className="text-xs text-muted-foreground hover:text-white"
+                                            className="text-xs text-muted-foreground hover:text-foreground"
                                         >
                                             Cambiar
                                         </button>

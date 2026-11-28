@@ -45,7 +45,7 @@ export default function MedicationForm({ medication: medicationProp, conditions,
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         {isEditing ? 'Editar medicación' : 'Nueva medicación'}
                     </h1>
                 </div>
@@ -154,7 +154,7 @@ export default function MedicationForm({ medication: medicationProp, conditions,
                         <Button type="button" variant="outline" asChild>
                             <Link href={health.medications.index().url}>Cancelar</Link>
                         </Button>
-                        <Button type="submit" disabled={processing} className="bg-primary text-white font-bold">
+                        <Button type="submit" disabled={processing} className="bg-primary text-primary-foreground font-bold">
                             {isEditing ? 'Guardar cambios' : 'Crear medicación'}
                         </Button>
                     </div>

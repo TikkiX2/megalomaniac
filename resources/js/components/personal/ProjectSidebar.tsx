@@ -55,7 +55,7 @@ export default function ProjectSidebar({ projects, activeProjectId, onSelect, on
                         >
                             <div className="flex items-start gap-2 w-full">
                                 <div
-                                    className="h-8 w-8 rounded-md flex items-center justify-center text-white text-xs font-black shrink-0"
+                                    className="h-8 w-8 rounded-md flex items-center justify-center text-foreground text-xs font-black shrink-0"
                                     style={{ backgroundColor: project.color || '#EF4444' }}
                                 >
                                     {project.icon ? project.icon.slice(0, 2).toUpperCase() : project.name.slice(0, 2).toUpperCase()}

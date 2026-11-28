@@ -169,7 +169,7 @@ export default function PersonalProjectsIndex({ projects, filters }: Props) {
                                 <CardContent className="p-5 flex flex-col gap-4">
                                     <div className="flex items-start justify-between">
                                         <div className="flex gap-3">
-                                            <div className="h-10 w-10 rounded-lg flex items-center justify-center text-white font-black text-sm shrink-0" style={{ backgroundColor: project.color || '#EF4444' }}>
+                                            <div className="h-10 w-10 rounded-lg flex items-center justify-center text-foreground font-black text-sm shrink-0" style={{ backgroundColor: project.color || '#EF4444' }}>
                                                 {project.name.slice(0, 2).toUpperCase()}
                                             </div>
                                             <div>

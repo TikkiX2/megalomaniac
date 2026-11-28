@@ -184,7 +184,7 @@ export default function WeekMoveMenu({
                             type="button"
                             onClick={() => void submit()}
                             disabled={date === '' || moving || disabled}
-                            className="flex h-11 flex-1 items-center justify-center rounded-md bg-primary px-2 text-[10px] font-black text-white transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-7"
+                            className="flex h-11 flex-1 items-center justify-center rounded-md bg-primary px-2 text-[10px] font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-7"
                         >
                             {moving ? 'Moviendo…' : 'Mover'}
                         </button>

@@ -190,12 +190,12 @@ export default function Routines({ routines, exercises }: Props) {
             <div className="p-6 lg:p-10 max-w-7xl mx-auto h-full overflow-y-auto custom-scrollbar">
                 <header className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
                     <div>
-                        <h1 className="text-4xl font-black text-white tracking-tight leading-none mb-3">Your Routines</h1>
-                        <p className="text-[#e8b4b4] font-medium uppercase text-xs tracking-[0.2em]">Build and Schedule Your Training</p>
+                        <h1 className="text-4xl font-black text-foreground tracking-tight leading-none mb-3">Your Routines</h1>
+                        <p className="text-muted-foreground font-medium uppercase text-xs tracking-[0.2em]">Build and Schedule Your Training</p>
                     </div>
                     <button
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="bg-primary hover:bg-primary-hover text-white px-8 py-3 rounded-xl font-black text-sm transition-all shadow-lg hover:scale-105 active:scale-95 flex items-center gap-2"
+                        className="bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 rounded-xl font-black text-sm transition-all shadow-lg hover:scale-105 active:scale-95 flex items-center gap-2"
                     >
                         <span className="material-symbols-outlined font-black">add</span>
                         Create New Routine
@@ -203,21 +203,21 @@ export default function Routines({ routines, exercises }: Props) {
                 </header>
 
                 {/* AI Routine Builder */}
-                <div className="bg-[#2b1a1a] border border-[#3e2121] rounded-2xl p-6 mb-8">
+                <div className="bg-card border border-border rounded-2xl p-6 mb-8">
                     <div className="flex items-center gap-3 mb-4">
                         <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                             <span className="material-symbols-outlined">auto_awesome</span>
                         </div>
                         <div>
-                            <h3 className="text-lg font-black text-white">AI Routine Builder</h3>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-[#e8b4b4]">Generate a routine based on your workout history</p>
+                            <h3 className="text-lg font-black text-foreground">AI Routine Builder</h3>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Generate a routine based on your workout history</p>
                         </div>
                     </div>
 
                     {!aiEnabled ? (
-                        <div className="bg-[#1c0f0f] rounded-xl border border-[#3e2121] p-4 text-center">
-                            <span className="material-symbols-outlined text-[#3e2121] text-3xl mb-2 block">settings</span>
-                            <p className="text-sm text-[#e8b4b4]">
+                        <div className="bg-background rounded-xl border border-border p-4 text-center">
+                            <span className="material-symbols-outlined text-muted-foreground/30 text-3xl mb-2 block">settings</span>
+                            <p className="text-sm text-muted-foreground">
                                 AI not configured. Enable it in <a href="/settings/profile" className="text-primary underline">Settings</a>.
                             </p>
                         </div>
@@ -258,16 +258,16 @@ export default function Routines({ routines, exercises }: Props) {
                             )}
 
                             {aiRoutine && (
-                                <div className="bg-[#1c0f0f] rounded-xl border border-primary/20 p-5">
+                                <div className="bg-background rounded-xl border border-primary/20 p-5">
                                     <div className="flex items-center justify-between mb-3">
                                         <div>
-                                            <h4 className="text-lg font-black text-white">{aiRoutine.name}</h4>
-                                            <p className="text-xs text-[#e8b4b4] font-medium uppercase tracking-tighter">{aiRoutine.focus}</p>
+                                            <h4 className="text-lg font-black text-foreground">{aiRoutine.name}</h4>
+                                            <p className="text-xs text-muted-foreground font-medium uppercase tracking-tighter">{aiRoutine.focus}</p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setAiRoutine(null)}
-                                            className="text-xs text-[#e8b4b4] hover:text-white"
+                                            className="text-xs text-muted-foreground hover:text-foreground"
                                         >
                                             Clear
                                         </button>
@@ -276,9 +276,9 @@ export default function Routines({ routines, exercises }: Props) {
                                         {aiRoutine.exercises.map((ex, idx) => (
                                             <div key={idx} className="flex items-center gap-3 text-sm">
                                                 <span className="text-primary font-black">{idx + 1}.</span>
-                                                <span className="text-white font-bold flex-1">{ex.name}</span>
-                                                <span className="text-[#e8b4b4]">{ex.sets} × {ex.reps}</span>
-                                                {ex.notes && <span className="text-[#e8b4b4] text-xs">({ex.notes})</span>}
+                                                <span className="text-foreground font-bold flex-1">{ex.name}</span>
+                                                <span className="text-muted-foreground">{ex.sets} × {ex.reps}</span>
+                                                {ex.notes && <span className="text-muted-foreground text-xs">({ex.notes})</span>}
                                             </div>
                                         ))}
                                     </div>
@@ -286,14 +286,14 @@ export default function Routines({ routines, exercises }: Props) {
                                         <button
                                             type="button"
                                             onClick={() => handleUseAiRoutine(aiRoutine)}
-                                            className="flex-1 bg-primary hover:bg-primary-hover text-white text-[10px] font-black uppercase tracking-widest py-2 rounded-lg border border-primary/20 transition-all"
+                                            className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground text-[10px] font-black uppercase tracking-widest py-2 rounded-lg border border-primary/20 transition-all"
                                         >
                                             Use This Routine
                                         </button>
                                         <button
                                             type="button"
                                             onClick={fetchAiRoutine}
-                                            className="bg-white/5 hover:bg-white/10 text-white text-[10px] font-black uppercase tracking-widest py-2 px-4 rounded-lg border border-[#3e2121] transition-all"
+                                            className="bg-foreground/5 hover:bg-foreground/10 text-foreground text-[10px] font-black uppercase tracking-widest py-2 px-4 rounded-lg border border-border transition-all"
                                         >
                                             Regenerate
                                         </button>
@@ -307,7 +307,7 @@ export default function Routines({ routines, exercises }: Props) {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
                     {/* Weekly Schedule Overview */}
                     <div className="lg:col-span-2 space-y-4">
-                        <h3 className="text-white font-bold text-xl mb-4 flex items-center gap-2">
+                        <h3 className="text-foreground font-bold text-xl mb-4 flex items-center gap-2">
                             <span className="material-symbols-outlined text-primary">calendar_month</span>
                             Weekly Schedule
                         </h3>
@@ -315,9 +315,9 @@ export default function Routines({ routines, exercises }: Props) {
                             {days.map((day) => {
                                 const routine = routines.find(r => r.scheduled_date === day);
                                 return (
-                                    <div key={day} className={`p-5 rounded-2xl border transition-all ${routine ? 'bg-[#2b1a1a] border-[#3e2121] shadow-md' : 'bg-[#1c0f0f] border-[#3e2121]/50 border-dashed'}`}>
+                                    <div key={day} className={`p-5 rounded-2xl border transition-all ${routine ? 'bg-card border-border shadow-md' : 'bg-background border-border/50 border-dashed'}`}>
                                         <div className="flex justify-between items-start mb-3">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-[#e8b4b4]">{day}</span>
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{day}</span>
                                             {routine && (
                                                 <span className="bg-primary/10 text-primary text-[9px] font-black px-2 py-0.5 rounded border border-primary/20 uppercase">Scheduled</span>
                                             )}
@@ -325,27 +325,27 @@ export default function Routines({ routines, exercises }: Props) {
                                         {routine ? (
                                             <div>
                                                 <div className="flex justify-between items-start">
-                                                    <h4 className="text-lg font-bold text-white mb-1">{routine.name}</h4>
+                                                    <h4 className="text-lg font-bold text-foreground mb-1">{routine.name}</h4>
                                                     <div className="flex gap-1">
                                                         <button
                                                             onClick={() => handleEditRoutine(routine)}
-                                                            className="p-1 hover:text-primary transition-colors text-[#e8b4b4]"
+                                                            className="p-1 hover:text-primary transition-colors text-muted-foreground"
                                                         >
                                                             <span className="material-symbols-outlined text-base">edit</span>
                                                         </button>
                                                         <button
                                                             onClick={() => handleDeleteRoutine(routine.id)}
-                                                            className="p-1 hover:text-red-400 transition-colors text-[#e8b4b4]"
+                                                            className="p-1 hover:text-red-400 transition-colors text-muted-foreground"
                                                         >
                                                             <span className="material-symbols-outlined text-base">delete</span>
                                                         </button>
                                                     </div>
                                                 </div>
-                                                <p className="text-xs text-[#e8b4b4] font-medium mb-4">{routine.focus}</p>
+                                                <p className="text-xs text-muted-foreground font-medium mb-4">{routine.focus}</p>
                                                 <div className="flex gap-2">
                                                     <button
                                                         onClick={() => handleStartRoutine(routine.id)}
-                                                        className="flex-1 bg-white/5 hover:bg-white/10 text-white text-[10px] font-black uppercase tracking-widest py-2 rounded-lg border border-[#3e2121] transition-all"
+                                                        className="flex-1 bg-foreground/5 hover:bg-foreground/10 text-foreground text-[10px] font-black uppercase tracking-widest py-2 rounded-lg border border-border transition-all"
                                                     >
                                                         Start Today
                                                     </button>
@@ -365,39 +365,39 @@ export default function Routines({ routines, exercises }: Props) {
 
                     {/* All Routines List */}
                     <div className="space-y-6">
-                        <h3 className="text-white font-bold text-xl mb-4 flex items-center gap-2">
+                        <h3 className="text-foreground font-bold text-xl mb-4 flex items-center gap-2">
                             <span className="material-symbols-outlined text-primary">library_books</span>
                             Routine Library
                         </h3>
                         <div className="space-y-4">
                             {routines.map((routine) => (
-                                <div key={routine.id} className="bg-[#2b1a1a] border border-[#3e2121] rounded-2xl p-5 hover:border-primary/50 transition-all group">
-                                    <h4 className="font-bold text-white mb-1 flex items-center justify-between">
+                                <div key={routine.id} className="bg-card border border-border rounded-2xl p-5 hover:border-primary/50 transition-all group">
+                                    <h4 className="font-bold text-foreground mb-1 flex items-center justify-between">
                                         {routine.name}
                                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <button
                                                 onClick={() => handleEditRoutine(routine)}
-                                                className="p-1 hover:text-primary transition-colors text-[#e8b4b4]"
+                                                className="p-1 hover:text-primary transition-colors text-muted-foreground"
                                             >
                                                 <span className="material-symbols-outlined text-lg">edit</span>
                                             </button>
                                             <button
                                                 onClick={() => handleDeleteRoutine(routine.id)}
-                                                className="p-1 hover:text-red-400 transition-colors text-[#e8b4b4]"
+                                                className="p-1 hover:text-red-400 transition-colors text-muted-foreground"
                                             >
                                                 <span className="material-symbols-outlined text-lg">delete</span>
                                             </button>
                                         </div>
                                     </h4>
                                     <div className="flex items-center justify-between mb-4">
-                                        <p className="text-xs text-[#e8b4b4] font-medium uppercase tracking-tighter">{routine.focus}</p>
+                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-tighter">{routine.focus}</p>
                                         {routine.scheduled_date && (
                                             <span className="bg-primary/10 text-primary text-[9px] font-black px-2 py-0.5 rounded border border-primary/20 uppercase">
                                                 {routine.scheduled_date.slice(0, 3)}
                                             </span>
                                         )}
                                     </div>
-                                    <div className="flex items-center justify-between text-[10px] font-black text-[#e8b4b4]">
+                                    <div className="flex items-center justify-between text-[10px] font-black text-muted-foreground">
                                         <span>{routine.exercises.length} Exercises</span>
                                         <button
                                             onClick={() => handleStartRoutine(routine.id)}
@@ -416,9 +416,9 @@ export default function Routines({ routines, exercises }: Props) {
                 {/* Create Routine Modal */}
                 {isCreateModalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                        <div className="bg-[#1c0f0f] border border-[#3e2121] rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-300">
-                            <div className="p-6 border-b border-[#3e2121] flex items-center justify-between bg-[#2b1a1a]">
-                                <h3 className="text-2xl font-black text-white">
+                        <div className="bg-background border border-border rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-300">
+                            <div className="p-6 border-b border-border flex items-center justify-between bg-card">
+                                <h3 className="text-2xl font-black text-foreground">
                                     {editingRoutineId ? 'Edit Routine' : 'Create New Routine'}
                                 </h3>
                                 <button
@@ -427,7 +427,7 @@ export default function Routines({ routines, exercises }: Props) {
                                         setEditingRoutineId(null);
                                         reset();
                                     }}
-                                    className="text-[#e8b4b4] hover:text-white transition-colors"
+                                    className="text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     <span className="material-symbols-outlined">close</span>
                                 </button>
@@ -436,29 +436,29 @@ export default function Routines({ routines, exercises }: Props) {
                             <form onSubmit={submit} className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                                     <div className="space-y-2">
-                                        <label className="text-xs font-black text-[#e8b4b4] uppercase tracking-widest">Routine Name</label>
+                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Routine Name</label>
                                         <input
                                             type="text"
                                             value={data.name}
                                             onChange={e => setData('name', e.target.value)}
-                                            className="w-full bg-[#2b1a1a] border border-[#3e2121] rounded-xl px-4 py-3 text-white focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-foreground focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                                             placeholder="e.g. Chest & Triceps"
                                         />
                                         {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name}</p>}
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-xs font-black text-[#e8b4b4] uppercase tracking-widest">Focus</label>
+                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Focus</label>
                                         <input
                                             type="text"
                                             value={data.focus}
                                             onChange={e => setData('focus', e.target.value)}
-                                            className="w-full bg-[#2b1a1a] border border-[#3e2121] rounded-xl px-4 py-3 text-white focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-foreground focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                                             placeholder="e.g. Strength"
                                         />
                                         {errors.focus && <p className="text-red-400 text-xs mt-1">{errors.focus}</p>}
                                     </div>
                                     <div className="space-y-2 md:col-span-2">
-                                        <label className="text-xs font-black text-[#e8b4b4] uppercase tracking-widest">Scheduled Day</label>
+                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Scheduled Day</label>
                                         <div className="grid grid-cols-4 md:grid-cols-7 gap-2">
                                             {days.map(day => (
                                                 <button
@@ -466,8 +466,8 @@ export default function Routines({ routines, exercises }: Props) {
                                                     type="button"
                                                     onClick={() => setData('scheduled_date', data.scheduled_date === day ? '' : day)}
                                                     className={`px-2 py-2 rounded-lg text-xs font-bold border transition-all ${data.scheduled_date === day
-                                                            ? 'bg-primary text-white border-primary'
-                                                            : 'bg-[#1c0f0f] text-[#e8b4b4] border-[#3e2121] hover:border-primary/50'
+                                                            ? 'bg-primary text-primary-foreground border-primary'
+                                                            : 'bg-background text-muted-foreground border-border hover:border-primary/50'
                                                         }`}
                                                 >
                                                     {day.slice(0, 3)}
@@ -479,7 +479,7 @@ export default function Routines({ routines, exercises }: Props) {
 
                                 <div className="space-y-4 mb-8">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-xs font-black text-[#e8b4b4] uppercase tracking-widest">Exercises</label>
+                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Exercises</label>
                                         <button
                                             type="button"
                                             onClick={handleAddExerciseRow}
@@ -491,7 +491,7 @@ export default function Routines({ routines, exercises }: Props) {
                                     </div>
 
                                     {data.exercises.map((exercise, index) => (
-                                        <div key={index} className="bg-[#2b1a1a]/50 border border-[#3e2121] rounded-xl p-4 animate-in fade-in slide-in-from-top-2">
+                                        <div key={index} className="bg-card/50 border border-border rounded-xl p-4 animate-in fade-in slide-in-from-top-2">
                                             <div className="flex justify-between items-start gap-4 mb-3">
                                                 <div className="flex-1">
                                                     <input
@@ -499,7 +499,7 @@ export default function Routines({ routines, exercises }: Props) {
                                                         list={`exercises-list-${index}`}
                                                         value={exercise.name}
                                                         onChange={e => handleExerciseChange(index, 'name', e.target.value)}
-                                                        className="w-full bg-[#1c0f0f] border border-[#3e2121] rounded-lg px-3 py-2 text-sm text-white focus:border-primary outline-none"
+                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:border-primary outline-none"
                                                         placeholder="Exercise Name"
                                                     />
                                                     <datalist id={`exercises-list-${index}`}>
@@ -520,7 +520,7 @@ export default function Routines({ routines, exercises }: Props) {
                                                         type="number"
                                                         value={exercise.target_sets}
                                                         onChange={e => handleExerciseChange(index, 'target_sets', e.target.value)}
-                                                        className="w-full bg-[#1c0f0f] border border-[#3e2121] rounded-lg px-3 py-2 text-xs text-white focus:border-primary outline-none"
+                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
                                                         placeholder="Sets"
                                                     />
                                                 </div>
@@ -529,7 +529,7 @@ export default function Routines({ routines, exercises }: Props) {
                                                         type="text"
                                                         value={exercise.target_reps}
                                                         onChange={e => handleExerciseChange(index, 'target_reps', e.target.value)}
-                                                        className="w-full bg-[#1c0f0f] border border-[#3e2121] rounded-lg px-3 py-2 text-xs text-white focus:border-primary outline-none"
+                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
                                                         placeholder="Reps (e.g. 8-12)"
                                                     />
                                                 </div>
@@ -538,7 +538,7 @@ export default function Routines({ routines, exercises }: Props) {
                                                         type="text"
                                                         value={exercise.target_weight}
                                                         onChange={e => handleExerciseChange(index, 'target_weight', e.target.value)}
-                                                        className="w-full bg-[#1c0f0f] border border-[#3e2121] rounded-lg px-3 py-2 text-xs text-white focus:border-primary outline-none"
+                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
                                                         placeholder="Weight (kg)"
                                                     />
                                                 </div>
@@ -547,7 +547,7 @@ export default function Routines({ routines, exercises }: Props) {
                                                         type="text"
                                                         value={exercise.notes}
                                                         onChange={e => handleExerciseChange(index, 'notes', e.target.value)}
-                                                        className="w-full bg-[#1c0f0f] border border-[#3e2121] rounded-lg px-3 py-2 text-xs text-white focus:border-primary outline-none"
+                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
                                                         placeholder="Notes"
                                                     />
                                                 </div>
@@ -556,8 +556,8 @@ export default function Routines({ routines, exercises }: Props) {
                                     ))}
 
                                     {data.exercises.length === 0 && (
-                                        <div className="text-center py-8 border-2 border-dashed border-[#3e2121] rounded-xl">
-                                            <p className="text-[#e8b4b4] text-sm mb-2">No exercises added yet.</p>
+                                        <div className="text-center py-8 border-2 border-dashed border-border rounded-xl">
+                                            <p className="text-muted-foreground text-sm mb-2">No exercises added yet.</p>
                                             <button
                                                 type="button"
                                                 onClick={handleAddExerciseRow}
@@ -570,7 +570,7 @@ export default function Routines({ routines, exercises }: Props) {
                                 </div>
                             </form>
 
-                            <div className="p-6 border-t border-[#3e2121] bg-[#2b1a1a] flex justify-end gap-3">
+                            <div className="p-6 border-t border-border bg-card flex justify-end gap-3">
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -578,14 +578,14 @@ export default function Routines({ routines, exercises }: Props) {
                                         setEditingRoutineId(null);
                                         reset();
                                     }}
-                                    className="px-6 py-2 rounded-xl font-bold text-[#e8b4b4] hover:text-white transition-colors"
+                                    className="px-6 py-2 rounded-xl font-bold text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={submit}
                                     disabled={processing}
-                                    className="bg-primary hover:bg-primary-hover text-white px-8 py-2 rounded-xl font-black transition-all shadow-lg hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-2 rounded-xl font-black transition-all shadow-lg hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {processing ? 'Saving...' : (editingRoutineId ? 'Update Routine' : 'Create Routine')}
                                 </button>

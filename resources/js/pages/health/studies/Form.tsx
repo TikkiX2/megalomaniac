@@ -48,7 +48,7 @@ export default function StudyForm({ study: studyProp, people, providers, conditi
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">{isEditing ? 'Editar estudio' : 'Nuevo estudio'}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{isEditing ? 'Editar estudio' : 'Nuevo estudio'}</h1>
                 </div>
 
                 <form onSubmit={submit} className="flex flex-col gap-4">
@@ -151,7 +151,7 @@ export default function StudyForm({ study: studyProp, people, providers, conditi
                         <Button type="button" variant="outline" asChild>
                             <Link href={health.studies.index().url}>Cancelar</Link>
                         </Button>
-                        <Button type="submit" disabled={processing} className="bg-primary text-white font-bold">
+                        <Button type="submit" disabled={processing} className="bg-primary text-primary-foreground font-bold">
                             {isEditing ? 'Guardar cambios' : 'Crear estudio'}
                         </Button>
                     </div>

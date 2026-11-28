@@ -215,7 +215,7 @@ export default function WeekDayColumn({
                         {day.is_today && (
                             <span
                                 aria-hidden="true"
-                                className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-white uppercase"
+                                className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-primary-foreground uppercase"
                             >
                                 Hoy
                             </span>

@@ -174,7 +174,7 @@ export default function Tomorrow({
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 md:p-6">
                 <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                     <div className="flex flex-col gap-1">
-                        <h2 className="text-xl font-black tracking-tight text-white">{target === 'today' ? 'Hoy' : 'Mañana'}</h2>
+                        <h2 className="text-xl font-black tracking-tight text-foreground">{target === 'today' ? 'Hoy' : 'Mañana'}</h2>
                         <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{fechaLarga}</span>
                     </div>
                     <div className="flex gap-2" role="group" aria-label="Día a planificar">

@@ -71,7 +71,7 @@ export default function MomentCard({
                             <>
                                 {moment.title !== null &&
                                     moment.title !== '' && (
-                                        <h3 className="text-sm font-semibold text-white/90">
+                                        <h3 className="text-sm font-semibold text-foreground/90">
                                             {moment.title}
                                         </h3>
                                     )}
@@ -99,7 +99,7 @@ export default function MomentCard({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="size-11 text-muted-foreground hover:text-white/90"
+                                className="size-11 text-muted-foreground hover:text-foreground/90"
                                 aria-label="Editar momento"
                                 onClick={() => onEdit(moment)}
                             >
@@ -127,7 +127,7 @@ export default function MomentCard({
 
                 {!moment.locked && (
                     <>
-                        <p className="mt-1 text-[15px] leading-relaxed whitespace-pre-wrap text-white/80">
+                        <p className="mt-1 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground/80">
                             {moment.body}
                         </p>
 

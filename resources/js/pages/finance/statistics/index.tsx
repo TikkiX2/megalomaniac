@@ -51,7 +51,7 @@ export default function StatisticsIndex({ currencies, currentCurrencyId, filters
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 p-6 lg:p-8 animate-in fade-in duration-700">
                 <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
                     <div>
-                        <h2 className="text-3xl font-black tracking-tight text-white lg:text-4xl">
+                        <h2 className="text-3xl font-black tracking-tight text-foreground lg:text-4xl">
                             Financial Analytics</h2>
                         <p className="mt-1 text-base font-medium text-primary">
                             Visualizing your path to freedom.
@@ -60,17 +60,17 @@ export default function StatisticsIndex({ currencies, currentCurrencyId, filters
                 </div>
 
                 {/* Filters */}
-                <div className="rounded-2xl bg-[#2b1a1a] border border-[#3e2121] p-6">
+                <div className="rounded-2xl bg-card border border-border p-6">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <select
                             value={filters.currency_id}
-                            className="bg-[#1c0f0f] border-[#3e2121] text-white rounded-lg px-3 py-2 text-sm"
+                            className="bg-background border-border text-foreground rounded-lg px-3 py-2 text-sm"
                             onChange={(e) => {/* Handle change */ }}
                         >
                             {currencies.map(c => <option key={c.id} value={c.id}>{c.code}</option>)}
                         </select>
-                        <input type="date" value={filters.date_from} className="bg-[#1c0f0f] border-[#3e2121] text-white rounded-lg px-3 py-2 text-sm" />
-                        <input type="date" value={filters.date_to} className="bg-[#1c0f0f] border-[#3e2121] text-white rounded-lg px-3 py-2 text-sm" />
+                        <input type="date" value={filters.date_from} className="bg-background border-border text-foreground rounded-lg px-3 py-2 text-sm" />
+                        <input type="date" value={filters.date_to} className="bg-background border-border text-foreground rounded-lg px-3 py-2 text-sm" />
                     </div>
                 </div>
 
@@ -88,17 +88,17 @@ export default function StatisticsIndex({ currencies, currentCurrencyId, filters
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     {/* Expenses by Category List (Basic for now) */}
-                    <div className="rounded-2xl bg-[#2b1a1a] border border-[#3e2121] p-6 shadow-xl">
-                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-white">Expenses by Category</h3>
+                    <div className="rounded-2xl bg-card border border-border p-6 shadow-xl">
+                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-foreground">Expenses by Category</h3>
                         <div className="flex flex-col gap-4">
                             {stats.expenses_by_category.length > 0 ? (
                                 stats.expenses_by_category.map((item, idx) => (
                                     <div key={idx} className="flex flex-col gap-2">
-                                        <div className="flex justify-between items-center text-sm font-bold text-white">
+                                        <div className="flex justify-between items-center text-sm font-bold text-foreground">
                                             <span>{item.name}</span>
                                             <span>{item.total.toLocaleString()}</span>
                                         </div>
-                                        <div className="h-2 w-full rounded-full bg-[#1c0f0f]">
+                                        <div className="h-2 w-full rounded-full bg-background">
                                             <div
                                                 className="h-full rounded-full transition-all duration-1000"
                                                 style={{
@@ -110,18 +110,18 @@ export default function StatisticsIndex({ currencies, currentCurrencyId, filters
                                     </div>
                                 ))
                             ) : (
-                                <p className="text-center text-[#e8b4b4] italic text-sm">No expense data for this period.</p>
+                                <p className="text-center text-muted-foreground italic text-sm">No expense data for this period.</p>
                             )}
                         </div>
                     </div>
 
                     {/* Monthly Trend List */}
-                    <div className="rounded-2xl bg-[#2b1a1a] border border-[#3e2121] p-6 shadow-xl">
-                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-white">Monthly Trend</h3>
+                    <div className="rounded-2xl bg-card border border-border p-6 shadow-xl">
+                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-foreground">Monthly Trend</h3>
                         <div className="flex flex-col gap-4">
                             {stats.monthly_trend.map((item, idx) => (
-                                <div key={idx} className="flex items-center justify-between border-b border-[#3e2121]/30 pb-3 last:border-0">
-                                    <span className="text-sm font-bold text-white">{item.month}</span>
+                                <div key={idx} className="flex items-center justify-between border-b border-border/30 pb-3 last:border-0">
+                                    <span className="text-sm font-bold text-foreground">{item.month}</span>
                                     <div className="flex gap-4 text-xs font-black uppercase tracking-tighter">
                                         <span className="text-primary">In: {item.income.toLocaleString()}</span>
                                         <span className="text-rose-400">Out: {item.expenses.toLocaleString()}</span>
@@ -133,7 +133,7 @@ export default function StatisticsIndex({ currencies, currentCurrencyId, filters
 
                     {/* Cashflow Chart Rojizo */}
                     <div className="rounded-2xl bg-card border border-border p-6 shadow-xl lg:col-span-2">
-                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-white flex items-center gap-2">
+                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
                             <span className="material-symbols-outlined text-primary">trending_up</span>
                             Cashflow · Rojizo
                         </h3>
@@ -162,18 +162,18 @@ export default function StatisticsIndex({ currencies, currentCurrencyId, filters
                     </div>
 
                     {/* Debt Summary */}
-                    <div className="rounded-2xl bg-[#2b1a1a] border border-[#3e2121] p-6 shadow-xl lg:col-span-2">
-                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-white">Debt Amortization Summary</h3>
+                    <div className="rounded-2xl bg-card border border-border p-6 shadow-xl lg:col-span-2">
+                        <h3 className="mb-6 text-sm font-black uppercase tracking-widest text-foreground">Debt Amortization Summary</h3>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="flex flex-col gap-1 rounded-xl bg-[#1c0f0f]/50 p-6 border border-[#3e2121]/50">
-                                <span className="text-xs font-black uppercase tracking-widest text-[#e8b4b4]">Paid</span>
+                            <div className="flex flex-col gap-1 rounded-xl bg-background/50 p-6 border border-border/50">
+                                <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">Paid</span>
                                 <span className="text-2xl font-black text-primary">{(stats.debt_summary?.paid || 0).toLocaleString()}</span>
                             </div>
-                            <div className="flex flex-col gap-1 rounded-xl bg-[#1c0f0f]/50 p-6 border border-[#3e2121]/50 text-orange-400">
+                            <div className="flex flex-col gap-1 rounded-xl bg-background/50 p-6 border border-border/50 text-orange-400">
                                 <span className="text-xs font-black uppercase tracking-widest">Remaining</span>
                                 <span className="text-2xl font-black">{(stats.debt_summary?.remaining || 0).toLocaleString()}</span>
                             </div>
-                            <div className="flex flex-col gap-1 rounded-xl bg-[#1c0f0f]/50 p-6 border border-[#3e2121]/50 text-white">
+                            <div className="flex flex-col gap-1 rounded-xl bg-background/50 p-6 border border-border/50 text-foreground">
                                 <span className="text-xs font-black uppercase tracking-widest">Total Liability</span>
                                 <span className="text-2xl font-black">{(stats.debt_summary?.total || 0).toLocaleString()}</span>
                             </div>

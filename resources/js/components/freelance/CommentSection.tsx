@@ -108,20 +108,20 @@ export default function CommentSection({ project, comments }: CommentSectionProp
 
     return (
         <div className="space-y-6">
-            <Card className="bg-[#2B1A1A] border-[#3E2121] text-white">
+            <Card className="bg-card border-border text-foreground">
                 <CardHeader>
-                    <CardTitle className="text-lg text-white">Comentarios ({comments.length})</CardTitle>
+                    <CardTitle className="text-lg text-foreground">Comentarios ({comments.length})</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     {/* Add Comment */}
                     <div className="flex gap-4">
                         <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-[#1C0F0F] text-[#E8B4B4] border border-[#3E2121]">
+                            <AvatarFallback className="bg-background text-muted-foreground border border-border">
                                 {auth.user.name[0]}
                             </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 space-y-2">
-                            <div className="border border-[#3E2121] rounded-md focus-within:ring-1 focus-within:ring-primary transition-all bg-[#1C0F0F] overflow-hidden">
+                            <div className="border border-border rounded-md focus-within:ring-1 focus-within:ring-primary transition-all bg-background overflow-hidden">
                                 <RichTextEditor
                                     value={newComment}
                                     onChange={setNewComment}
@@ -134,7 +134,7 @@ export default function CommentSection({ project, comments }: CommentSectionProp
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setReplyTo(null)}
-                                        className="text-[#E8B4B4] hover:bg-white/5 hover:text-white"
+                                        className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                                     >
                                         Cancelar Respuesta
                                     </Button>
@@ -143,7 +143,7 @@ export default function CommentSection({ project, comments }: CommentSectionProp
                                     size="sm"
                                     onClick={handleSubmit}
                                     disabled={processing || isEmpty}
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-[0_0_15px_rgba(239,68,68,0.25)] disabled:opacity-50"
+                                    className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold glow-primary disabled:opacity-50"
                                 >
                                     <Send className="h-4 w-4 mr-2" />
                                     {processing ? 'Enviando…' : replyTo ? 'Responder' : 'Comentar'}
@@ -155,7 +155,7 @@ export default function CommentSection({ project, comments }: CommentSectionProp
                         </div>
                     </div>
 
-                    <Separator className="my-6 bg-[#3E2121]" />
+                    <Separator className="my-6 bg-muted" />
 
                     {/* List Comments */}
                     <div className="space-y-8">
@@ -196,12 +196,12 @@ function CommentItem({
         <div className={`flex gap-4 ${isReply ? 'ml-12' : ''}`}>
             <Avatar className="h-8 w-8">
                 <AvatarImage src={comment.user.profile_photo_url} />
-                <AvatarFallback className="bg-[#1C0F0F] text-[#E8B4B4] border border-[#3E2121]">{comment.user.name[0]}</AvatarFallback>
+                <AvatarFallback className="bg-background text-muted-foreground border border-border">{comment.user.name[0]}</AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-2">
                 <div className="flex items-center justify-between">
                     <div>
-                        <span className="text-sm font-semibold text-white">{comment.user.name}</span>
+                        <span className="text-sm font-semibold text-foreground">{comment.user.name}</span>
                         <span className="text-xs text-muted-foreground ml-2">
                             {new Date(comment.created_at).toLocaleString()}
                         </span>
@@ -210,7 +210,7 @@ function CommentItem({
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="h-6 w-6 text-muted-foreground hover:text-white hover:bg-white/5"
+                            className="h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-foreground/5"
                             onClick={() => onReply(comment.id)}
                         >
                             <CornerDownRight className="h-3 w-3" />
@@ -228,7 +228,7 @@ function CommentItem({
                     </div>
                 </div>
 
-                <div className="text-sm text-[#E8B4B4]">
+                <div className="text-sm text-muted-foreground">
                     <RichTextEditor value={comment.content} readOnly className="border-0 p-0 shadow-none bg-transparent" />
                 </div>
 

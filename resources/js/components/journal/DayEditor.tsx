@@ -106,7 +106,7 @@ export default function DayEditor({ date, day }: DayEditorProps) {
 
             {day === null && (
                 <div className="flex flex-col gap-1">
-                    <h2 className="text-lg font-semibold text-white/90">
+                    <h2 className="text-lg font-semibold text-foreground/90">
                         ¿Qué querés recordar de hoy?
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -147,7 +147,7 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                             ? 'Contenido privado'
                             : 'Escribí lo que quieras recordar…'
                     }
-                    className="min-h-40 resize-y border-border bg-card text-[15px] leading-relaxed text-white/90"
+                    className="min-h-40 resize-y border-border bg-card text-[15px] leading-relaxed text-foreground/90"
                 />
                 {!locked && (
                     <p className="text-[11px] text-muted-foreground">

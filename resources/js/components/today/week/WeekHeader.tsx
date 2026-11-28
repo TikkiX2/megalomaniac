@@ -84,7 +84,7 @@ export default function WeekHeader({ week, view, onViewChange }: Props) {
                             aria-pressed={view === option.value}
                             className={`h-11 rounded-md px-3 text-xs font-black transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
                                 view === option.value
-                                    ? 'bg-primary text-white'
+                                    ? 'bg-primary text-primary-foreground'
                                     : 'text-muted-foreground hover:text-foreground'
                             }`}
                         >

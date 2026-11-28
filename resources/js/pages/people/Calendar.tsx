@@ -88,7 +88,7 @@ export default function PeopleCalendar({ people: peopleList, keyDates }: any) {
             <div className="grid gap-6 p-4 md:p-6 lg:grid-cols-[2fr_1fr] animate-in fade-in duration-700">
                 <div className="flex flex-col gap-4 bg-card border border-border rounded-xl p-4">
                     <div className="flex items-center justify-between">
-                        <h1 className="text-lg font-bold capitalize text-white">{monthName}</h1>
+                        <h1 className="text-lg font-bold capitalize text-foreground">{monthName}</h1>
                         <div className="flex gap-1">
                             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCurrent(new Date(year, month - 1, 1))}>
                                 <ChevronLeft className="h-4 w-4" />
@@ -107,7 +107,7 @@ export default function PeopleCalendar({ people: peopleList, keyDates }: any) {
                             <div key={index} className={`min-h-24 p-1 flex flex-col gap-1 ${day == null ? 'bg-muted/30' : 'bg-card'}`}>
                                 {day != null && (
                                     <>
-                                        <span className="text-xs font-bold h-6 w-6 flex items-center justify-center rounded-full text-white/80">{day}</span>
+                                        <span className="text-xs font-bold h-6 w-6 flex items-center justify-center rounded-full text-foreground/80">{day}</span>
                                         {entriesForDay(day).map((entry) => (
                                             <Link
                                                 key={entry.id}
@@ -138,7 +138,7 @@ export default function PeopleCalendar({ people: peopleList, keyDates }: any) {
                         >
                             <Cake className="h-4 w-4 text-primary" />
                             <div className="flex-1">
-                                <p className="text-sm font-medium text-white">{entry.label}</p>
+                                <p className="text-sm font-medium text-foreground">{entry.label}</p>
                                 <p className="text-xs text-muted-foreground">{entry.personName}</p>
                             </div>
                             <Badge variant="outline" className="border-primary/30 text-primary text-[10px] font-black">

@@ -41,7 +41,7 @@ export default function JournalCalendar({
                         <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                             Diario
                         </p>
-                        <h1 className="text-xl font-semibold text-white/90">
+                        <h1 className="text-xl font-semibold text-foreground/90">
                             Calendario
                         </h1>
                     </div>
@@ -66,7 +66,7 @@ export default function JournalCalendar({
                             </Link>
                         </Button>
 
-                        <p className="flex-1 text-center text-sm font-semibold text-white/90 first-letter:uppercase">
+                        <p className="flex-1 text-center text-sm font-semibold text-foreground/90 first-letter:uppercase">
                             {formatMonth(month)}
                         </p>
 
@@ -105,7 +105,7 @@ export default function JournalCalendar({
                                 'flex items-center gap-2 text-sm tabular-nums',
                                 streak === 0
                                     ? 'text-muted-foreground'
-                                    : 'text-white/90',
+                                    : 'text-foreground/90',
                             )}
                             aria-label="Racha del diario"
                         >

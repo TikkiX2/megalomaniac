@@ -19,7 +19,7 @@ export default function PeopleTimeline({ interactions }: any) {
             <Head title="Historial social" />
             <div className="flex h-full flex-col gap-6 p-4 md:p-6 animate-in fade-in duration-700">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">Historial social</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Historial social</h1>
                     <p className="text-muted-foreground">Todas tus interacciones, agrupadas por mes.</p>
                 </div>
 
@@ -35,7 +35,7 @@ export default function PeopleTimeline({ interactions }: any) {
                                 <div key={item.id} className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-b-0">
                                     <CalendarClock className="h-4 w-4 text-primary" />
                                     <div className="flex-1">
-                                        <p className="text-sm text-white font-medium">{item.title || 'Interacción'}</p>
+                                        <p className="text-sm text-foreground font-medium">{item.title || 'Interacción'}</p>
                                         <p className="text-xs text-muted-foreground">
                                             {new Date(item.occurred_at).toLocaleDateString('es-ES')} · {item.channel}
                                         </p>

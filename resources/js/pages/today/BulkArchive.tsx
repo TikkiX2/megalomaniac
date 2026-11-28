@@ -44,7 +44,7 @@ export default function BulkArchive() {
         <>
             <Head title="Archivo masivo" />
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
-                <h2 className="text-xl font-black text-white">Archivo masivo</h2>
+                <h2 className="text-xl font-black text-foreground">Archivo masivo</h2>
                 <Select value={filter} onValueChange={setFilter}>
                     <SelectTrigger className="bg-card border-border"><SelectValue /></SelectTrigger>
                     <SelectContent>

@@ -55,7 +55,7 @@ export default function JournalReview({
                         Diario
                     </p>
                     <div className="flex items-baseline justify-between gap-3">
-                        <h1 className="text-xl font-semibold text-white/90">
+                        <h1 className="text-xl font-semibold text-foreground/90">
                             Repaso
                         </h1>
                         <p className="text-[11px] text-muted-foreground">
@@ -81,7 +81,7 @@ export default function JournalReview({
 
                     {onThisDay.length === 0 ? (
                         <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center">
-                            <p className="text-sm font-semibold text-white/90">
+                            <p className="text-sm font-semibold text-foreground/90">
                                 Todavía no hay memorias de este día
                             </p>
                             <p className="mt-1 text-[13px] text-muted-foreground">
@@ -127,7 +127,7 @@ export default function JournalReview({
 
                     {random === null ? (
                         <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center">
-                            <p className="text-sm font-semibold text-white/90">
+                            <p className="text-sm font-semibold text-foreground/90">
                                 Nada para revivir todavía
                             </p>
                             <p className="mt-1 text-[13px] text-muted-foreground">

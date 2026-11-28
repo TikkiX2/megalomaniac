@@ -106,7 +106,7 @@ export default function MediaDetailFooter({
                     type="button"
                     onClick={onSave}
                     disabled={busy || loading || !ready}
-                    className="shadow-[0_0_18px_rgba(239,68,68,0.25)]"
+                    className="glow-primary"
                 >
                     {saving && (
                         <Loader2 aria-hidden className="h-4 w-4 animate-spin" />

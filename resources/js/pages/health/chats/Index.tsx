@@ -75,7 +75,7 @@ export default function HealthChatsIndex({
             <div className="flex h-full animate-in flex-col gap-6 p-4 duration-700 fade-in md:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-white">
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
                             Chats de salud
                         </h1>
                         <p className="text-muted-foreground">
@@ -136,7 +136,7 @@ export default function HealthChatsIndex({
                         <Button
                             onClick={createChat}
                             disabled={creating}
-                            className="bg-primary font-bold text-white"
+                            className="bg-primary font-bold text-primary-foreground"
                         >
                             <Plus className="mr-2 h-4 w-4" /> Nuevo chat de
                             salud
@@ -154,7 +154,7 @@ export default function HealthChatsIndex({
                                     <Button
                                         onClick={createChat}
                                         disabled={creating}
-                                        className="bg-primary font-bold text-white"
+                                        className="bg-primary font-bold text-primary-foreground"
                                     >
                                         <Plus className="mr-2 h-4 w-4" /> Nuevo
                                         chat de salud
@@ -170,12 +170,12 @@ export default function HealthChatsIndex({
                                         href={
                                             ChatController.show(thread.id).url
                                         }
-                                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/5"
+                                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-foreground/5"
                                     >
                                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
                                             <MessageCircle className="h-4 w-4" />
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate font-bold text-white">
+                                        <span className="min-w-0 flex-1 truncate font-bold text-foreground">
                                             {thread.title}
                                         </span>
                                         <Badge

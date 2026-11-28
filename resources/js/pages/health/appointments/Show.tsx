@@ -25,7 +25,7 @@ export default function AppointmentShow({ appointment: appointmentProp }: any) {
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-white">{appointment.title}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{appointment.title}</h1>
                 </div>
 
                 <Card className="bg-card border-border">
@@ -35,28 +35,28 @@ export default function AppointmentShow({ appointment: appointmentProp }: any) {
                     <CardContent className="grid gap-4 md:grid-cols-2">
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Fecha y hora</p>
-                            <p className="flex items-center gap-2 font-semibold text-white">
+                            <p className="flex items-center gap-2 font-semibold text-foreground">
                                 <Calendar className="h-4 w-4 text-primary" />
                                 {appointment.scheduled_at ? new Date(appointment.scheduled_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
                             </p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Estado</p>
-                            <p className="font-semibold text-white">{STATUS_LABELS[appointment.status] ?? appointment.status}</p>
+                            <p className="font-semibold text-foreground">{STATUS_LABELS[appointment.status] ?? appointment.status}</p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Persona</p>
-                            <p className="font-semibold text-white">
+                            <p className="font-semibold text-foreground">
                                 {appointment.person ? `${appointment.person.first_name ?? ''} ${appointment.person.last_name ?? ''}`.trim() : '—'}
                             </p>
                         </div>
                         <div>
                             <p className="text-xs uppercase text-muted-foreground">Profesional</p>
-                            <p className="font-semibold text-white">{appointment.provider?.name ?? '—'}</p>
+                            <p className="font-semibold text-foreground">{appointment.provider?.name ?? '—'}</p>
                         </div>
                         <div className="md:col-span-2">
                             <p className="text-xs uppercase text-muted-foreground">Notas</p>
-                            <p className="text-white/80 whitespace-pre-wrap">{appointment.notes ?? '—'}</p>
+                            <p className="text-foreground/80 whitespace-pre-wrap">{appointment.notes ?? '—'}</p>
                         </div>
                     </CardContent>
                 </Card>
@@ -71,7 +71,7 @@ export default function AppointmentShow({ appointment: appointmentProp }: any) {
                                 {media.map((m: any) => (
                                     <li key={m.id} className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2">
                                         <Paperclip className="h-4 w-4 shrink-0 text-primary" />
-                                        <span className="min-w-0 flex-1 truncate text-sm text-white/90">{m.file_name}</span>
+                                        <span className="min-w-0 flex-1 truncate text-sm text-foreground/90">{m.file_name}</span>
                                         <a
                                             href={health.appointments.attachments.download([appointment.id, m.id]).url}
                                             className="text-primary hover:underline"

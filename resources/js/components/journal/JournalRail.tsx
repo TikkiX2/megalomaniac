@@ -40,7 +40,7 @@ export default function JournalRail({
                     </p>
                     <Link
                         href={`/diario/calendario?month=${month}`}
-                        className="rounded-sm text-[11px] text-muted-foreground transition-colors outline-none hover:text-white/90 focus-visible:ring-3 focus-visible:ring-primary/40"
+                        className="rounded-sm text-[11px] text-muted-foreground transition-colors outline-none hover:text-foreground/90 focus-visible:ring-3 focus-visible:ring-primary/40"
                     >
                         Ver calendario
                     </Link>
@@ -52,7 +52,7 @@ export default function JournalRail({
             <section
                 className={cn(
                     'flex items-center gap-3 rounded-lg border border-border bg-card/60 p-3',
-                    streak === 0 ? 'text-muted-foreground' : 'text-white/90',
+                    streak === 0 ? 'text-muted-foreground' : 'text-foreground/90',
                 )}
                 aria-label="Racha del diario"
             >
@@ -89,7 +89,7 @@ export default function JournalRail({
                         </p>
                         <Link
                             href="/diario/repaso"
-                            className="rounded-sm text-[11px] text-muted-foreground transition-colors outline-none hover:text-white/90 focus-visible:ring-3 focus-visible:ring-primary/40"
+                            className="rounded-sm text-[11px] text-muted-foreground transition-colors outline-none hover:text-foreground/90 focus-visible:ring-3 focus-visible:ring-primary/40"
                         >
                             Ver repaso
                         </Link>
@@ -110,7 +110,7 @@ export default function JournalRail({
                             >
                                 {onThisDay.date.slice(0, 4)}
                             </time>
-                            <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-white/80">
+                            <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-foreground/80">
                                 {onThisDay.excerpt || 'Sin texto'}
                             </p>
                         </Link>

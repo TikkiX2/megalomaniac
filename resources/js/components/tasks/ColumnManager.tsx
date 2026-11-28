@@ -303,7 +303,7 @@ export function ColumnMenu({
                         size="icon"
                         aria-label={`Opciones de ${column.label}`}
                         disabled={busy}
-                        className="h-6 w-6 text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                        className="h-6 w-6 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                     >
                         <MoreHorizontal className="h-3.5 w-3.5" />
                     </Button>
@@ -406,7 +406,7 @@ export function ColumnMenu({
                             variant="destructive"
                             disabled={busy}
                             onClick={handleDelete}
-                            className="bg-destructive text-white font-bold"
+                            className="bg-destructive text-destructive-foreground font-bold"
                         >
                             Eliminar columna
                         </Button>

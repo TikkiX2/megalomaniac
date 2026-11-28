@@ -50,31 +50,31 @@ export default function ClientForm({ client, people }: ClientFormProps) {
 
             <div className="flex h-full flex-col gap-6 p-4 md:p-6 max-w-2xl mx-auto w-full animate-in fade-in duration-700">
                 <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" asChild className="bg-[#2b1a1a] border-[#3e2121] text-[#e8b4b4] hover:bg-white/5">
+                    <Button variant="outline" size="icon" asChild className="bg-card border-border text-muted-foreground hover:bg-foreground/5">
                         <Link href={freelance.clients.index().url}>
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-white">
+                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
                             {isEditing ? `Editar: ${client.name}` : 'Nuevo Cliente'}
                         </h1>
                     </div>
                 </div>
 
                 <form onSubmit={submit}>
-                    <Card className="bg-[#2b1a1a] border-[#3e2121] text-white">
+                    <Card className="bg-card border-border text-foreground">
                         <CardHeader>
-                            <CardTitle className="text-[#e8b4b4] text-xs uppercase font-black tracking-widest">Información Básica</CardTitle>
+                            <CardTitle className="text-muted-foreground text-xs uppercase font-black tracking-widest">Información Básica</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="name" className="text-white/80">Nombre Completo *</Label>
+                                <Label htmlFor="name" className="text-foreground/80">Nombre Completo *</Label>
                                 <Input
                                     id="name"
                                     value={data.name}
                                     onChange={(e) => setData('name', e.target.value)}
-                                    className="bg-[#1c0f0f] border-[#3e2121]"
+                                    className="bg-background border-border"
                                     placeholder="Juan Pérez"
                                 />
                                 {errors.name && <p className="text-sm text-rose-400">{errors.name}</p>}
@@ -103,74 +103,74 @@ export default function ClientForm({ client, people }: ClientFormProps) {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="email" className="text-white/80">Email</Label>
+                                    <Label htmlFor="email" className="text-foreground/80">Email</Label>
                                     <Input
                                         id="email"
                                         type="email"
                                         value={data.email}
                                         onChange={(e) => setData('email', e.target.value)}
-                                        className="bg-[#1c0f0f] border-[#3e2121]"
+                                        className="bg-background border-border"
                                     />
                                     {errors.email && <p className="text-sm text-rose-400">{errors.email}</p>}
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="phone" className="text-white/80">Teléfono</Label>
+                                    <Label htmlFor="phone" className="text-foreground/80">Teléfono</Label>
                                     <Input
                                         id="phone"
                                         value={data.phone}
                                         onChange={(e) => setData('phone', e.target.value)}
-                                        className="bg-[#1c0f0f] border-[#3e2121]"
+                                        className="bg-background border-border"
                                     />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="company" className="text-white/80">Empresa</Label>
+                                <Label htmlFor="company" className="text-foreground/80">Empresa</Label>
                                 <Input
                                     id="company"
                                     value={data.company}
                                     onChange={(e) => setData('company', e.target.value)}
-                                    className="bg-[#1c0f0f] border-[#3e2121]"
+                                    className="bg-background border-border"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="tax_id" className="text-white/80">Identificación Fiscal (RIT/CUIT/NIT)</Label>
+                                <Label htmlFor="tax_id" className="text-foreground/80">Identificación Fiscal (RIT/CUIT/NIT)</Label>
                                 <Input
                                     id="tax_id"
                                     value={data.tax_id}
                                     onChange={(e) => setData('tax_id', e.target.value)}
-                                    className="bg-[#1c0f0f] border-[#3e2121]"
+                                    className="bg-background border-border"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="address" className="text-white/80">Dirección</Label>
+                                <Label htmlFor="address" className="text-foreground/80">Dirección</Label>
                                 <Textarea
                                     id="address"
                                     value={data.address}
                                     onChange={(e) => setData('address', e.target.value)}
-                                    className="bg-[#1c0f0f] border-[#3e2121]"
+                                    className="bg-background border-border"
                                     rows={2}
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="notes" className="text-white/80">Notas Adicionales</Label>
+                                <Label htmlFor="notes" className="text-foreground/80">Notas Adicionales</Label>
                                 <Textarea
                                     id="notes"
                                     value={data.notes}
                                     onChange={(e) => setData('notes', e.target.value)}
-                                    className="bg-[#1c0f0f] border-[#3e2121]"
+                                    className="bg-background border-border"
                                     rows={3}
                                 />
                             </div>
                         </CardContent>
-                        <CardFooter className="flex justify-end gap-2 border-t border-[#3e2121] pt-6">
-                            <Button variant="ghost" type="button" asChild className="text-[#e8b4b4] hover:bg-white/5">
+                        <CardFooter className="flex justify-end gap-2 border-t border-border pt-6">
+                            <Button variant="ghost" type="button" asChild className="text-muted-foreground hover:bg-foreground/5">
                                 <Link href={freelance.clients.index().url}>Cancelar</Link>
                             </Button>
-                            <Button type="submit" disabled={processing} className="bg-primary text-white font-bold">
+                            <Button type="submit" disabled={processing} className="bg-primary text-primary-foreground font-bold">
                                 <Save className="mr-2 h-4 w-4" />
                                 {isEditing ? 'Actualizar Cliente' : 'Guardar Cliente'}
                             </Button>

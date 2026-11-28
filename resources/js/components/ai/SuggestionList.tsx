@@ -32,12 +32,12 @@ export function SuggestionList({ className }: SuggestionListProps) {
 
     if (loading) {
         return (
-            <div className="rounded-2xl bg-[#2b1a1a] border border-[#3e2121] p-6 shadow-lg">
+            <div className="rounded-2xl bg-card border border-border p-6 shadow-lg">
                 <div className="flex items-center gap-3 mb-4">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
                         <span className="material-symbols-outlined text-[20px]">lightbulb</span>
                     </span>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-white">Sugerencias IA</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Sugerencias IA</h3>
                 </div>
                 <div className="flex items-center gap-3 py-4 justify-center">
                     <Loader2 className="h-4 w-4 text-primary animate-spin" />
@@ -58,7 +58,7 @@ export function SuggestionList({ className }: SuggestionListProps) {
                     <span className="material-symbols-outlined text-[20px]">lightbulb</span>
                 </span>
                 <div>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-white">Sugerencias IA</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Sugerencias IA</h3>
                     <p className="text-[11px] font-bold text-muted-foreground">{suggestions.length} {suggestions.length === 1 ? 'sugerencia activa' : 'sugerencias activas'}</p>
                 </div>
             </div>

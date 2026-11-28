@@ -32,8 +32,8 @@ export default function AppearanceToggleTab({
                     className={cn(
                         'flex items-center rounded-md px-3.5 py-1.5 transition-colors font-bold text-sm',
                         appearance === value
-                            ? 'bg-primary text-white shadow-[0_0_10px_rgba(239,68,68,0.3)]'
-                            : 'text-muted-foreground hover:bg-background hover:text-white',
+                            ? 'bg-primary text-primary-foreground glow-primary'
+                            : 'text-muted-foreground hover:bg-background hover:text-foreground',
                     )}
                 >
                     <Icon className="-ml-1 h-4 w-4" />

@@ -35,7 +35,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             {!isChatRoute && (
                 <Link
                     href="/ai/chat"
-                    className="fixed right-4 bottom-24 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 transition-all hover:scale-105 hover:bg-primary/90 active:scale-95 md:right-6 md:bottom-6"
+                    className="fixed right-4 bottom-24 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-105 hover:bg-primary/90 active:scale-95 md:right-6 md:bottom-6"
                     aria-label="Abrir chat IA"
                 >
                     <MessageSquare className="h-6 w-6" />
