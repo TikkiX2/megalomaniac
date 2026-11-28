@@ -29,12 +29,17 @@ class User extends Authenticatable
         'height',
         'target_weight',
         'timezone',
+        'ui_theme',
         'ai_provider_url',
         'ai_provider_key',
         'ai_model',
         'ai_embeddings_model',
         'ai_enabled',
         'tavily_api_key',
+    ];
+
+    protected $attributes = [
+        'ui_theme' => 'ember',
     ];
 
     /**
