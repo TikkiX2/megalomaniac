@@ -24,7 +24,8 @@ html[data-theme='metro'] {
     --chart-3: #7a7a7a;
     --chart-4: #f2b134;
     --chart-5: #a78bfa;
-    --font-sans: 'Segoe UI', system-ui, -apple-system, 'Instrument Sans', sans-serif;
+    --font-sans:
+        'Segoe UI', system-ui, -apple-system, 'Instrument Sans', sans-serif;
     --sidebar: #0b0b0b;
     --sidebar-foreground: #ffffff;
     --sidebar-primary: #00b7c3;
@@ -35,11 +36,21 @@ html[data-theme='metro'] {
     --sidebar-ring: #00b7c3;
 }
 
-html[data-theme='metro'] :where(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+html[data-theme='metro']
+    :where(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
     border-radius: 0.125rem;
 }
 
-html[data-theme='metro'] :where(.shadow-xs, .shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+html[data-theme='metro']
+    :where(
+        .shadow-xs,
+        .shadow-sm,
+        .shadow,
+        .shadow-md,
+        .shadow-lg,
+        .shadow-xl,
+        .shadow-2xl
+    ) {
     box-shadow: none;
 }
 
@@ -50,11 +61,16 @@ html[data-theme='metro'] .glow-primary-lg {
 
 html[data-theme='metro'] .metro-shell {
     background:
-        radial-gradient(90% 55% at 12% 0%, rgba(0, 183, 195, 0.09), transparent 58%),
+        radial-gradient(
+            90% 55% at 12% 0%,
+            rgba(0, 183, 195, 0.09),
+            transparent 58%
+        ),
         #0b0b0b;
 }
 
-html[data-theme='metro'] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+html[data-theme='metro']
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
@@ -96,12 +112,75 @@ html[data-theme='metro'] :where(a, button, input, select, textarea, [tabindex]):
     color: var(--foreground);
 }
 
+.metro-start__pan {
+    scrollbar-width: none;
+}
+
+.metro-start__pan::-webkit-scrollbar {
+    display: none;
+}
+
+.console-menu--metro {
+    background:
+        radial-gradient(
+            90% 55% at 12% 0%,
+            rgba(0, 183, 195, 0.12),
+            transparent 58%
+        ),
+        #0b0b0b;
+}
+
+.console-menu--metro[data-state='open'] {
+    animation: metro-menu-in 300ms ease-out;
+}
+
+@keyframes metro-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes metro-tile-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.metro-start__tile {
+    animation: metro-tile-in 320ms ease-out backwards;
+}
+
+.metro-start__tile:hover {
+    transform: translateY(-2px);
+}
+
+.metro-start__tile:active {
+    transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .metro-tile {
+    .metro-tile,
+    .metro-start__tile {
         transition: none !important;
     }
 
-    .metro-tile:active {
+    .console-menu--metro,
+    .metro-start__tile {
+        animation: none !important;
+    }
+
+    .metro-start__tile:hover,
+    .metro-start__tile:active {
         transform: none;
     }
 }

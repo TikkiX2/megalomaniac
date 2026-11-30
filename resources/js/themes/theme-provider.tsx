@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { DEFAULT_THEME, isThemeId, THEMES } from './registry';
 import type { ThemeId } from './types';
+import { clearConsoleMenuSeen } from './use-console-menu';
 
 type ThemeContextValue = {
     theme: ThemeId;
@@ -27,7 +28,9 @@ function readInitialTheme(initialTheme?: string): ThemeId {
         }
     }
 
-    return initialTheme && isThemeId(initialTheme) ? initialTheme : DEFAULT_THEME;
+    return initialTheme && isThemeId(initialTheme)
+        ? initialTheme
+        : DEFAULT_THEME;
 }
 
 function focusThemePicker(attempt = 0): void {
@@ -92,8 +95,7 @@ export function ThemeProvider({
                 auth?: { user?: { ui_theme?: string } | null };
             };
             const stored = props.auth?.user?.ui_theme;
-            const next =
-                stored && isThemeId(stored) ? stored : DEFAULT_THEME;
+            const next = stored && isThemeId(stored) ? stored : DEFAULT_THEME;
 
             setThemeState((current) => (current === next ? current : next));
         });
@@ -136,6 +138,7 @@ export function ThemeProvider({
                     document.querySelector<HTMLElement>('#theme-content')
                         ?.scrollTop ?? 0,
             };
+            clearConsoleMenuSeen(next);
             setThemeState(next);
 
             router.put(

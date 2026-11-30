@@ -1,0 +1,419 @@
+import { Link } from '@inertiajs/react';
+import { X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, RefObject } from 'react';
+import {
+    findActiveArea,
+    findActiveItem,
+    navAreas,
+} from '@/lib/navigation-areas';
+import type { NavArea, NavAreaItem } from '@/lib/navigation-areas';
+import { cn } from '@/lib/utils';
+import { logout } from '@/routes';
+import { ConsoleMenu } from '../console-menu';
+import { itemIcon } from '../item-icons';
+import { systemArea, systemItems } from '../system-items';
+import { useClock } from '../use-clock';
+import Ps3Wave from './wave';
+
+type Ps3Category = {
+    key: string;
+    title: string;
+    icon: NavArea['icon'];
+};
+
+const categories: Ps3Category[] = [
+    ...navAreas.map((area) => ({
+        key: area.key,
+        title: area.title,
+        icon: area.icon,
+    })),
+    { key: systemArea.key, title: systemArea.title, icon: systemArea.icon },
+];
+
+function Ps3MenuItem({
+    title,
+    href,
+    active,
+    onNavigate,
+    logoutItem,
+}: {
+    title: string;
+    href?: string;
+    active: boolean;
+    onNavigate: () => void;
+    logoutItem?: boolean;
+}) {
+    const Icon = href ? itemIcon(href) : systemArea.icon;
+    const className = cn(
+        'ps3-menu__item flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm',
+        active ? 'text-foreground' : 'text-muted-foreground',
+    );
+
+    if (logoutItem) {
+        return (
+            <Link
+                href={logout()}
+                as="button"
+                data-ps3-item
+                aria-current={active ? 'page' : undefined}
+                onClick={onNavigate}
+                className={className}
+            >
+                {/* eslint-disable-next-line react-hooks/static-components -- itemIcon is a pure href lookup. */}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{title}</span>
+            </Link>
+        );
+    }
+
+    return (
+        <Link
+            href={href ?? '#'}
+            prefetch
+            data-ps3-item
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+            className={className}
+        >
+            {/* eslint-disable-next-line react-hooks/static-components -- itemIcon is a pure href lookup. */}
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{title}</span>
+        </Link>
+    );
+}
+
+function Ps3MenuBody({
+    pathname,
+    activeArea,
+    initialFocusRef,
+    onNavigate,
+}: {
+    pathname: string;
+    activeArea: NavArea | null;
+    initialFocusRef: RefObject<HTMLElement | null>;
+    onNavigate: () => void;
+}) {
+    const clock = useClock();
+    const navRef = useRef<HTMLElement | null>(null);
+    const itemsRef = useRef<HTMLDivElement | null>(null);
+    const categoryRefs = useRef<Array<HTMLButtonElement | null>>([]);
+    const [previewKey, setPreviewKey] = useState<string>(
+        () =>
+            activeArea?.key ??
+            (pathname.startsWith('/settings')
+                ? systemArea.key
+                : navAreas[0].key),
+    );
+    const [itemOffset, setItemOffset] = useState(0);
+
+    const previewArea =
+        navAreas.find((area) => area.key === previewKey) ?? null;
+    const previewSystem = previewKey === systemArea.key;
+    const activeItem = previewArea
+        ? findActiveItem(pathname, previewArea)
+        : null;
+    const previewIndex = categories.findIndex(
+        (category) => category.key === previewKey,
+    );
+
+    const syncOffset = useCallback((): void => {
+        const nav = navRef.current;
+        const node = categoryRefs.current[previewIndex];
+
+        if (!nav || !node) {
+            return;
+        }
+
+        const visual = node.offsetLeft - nav.scrollLeft;
+        setItemOffset(Math.max(0, Math.min(visual, nav.clientWidth - 320)));
+    }, [previewIndex]);
+
+    useEffect(() => {
+        const nav = navRef.current;
+        const node = categoryRefs.current[previewIndex];
+
+        if (!nav || !node) {
+            return;
+        }
+
+        const target =
+            node.offsetLeft - nav.clientWidth / 2 + node.clientWidth / 2;
+
+        nav.scrollLeft = Math.max(0, target);
+        syncOffset();
+    }, [previewIndex, syncOffset]);
+
+    const focusCategory = (delta: number): void => {
+        const buttons = categoryRefs.current.filter(
+            (node): node is HTMLButtonElement => node !== null,
+        );
+        const index = buttons.indexOf(
+            document.activeElement as HTMLButtonElement,
+        );
+
+        if (buttons.length === 0) {
+            return;
+        }
+
+        const current = index === -1 ? 0 : index;
+        buttons[(current + delta + buttons.length) % buttons.length]?.focus();
+    };
+
+    const handleCategoryKeyDown = (
+        event: React.KeyboardEvent<HTMLElement>,
+    ): void => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            focusCategory(event.key === 'ArrowRight' ? 1 : -1);
+
+            return;
+        }
+
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            itemsRef.current
+                ?.querySelector<HTMLElement>('[data-ps3-item]')
+                ?.focus();
+        }
+    };
+
+    const itemList: NavAreaItem[] =
+        previewArea?.groups.flatMap((group) => group.items) ?? [];
+
+    const handleItemKeyDown = (
+        event: React.KeyboardEvent<HTMLElement>,
+    ): void => {
+        const links = Array.from(
+            itemsRef.current?.querySelectorAll<HTMLElement>(
+                '[data-ps3-item]',
+            ) ?? [],
+        );
+        const index = links.indexOf(document.activeElement as HTMLElement);
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+
+            if (links.length === 0) {
+                return;
+            }
+
+            const delta = event.key === 'ArrowDown' ? 1 : -1;
+            const current = index === -1 ? 0 : index;
+            links[(current + delta + links.length) % links.length]?.focus();
+
+            return;
+        }
+
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            focusCategory(event.key === 'ArrowRight' ? 1 : -1);
+        }
+    };
+
+    return (
+        <>
+            <Ps3Wave />
+
+            <div className="relative z-10 flex h-full flex-col">
+                <header className="flex items-center justify-between gap-4 px-5 pt-5 md:px-10 md:pt-7">
+                    <div>
+                        <p className="text-[9px] font-semibold tracking-[0.4em] text-muted-foreground/70 uppercase">
+                            Megalomaniac
+                        </p>
+                        <p className="text-xs font-semibold tracking-[0.34em] text-foreground uppercase">
+                            XMB
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <time className="text-xs font-medium text-muted-foreground tabular-nums">
+                            {clock}
+                        </time>
+                        <button
+                            type="button"
+                            onClick={onNavigate}
+                            aria-label="Cerrar XMB"
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    </div>
+                </header>
+
+                <div className="flex min-h-0 flex-1 flex-col justify-center gap-7 pb-10 md:gap-10 md:pb-16">
+                    <nav
+                        ref={navRef}
+                        aria-label="Categorías XMB"
+                        onKeyDown={handleCategoryKeyDown}
+                        onScroll={syncOffset}
+                        className="ps3-menu__categories flex items-end gap-2 overflow-x-auto px-5 py-4 md:gap-5 md:px-10"
+                    >
+                        {categories.map((category, index) => {
+                            const Icon = category.icon;
+                            const isActive = activeArea?.key === category.key;
+                            const isPreview = previewKey === category.key;
+
+                            return (
+                                <button
+                                    key={category.key}
+                                    type="button"
+                                    ref={(node) => {
+                                        categoryRefs.current[index] = node;
+
+                                        if (index === previewIndex) {
+                                            initialFocusRef.current = node;
+                                        }
+                                    }}
+                                    data-preview={
+                                        isPreview ? 'true' : undefined
+                                    }
+                                    data-active={isActive ? 'true' : undefined}
+                                    aria-current={isActive ? 'true' : undefined}
+                                    aria-label={category.title}
+                                    onClick={() => setPreviewKey(category.key)}
+                                    onFocus={() => setPreviewKey(category.key)}
+                                    onMouseEnter={() =>
+                                        setPreviewKey(category.key)
+                                    }
+                                    className="ps3-menu__category flex min-w-20 shrink-0 flex-col items-center gap-2 bg-transparent md:min-w-24"
+                                >
+                                    <span className="ps3-menu__icon flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-muted-foreground md:h-16 md:w-16">
+                                        <Icon className="h-6 w-6" />
+                                    </span>
+                                    <span className="max-w-24 truncate text-[10px] font-medium tracking-wide md:text-[11px]">
+                                        {category.title}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </nav>
+
+                    <section
+                        key={previewKey}
+                        aria-label={
+                            previewSystem
+                                ? systemArea.title
+                                : (previewArea?.title ?? 'Páginas')
+                        }
+                        style={
+                            {
+                                '--ps3-item-offset': `${itemOffset}px`,
+                            } as CSSProperties
+                        }
+                        className="ps3-menu__items px-5 md:px-10"
+                    >
+                        <div className="max-w-md">
+                            <div className="mb-2 flex items-baseline justify-between gap-4">
+                                <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+                                    {previewSystem
+                                        ? systemArea.title
+                                        : previewArea?.title}
+                                </h2>
+                                <span className="text-[10px] font-medium tracking-[0.22em] text-muted-foreground/60 uppercase">
+                                    {previewSystem
+                                        ? `${systemItems.length} accesos`
+                                        : `${itemList.length} accesos`}
+                                </span>
+                            </div>
+
+                            <div
+                                ref={itemsRef}
+                                onKeyDown={handleItemKeyDown}
+                                className="ps3-scroll max-h-[42vh] space-y-0.5 overflow-y-auto pr-2"
+                            >
+                                {previewSystem
+                                    ? systemItems.map((item) => (
+                                          <Ps3MenuItem
+                                              key={item.title}
+                                              title={item.title}
+                                              href={item.href}
+                                              active={
+                                                  item.href
+                                                      ? pathname.startsWith(
+                                                            item.href,
+                                                        )
+                                                      : false
+                                              }
+                                              onNavigate={onNavigate}
+                                              logoutItem={item.logout}
+                                          />
+                                      ))
+                                    : previewArea?.groups.map(
+                                          (group, groupIndex) => (
+                                              <div
+                                                  key={
+                                                      group.label ?? groupIndex
+                                                  }
+                                              >
+                                                  {group.label && (
+                                                      <p className="px-3 pt-3 pb-1 text-[9px] font-semibold tracking-[0.24em] text-muted-foreground/55 uppercase">
+                                                          {group.label}
+                                                      </p>
+                                                  )}
+                                                  {group.items.map((item) => (
+                                                      <Ps3MenuItem
+                                                          key={`${item.href}-${item.title}`}
+                                                          title={item.title}
+                                                          href={item.href}
+                                                          active={
+                                                              activeItem?.href ===
+                                                              item.href
+                                                          }
+                                                          onNavigate={
+                                                              onNavigate
+                                                          }
+                                                      />
+                                                  ))}
+                                              </div>
+                                          ),
+                                      )}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <footer className="hidden items-center gap-5 border-t border-white/5 px-10 py-4 text-[10px] font-medium tracking-[0.16em] text-muted-foreground/55 uppercase md:flex">
+                    <span>← → Categorías</span>
+                    <span>↑ ↓ Páginas</span>
+                    <span>Enter Abrir</span>
+                    <span>Esc Salir</span>
+                </footer>
+            </div>
+        </>
+    );
+}
+
+export function Ps3Menu({
+    open,
+    onOpenChange,
+    pathname,
+    restoreFocusRef,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    pathname: string;
+    restoreFocusRef: RefObject<HTMLButtonElement | null>;
+}) {
+    const initialFocusRef = useRef<HTMLElement | null>(null);
+    const activeArea = findActiveArea(pathname);
+
+    return (
+        <ConsoleMenu
+            open={open}
+            onOpenChange={onOpenChange}
+            theme="ps3"
+            label="XMB"
+            description="Menú de áreas y páginas de Megalomaniac"
+            className="ps3-menu"
+            restoreFocusRef={restoreFocusRef}
+            initialFocusRef={initialFocusRef}
+        >
+            <Ps3MenuBody
+                pathname={pathname}
+                activeArea={activeArea}
+                initialFocusRef={initialFocusRef}
+                onNavigate={() => onOpenChange(false)}
+            />
+        </ConsoleMenu>
+    );
+}
