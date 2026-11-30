@@ -38,6 +38,8 @@ mínima con el botón de inicio, reloj, usuario y ajustes. Ember no cambia.
 - Entrada: fade/zoom de 380 ms. Cambio de categoría: la lista entra con un
   desplazamiento corto. Al abrir una página el menú se cierra y el contenido
   queda visible.
+- La oleada usa gradientes suaves sin `filter: blur` y una sola capa animada.
+  Las capas borrosas de 140vmax bajaban el menú a ~4 fps en hardware lento.
 - Móvil: categorías en scroll horizontal y lista vertical debajo.
 
 ### Wii Menu
