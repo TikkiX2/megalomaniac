@@ -2,10 +2,13 @@
 
 namespace App\Ai\Support;
 
+use App\Concerns\SanitizesUtf8;
 use Illuminate\Support\Str;
 
 class MarkdownToYoopta
 {
+    use SanitizesUtf8;
+
     /**
      * Convert simple Markdown text into Yoopta v4 block data keyed by block id.
      *
@@ -13,6 +16,7 @@ class MarkdownToYoopta
      */
     public static function convert(string $markdown): array
     {
+        $markdown = self::sanitizeUtf8String($markdown);
         $blocks = [];
         $lines = preg_split('/\R/', trim($markdown)) ?: [];
         $order = 0;

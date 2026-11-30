@@ -51,6 +51,46 @@ it('creates, reads, updates and deletes personal projects', function () {
     expect(Project::withTrashed()->find($project->id)->trashed())->toBeTrue();
 });
 
+it('filters personal tasks by completion flag and done column', function () {
+    $user = User::factory()->create();
+
+    ProjectTask::create([
+        'user_id' => $user->id,
+        'project_id' => null,
+        'title' => 'Terminada',
+        'status' => 'Done',
+        'is_done' => true,
+        'is_archived' => false,
+        'sort_order' => 1,
+    ]);
+
+    ProjectTask::create([
+        'user_id' => $user->id,
+        'project_id' => null,
+        'title' => 'Pendiente',
+        'status' => 'Pending',
+        'is_done' => false,
+        'is_archived' => false,
+        'sort_order' => 2,
+    ]);
+
+    MegalomaniacServer::actingAs($user)
+        ->tool(PersonalTaskReadTool::class, ['done' => true])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json
+            ->has('records', 1)
+            ->where('records.0.title', 'Terminada')
+            ->etc());
+
+    MegalomaniacServer::actingAs($user)
+        ->tool(PersonalTaskReadTool::class, ['status' => 'done'])
+        ->assertOk()
+        ->assertStructuredContent(fn ($json) => $json
+            ->has('records', 1)
+            ->where('records.0.title', 'Terminada')
+            ->etc());
+});
+
 it('creates, updates and deletes standalone personal tasks', function () {
     $user = User::factory()->create();
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Tasks;
 
+use App\Concerns\SanitizesUtf8;
 use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Models\TaskBoardColumn;
@@ -13,11 +14,14 @@ use InvalidArgumentException;
 
 class TaskService
 {
+    use SanitizesUtf8;
+
     /**
      * @param  array<string, mixed>  $data
      */
     public function create(User $user, array $data, ?string $projectType = null): ProjectTask
     {
+        $data = self::sanitizeUtf8($data);
         $title = trim((string) ($data['title'] ?? ''));
 
         if ($title === '') {
@@ -51,6 +55,8 @@ class TaskService
     public function update(User $user, ProjectTask $task, array $data, ?string $projectType = null): ProjectTask
     {
         $this->assertOwner($user, $task);
+
+        $data = self::sanitizeUtf8($data);
 
         $movesProject = array_key_exists('project_id', $data);
         $targetProject = $movesProject

@@ -42,6 +42,7 @@ class RuntimeAgent implements Agent, Conversational, HasTools
 
         Reglas:
         - Trabajá solo con los datos reales del usuario (usá las herramientas disponibles).
+        - Los resultados de herramientas de turnos anteriores pueden estar desactualizados: si el informe depende del estado actual de tareas, proyectos o salud, volvé a consultarlos en esta ejecución.
         - No inventes datos; si falta información, decilo en el informe.
         - Las acciones de escritura quedan pendientes de aprobación del usuario; mencionalo si proponés alguna.
         - Si necesitás preguntarle algo al usuario (AskUserTool), hacelo SOLO, sin ningún otro tool_call en el mismo bloque: primero la pregunta, y recién después de su respuesta la acción.
@@ -59,7 +60,9 @@ class RuntimeAgent implements Agent, Conversational, HasTools
 
         $map = [
             'tasks_query' => 'tasks',
+            'task_query' => 'tasks', // legacy key stored by older agent definitions
             'workout_query' => 'workout',
+            'gym_query' => 'workout', // legacy key
             'finance_query' => 'finance',
             'nutrition_query' => 'nutrition',
             'grocery_query' => 'grocery',

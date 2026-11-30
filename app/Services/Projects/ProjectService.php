@@ -2,6 +2,7 @@
 
 namespace App\Services\Projects;
 
+use App\Concerns\SanitizesUtf8;
 use App\Models\Client;
 use App\Models\Currency;
 use App\Models\Project;
@@ -12,6 +13,8 @@ use InvalidArgumentException;
 
 class ProjectService
 {
+    use SanitizesUtf8;
+
     public function __construct(protected ProjectTypeService $types) {}
 
     /**
@@ -19,6 +22,7 @@ class ProjectService
      */
     public function create(User $user, array $data): Project
     {
+        $data = self::sanitizeUtf8($data);
         $type = $data['type'] ?? null;
 
         if (! in_array($type, ['personal', 'freelance'], true)) {
@@ -58,6 +62,8 @@ class ProjectService
     public function update(User $user, Project $project, array $data): Project
     {
         $this->assertOwnership($user, $project);
+
+        $data = self::sanitizeUtf8($data);
 
         if (array_key_exists('client_id', $data) && $data['client_id']) {
             $this->assertClientOwnership($user, (int) $data['client_id']);

@@ -23,8 +23,10 @@ class PersonalTaskReadTool extends Tool
     {
         return [
             'limit' => $schema->integer()->description('Maximum records to return (default: 20)')->min(1)->max(100),
-            'status' => $schema->string()->description('Filter by status: Pending, In Progress, Done, Archived'),
+            'status' => $schema->string()->description('Filter by board column key (Pending, In Progress, Done, Cancelled, Postponed), case-insensitive'),
             'priority' => $schema->string()->description('Filter by priority: low, medium, high'),
+            'done' => $schema->boolean()->description('Filter by completion flag: true for done, false for pending'),
+            'include_archived' => $schema->boolean()->description('Include archived tasks (default: false)'),
         ];
     }
 
@@ -44,16 +46,24 @@ class PersonalTaskReadTool extends Tool
             })
             ->with(['properties', 'project']);
 
+        if (! $request->boolean('include_archived')) {
+            $query->where('is_archived', false);
+        }
+
         $status = $request->get('status');
 
-        if ($status) {
-            $query->where('status', $status);
+        if (filled($status)) {
+            $query->whereRaw('LOWER(status) = ?', [mb_strtolower((string) $status)]);
+        }
+
+        if ($request->get('done') !== null) {
+            $query->where('is_done', $request->boolean('done'));
         }
 
         $priority = $request->get('priority');
 
-        if ($priority) {
-            $query->where('priority', $priority);
+        if (filled($priority)) {
+            $query->whereRaw('LOWER(priority) = ?', [mb_strtolower((string) $priority)]);
         }
 
         $tasks = $query->latest()->limit($limit)->get();

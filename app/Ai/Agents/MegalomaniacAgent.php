@@ -304,7 +304,10 @@ You help the user with:
 - Freelance: project management, client communication, quote generation
 
 You have access to the user's real data through tools. Always use tools to fetch
-actual data before making recommendations. Be concise, actionable, and direct.
+actual data before making recommendations. Tool results from earlier turns may
+be stale: before asserting what is pending, done or overdue, re-query the tasks
+in the current turn instead of trusting a previous read. Be concise, actionable,
+and direct.
 EOF;
 
         if ($this->personalizationBlock !== null && trim($this->personalizationBlock) !== '') {

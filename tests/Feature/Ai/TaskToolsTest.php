@@ -49,6 +49,54 @@ it('lists pending tasks with a summary', function () {
         ->and(collect($payload['tasks'])->firstWhere('title', 'Pagar impuestos')['scope'])->toBe('personal');
 });
 
+it('returns done tasks when filtering by a done status', function () {
+    $user = User::factory()->create();
+    personalTask($user, ['title' => 'Terminada', 'status' => 'Done', 'is_done' => true]);
+    personalTask($user, ['title' => 'Pendiente', 'status' => 'Pending', 'is_done' => false]);
+
+    $payload = json_decode((string) (new TaskQueryTool($user))->handle(new Request([
+        'status' => 'Done',
+    ])), true);
+
+    expect($payload['tasks'])->toHaveCount(1)
+        ->and($payload['tasks'][0]['title'])->toBe('Terminada')
+        ->and($payload['summary']['done'])->toBe(1)
+        ->and($payload['summary']['pending'])->toBe(1);
+});
+
+it('matches task status and priority case-insensitively', function () {
+    $user = User::factory()->create();
+    personalTask($user, ['title' => 'Hecha', 'status' => 'Done', 'is_done' => true, 'priority' => 'High']);
+    personalTask($user, ['title' => 'Abierta', 'status' => 'Pending', 'is_done' => false, 'priority' => 'High']);
+
+    $byStatus = json_decode((string) (new TaskQueryTool($user))->handle(new Request([
+        'status' => 'done',
+    ])), true);
+
+    expect($byStatus['tasks'])->toHaveCount(1)
+        ->and($byStatus['tasks'][0]['title'])->toBe('Hecha');
+
+    $byPriority = json_decode((string) (new TaskQueryTool($user))->handle(new Request([
+        'priority' => 'high',
+        'include_done' => true,
+    ])), true);
+
+    expect($byPriority['tasks'])->toHaveCount(2);
+});
+
+it('never includes archived tasks even when done tasks are requested', function () {
+    $user = User::factory()->create();
+    personalTask($user, ['title' => 'Vigente', 'status' => 'Done', 'is_done' => true]);
+    personalTask($user, ['title' => 'Archivada', 'status' => 'Done', 'is_done' => true, 'is_archived' => true]);
+
+    $payload = json_decode((string) (new TaskQueryTool($user))->handle(new Request([
+        'include_done' => true,
+    ])), true);
+
+    expect($payload['tasks'])->toHaveCount(1)
+        ->and($payload['tasks'][0]['title'])->toBe('Vigente');
+});
+
 it('filters by scope, overdue, due window and search', function () {
     $user = User::factory()->create();
     $project = Project::factory()->for($user)->create(['name' => 'App']);
@@ -184,6 +232,48 @@ it('rejects moving a task to a foreign project', function () {
 
     expect($result['success'] ?? false)->toBeFalse()
         ->and($task->fresh()->project_id)->toBeNull();
+});
+
+it('does not change the board status when only the description changes', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal']);
+    $task = personalTask($user, [
+        'title' => 'Solo descripción',
+        'project_id' => $project->id,
+        'status' => 'Pending',
+        'is_done' => false,
+    ]);
+
+    $updated = json_decode((string) taskTool($user)->handle(new Request([
+        'action' => 'update_task',
+        'task_id' => $task->id,
+        'description' => 'Texto nuevo',
+    ])), true);
+
+    expect($updated['success'])->toBeTrue()
+        ->and($updated['task']['status'])->toBe('Pending')
+        ->and($updated['task']['is_done'])->toBeFalse()
+        ->and($task->fresh()->status)->toBe('Pending')
+        ->and($task->fresh()->is_done)->toBeFalse();
+});
+
+it('creates tasks when the model sends invalid utf-8 in the description', function () {
+    $user = User::factory()->create();
+    $broken = "Texto \xC3\x28 roto";
+
+    $result = json_decode((string) taskTool($user)->handle(new Request([
+        'action' => 'create_task',
+        'title' => 'Encoding roto',
+        'description' => $broken,
+    ])), true);
+
+    expect($result['success'])->toBeTrue();
+
+    $task = ProjectTask::query()->where('user_id', $user->id)->where('title', 'Encoding roto')->sole();
+    $text = collect($task->description)->first()['value'][0]['children'][0]['text'];
+
+    expect(mb_check_encoding($text, 'UTF-8'))->toBeTrue()
+        ->and($text)->toContain('Texto');
 });
 
 it('converts markdown descriptions into yoopta blocks when the model creates or updates tasks', function () {

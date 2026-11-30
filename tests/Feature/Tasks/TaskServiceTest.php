@@ -130,6 +130,34 @@ it('keeps cancelled and postponed tasks done after a project type change', funct
         ->and($task->fresh()->is_done)->toBeTrue();
 });
 
+it('scrubs invalid utf-8 from task text instead of failing to persist', function () {
+    $user = User::factory()->create();
+    $broken = "texto \xC3\x28 roto";
+
+    $task = app(TaskService::class)->create($user, [
+        'title' => "Tarea \xC3\x28",
+        'description' => ['block' => ['children' => [['text' => $broken]]]],
+    ]);
+
+    $fresh = $task->fresh();
+
+    expect($fresh->exists)->toBeTrue()
+        ->and(mb_check_encoding($fresh->title, 'UTF-8'))->toBeTrue()
+        ->and(json_encode($fresh->description, JSON_THROW_ON_ERROR))->toContain('texto');
+});
+
+it('keeps valid emojis in task text', function () {
+    $user = User::factory()->create();
+
+    $task = app(TaskService::class)->create($user, [
+        'title' => 'Tarea 🚀 lista',
+        'description' => ['block' => ['children' => [['text' => 'Hecho ✅']]]],
+    ]);
+
+    expect($task->fresh()->title)->toBe('Tarea 🚀 lista')
+        ->and($task->fresh()->description['block']['children'][0]['text'])->toBe('Hecho ✅');
+});
+
 it('creates a cancelled task in a project whose board lacks the column', function () {
     $user = User::factory()->create();
     $project = Project::factory()->create(['user_id' => $user->id, 'type' => 'personal']);

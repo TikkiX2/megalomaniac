@@ -33,16 +33,30 @@ class TaskQueryTool implements Tool
 
         $query = (clone $base);
 
-        if (! ($request['include_done'] ?? false)) {
-            $query->where('is_done', false)->where('is_archived', false);
+        $includeArchived = (bool) ($request['include_archived'] ?? false);
+        $includeDone = (bool) ($request['include_done'] ?? false);
+        $status = $request['status'] ?? null;
+        $done = $request['done'] ?? null;
+
+        if (! $includeArchived) {
+            $query->where('is_archived', false);
         }
 
-        if ($status = $request['status'] ?? null) {
-            $query->where('status', $status);
+        // An explicit status already selects the lifecycle column (Done,
+        // Cancelled, Postponed, ...), so the pending-only default must not
+        // hide it. Without a status filter, keep the historical default.
+        if ($done !== null) {
+            $query->where('is_done', (bool) $done);
+        } elseif (! $includeDone && ! filled($status)) {
+            $query->where('is_done', false);
+        }
+
+        if (filled($status)) {
+            $query->whereRaw('LOWER(status) = ?', [mb_strtolower((string) $status)]);
         }
 
         if ($priority = $request['priority'] ?? null) {
-            $query->where('priority', $priority);
+            $query->whereRaw('LOWER(priority) = ?', [mb_strtolower((string) $priority)]);
         }
 
         if ($request['overdue'] ?? false) {
@@ -90,6 +104,7 @@ class TaskQueryTool implements Tool
                 'priority' => $task->priority,
                 'due_date' => $task->due_date?->toDateString(),
                 'is_done' => $task->is_done,
+                'is_archived' => $task->is_archived,
                 'project' => $task->project?->name,
                 'scope' => $task->project_id === null ? 'personal' : 'freelance',
             ])
@@ -100,12 +115,15 @@ class TaskQueryTool implements Tool
             'tasks' => $tasks,
             'summary' => [
                 'pending' => (clone $base)->where('is_done', false)->where('is_archived', false)->count(),
+                'done' => (clone $base)->where('is_done', true)->where('is_archived', false)->count(),
                 'overdue' => (clone $base)->whereNotNull('due_date')
                     ->whereDate('due_date', '<', now()->toDateString())
                     ->where('is_done', false)
+                    ->where('is_archived', false)
                     ->count(),
                 'due_today' => (clone $base)->whereDate('due_date', now()->toDateString())
                     ->where('is_done', false)
+                    ->where('is_archived', false)
                     ->count(),
             ],
         ], JSON_PRETTY_PRINT);
@@ -117,14 +135,16 @@ class TaskQueryTool implements Tool
             'scope' => $schema->string()
                 ->enum(['all', 'personal', 'freelance'])
                 ->description('Limitar a tareas personales o de proyectos freelance'),
-            'status' => $schema->string()->description('Estado exacto, p. ej. Pending, In Progress, To Do, Done'),
-            'priority' => $schema->string()->description('Prioridad: Low, Normal, High, Urgent'),
+            'status' => $schema->string()->description('Estado exacto de la columna del tablero, sin distinguir mayúsculas (Pending, In Progress, Done, Cancelled, Postponed, To Do)'),
+            'priority' => $schema->string()->description('Prioridad: Low, Normal, High, Urgent (sin distinguir mayúsculas)'),
+            'done' => $schema->boolean()->description('Filtrar por completadas (true) o pendientes (false)'),
             'overdue' => $schema->boolean()->description('Solo vencidas'),
             'due_within_days' => $schema->integer()->description('Vencen dentro de N días'),
             'due_before' => $schema->string()->description('Vencen antes de la fecha (YYYY-MM-DD)'),
             'project' => $schema->string()->description('Nombre o ID del proyecto'),
             'search' => $schema->string()->description('Buscar en el título'),
-            'include_done' => $schema->boolean()->description('Incluir completadas')->default(false),
+            'include_done' => $schema->boolean()->description('Incluir completadas en la lista (por defecto solo pendientes cuando no se filtra por estado)')->default(false),
+            'include_archived' => $schema->boolean()->description('Incluir archivadas (por defecto se excluyen)')->default(false),
             'limit' => $schema->integer()->description('Máximo de tareas (1-50)')->default(20),
         ];
     }
