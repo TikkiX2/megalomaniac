@@ -27,7 +27,7 @@ export default function Ps3Shell({ children }: ShellProps) {
 
     return (
         <div className="ps3-shell relative min-h-dvh bg-background text-foreground md:h-dvh md:overflow-hidden">
-            <Ps3Wave />
+            {!menuOpen && <Ps3Wave />}
 
             <div className="relative z-10 flex min-h-dvh flex-col md:h-full md:min-h-0">
                 <a

@@ -65,54 +65,57 @@ html[data-theme='ps3']
         linear-gradient(180deg, #05070a 0%, #061019 48%, #05070a 100%);
 }
 
+/*
+ * Soft gradient ribbons instead of huge blurred layers: a 48px blur over
+ * 140vmax elements re-rasterized the whole viewport every frame and dropped
+ * the menu to ~4 fps on low-end hardware. Only the first layer animates; the
+ * other two stay static so the wave costs almost nothing while it drifts.
+ */
 .ps3-wave__ribbon {
     position: absolute;
-    left: -30%;
-    width: 140vmax;
-    height: 26vmax;
+    width: 78vmax;
+    height: 18vmax;
     border-radius: 50%;
-    filter: blur(48px);
-    transform: translate3d(-12%, 0, 0) rotate(-12deg) scale(1.1);
-    will-change: transform;
+    border: 0;
+    background: radial-gradient(
+        ellipse 58% 52% at 50% 50%,
+        rgba(60, 150, 210, 0.55),
+        transparent 72%
+    );
+    pointer-events: none;
 }
 
 .ps3-wave__ribbon--a {
-    top: 2%;
-    opacity: 0.34;
-    background: linear-gradient(
-        90deg,
-        transparent 5%,
-        #1b6ea8 38%,
-        #7cc8ff 52%,
-        transparent 92%
-    );
-    animation: ps3-drift-a 22s ease-in-out infinite;
+    top: 5%;
+    left: -18%;
+    opacity: 0.5;
+    animation: ps3-drift-a 38s ease-in-out infinite alternate;
 }
 
 .ps3-wave__ribbon--b {
-    top: 38%;
-    opacity: 0.26;
-    background: linear-gradient(
-        90deg,
-        transparent 8%,
-        #0b3a5c 40%,
-        #2b8fbd 55%,
-        transparent 94%
+    top: 39%;
+    left: -10%;
+    width: 84vmax;
+    height: 20vmax;
+    opacity: 0.4;
+    background: radial-gradient(
+        ellipse 58% 52% at 50% 50%,
+        rgba(28, 105, 150, 0.5),
+        transparent 72%
     );
-    animation: ps3-drift-b 26s ease-in-out infinite;
 }
 
 .ps3-wave__ribbon--c {
-    top: 68%;
-    opacity: 0.18;
-    background: linear-gradient(
-        90deg,
-        transparent 10%,
-        #133b5c 42%,
-        #4aa3cc 58%,
-        transparent 96%
+    top: 66%;
+    left: -22%;
+    width: 76vmax;
+    height: 18vmax;
+    opacity: 0.32;
+    background: radial-gradient(
+        ellipse 58% 52% at 50% 50%,
+        rgba(20, 70, 105, 0.45),
+        transparent 72%
     );
-    animation: ps3-drift-c 24s ease-in-out infinite;
 }
 
 .ps3-wave__vignette {
@@ -129,32 +132,11 @@ html[data-theme='ps3']
 }
 
 @keyframes ps3-drift-a {
-    0%,
-    100% {
-        transform: translate3d(-12%, 0, 0) rotate(-12deg) scale(1.08);
+    from {
+        transform: translate3d(-3%, 1%, 0) rotate(-10deg) scale(1);
     }
-    50% {
-        transform: translate3d(10%, -4%, 0) rotate(-4deg) scale(1.22);
-    }
-}
-
-@keyframes ps3-drift-b {
-    0%,
-    100% {
-        transform: translate3d(8%, 0, 0) rotate(8deg) scale(1.16);
-    }
-    50% {
-        transform: translate3d(-10%, 5%, 0) rotate(-2deg) scale(1.04);
-    }
-}
-
-@keyframes ps3-drift-c {
-    0%,
-    100% {
-        transform: translate3d(-6%, 2%, 0) rotate(-6deg) scale(1.2);
-    }
-    50% {
-        transform: translate3d(12%, -3%, 0) rotate(3deg) scale(1.1);
+    to {
+        transform: translate3d(5%, -2%, 0) rotate(-4deg) scale(1.05);
     }
 }
 
