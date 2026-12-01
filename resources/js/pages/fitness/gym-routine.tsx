@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { ModuleAiButton } from '@/components/ai/module-ai-button';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -163,6 +163,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
         loading: boolean;
         error: string;
     } | null>(null);
+    const setSaveTimers = useRef<Record<string, number>>({});
 
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
@@ -206,6 +207,14 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
 
         return () => clearInterval(interval);
     }, [activeWorkout?.started_at]);
+
+    useEffect(() => {
+        const timers = setSaveTimers.current;
+
+        return () => {
+            Object.values(timers).forEach((timer) => window.clearTimeout(timer));
+        };
+    }, []);
 
     const categories = useMemo(() => {
         const base = ['Chest', 'Back', 'Legs', 'Arms', 'Shoulders'];
@@ -281,6 +290,67 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                 }
             });
         }
+    };
+
+    const scheduleSetSave = (
+        workoutExerciseId: number,
+        setNumber: number,
+        row: HTMLElement | null,
+    ): void => {
+        if (!row) {
+            return;
+        }
+
+        const key = `${workoutExerciseId}:${setNumber}`;
+        const pending = setSaveTimers.current[key];
+
+        if (pending) {
+            window.clearTimeout(pending);
+        }
+
+        setSaveTimers.current[key] = window.setTimeout(() => {
+            delete setSaveTimers.current[key];
+
+            const read = (field: string): string =>
+                row.querySelector<HTMLInputElement>(
+                    `[data-set-field="${field}"]`,
+                )?.value ?? '';
+
+            const weight = read('weight');
+            const reps = read('reps');
+            const rpe = read('rpe');
+            const current = activeWorkout?.exercises
+                .find((exercise) => exercise.id === workoutExerciseId)
+                ?.sets.find((entry) => entry.set_number === setNumber);
+            const sameNumber = (saved: unknown, input: string): boolean => {
+                const savedText =
+                    saved === null || saved === undefined ? '' : String(saved);
+
+                if (savedText === '' && input === '') {
+                    return true;
+                }
+
+                const savedNumber = Number(savedText);
+                const inputNumber = Number(input);
+
+                return (
+                    Number.isFinite(savedNumber) &&
+                    Number.isFinite(inputNumber) &&
+                    savedNumber === inputNumber
+                );
+            };
+
+            if (
+                current &&
+                sameNumber(current.weight, weight) &&
+                sameNumber(current.reps, reps) &&
+                sameNumber(current.rpe, rpe)
+            ) {
+                return;
+            }
+
+            handleLogSet(workoutExerciseId, setNumber, { weight, reps, rpe });
+        }, 250);
     };
 
     const handleAddExercise = (exerciseId: number) => {
@@ -493,7 +563,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                     {/* Scrollable Workout Area */}
                     <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8 h-full custom-scrollbar">
                         {/* Routine Info */}
-                        <div className="flex flex-col flex-wrap md:flex-row md:items-end justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-700">
+                        <div className="flex flex-col flex-wrap md:flex-row md:items-end justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
                             <div>
                                 <div className="flex flex-wrap items-center gap-3 mb-2">
                                     <h1 className="text-2xl md:text-4xl font-black text-foreground tracking-tight leading-tight">
@@ -555,7 +625,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                         )}
 
                         {/* Exercise List */}
-                        <div className="space-y-6 max-w-5xl animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+                        <div className="space-y-6 max-w-5xl animate-in fade-in slide-in-from-bottom-8 duration-300">
                             {activeWorkout?.exercises.map((workoutExercise) => {
                                 const pr = workoutExercise.best_weight ?? getPrBadge(workoutExercise.previous);
                                 return (
@@ -626,6 +696,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                                             {workoutExercise.sets.map((set, setIndex) => (
                                                 <div
                                                     key={set.id}
+                                                    data-set-row
                                                     className={`grid grid-cols-[28px_1fr_44px_44px] md:grid-cols-[30px_1fr_1fr_1fr_1fr_40px_40px] gap-2 md:gap-4 items-center rounded-xl p-2 border transition-all ${set.completed
                                                         ? 'bg-primary/5 border-primary/20'
                                                         : 'border-transparent hover:bg-foreground/5'
@@ -648,27 +719,30 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                                                         placeholder="-"
                                                         type="text"
                                                         inputMode="decimal"
+                                                        data-set-field="weight"
                                                         aria-label={`Peso serie ${set.set_number}`}
                                                         defaultValue={set.weight || ''}
-                                                        onBlur={(e) => handleLogSet(workoutExercise.id, set.set_number, { weight: e.target.value })}
+                                                        onBlur={(e) => scheduleSetSave(workoutExercise.id, set.set_number, e.currentTarget.closest<HTMLElement>('[data-set-row]'))}
                                                     />
                                                     <input
                                                         className="bg-muted border-none rounded-lg text-foreground text-center font-bold text-base focus:ring-2 focus:ring-primary py-1.5 h-11 w-full"
                                                         placeholder="-"
                                                         type="text"
                                                         inputMode="numeric"
+                                                        data-set-field="reps"
                                                         aria-label={`Reps serie ${set.set_number}`}
                                                         defaultValue={set.reps || ''}
-                                                        onBlur={(e) => handleLogSet(workoutExercise.id, set.set_number, { reps: e.target.value })}
+                                                        onBlur={(e) => scheduleSetSave(workoutExercise.id, set.set_number, e.currentTarget.closest<HTMLElement>('[data-set-row]'))}
                                                     />
                                                     <input
                                                         className="bg-muted border-none rounded-lg text-foreground text-center font-bold text-base focus:ring-2 focus:ring-primary py-1.5 h-11 w-full"
                                                         placeholder="-"
                                                         type="text"
                                                         inputMode="decimal"
+                                                        data-set-field="rpe"
                                                         aria-label={`RPE serie ${set.set_number}`}
                                                         defaultValue={set.rpe || ''}
-                                                        onBlur={(e) => handleLogSet(workoutExercise.id, set.set_number, { rpe: e.target.value })}
+                                                        onBlur={(e) => scheduleSetSave(workoutExercise.id, set.set_number, e.currentTarget.closest<HTMLElement>('[data-set-row]'))}
                                                     />
                                                     </div>
                                                     <button
@@ -791,7 +865,7 @@ export default function GymRoutine({ exercises: libraryExercises, routines, acti
                     </div>
 
                     {/* Right Sidebar (Quick Library) - Desktop Only */}
-                    <aside className="hidden xl:flex flex-col w-80 bg-background border-l border-border h-full max-h-[calc(100dvh-8rem)] overflow-hidden animate-in slide-in-from-right-8 duration-700">
+                    <aside className="hidden xl:flex flex-col w-80 bg-background border-l border-border h-full max-h-[calc(100dvh-8rem)] overflow-hidden animate-in slide-in-from-right-8 duration-300">
                         <div className="p-6 border-b border-border">
                             <div className="flex items-center justify-between mb-1">
                                 <h3 className="font-black text-foreground uppercase tracking-widest text-sm">Quick Library</h3>
