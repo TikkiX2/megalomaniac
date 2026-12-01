@@ -415,7 +415,7 @@ export default function Routines({ routines, exercises }: Props) {
 
                 {/* Create Routine Modal */}
                 {isCreateModalOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
                         <div className="bg-background border border-border rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-300">
                             <div className="p-6 border-b border-border flex items-center justify-between bg-card">
                                 <h3 className="text-2xl font-black text-foreground">
