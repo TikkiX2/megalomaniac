@@ -84,3 +84,18 @@ test('an invalid stored theme falls back to ember', function () {
         ->assertOk()
         ->assertSee('data-theme="ember"', false);
 });
+
+test('editorial theme can be selected and prepaints', function () {
+    $user = User::factory()->create(['ui_theme' => UiTheme::Ember->value]);
+
+    $this->actingAs($user)
+        ->put(route('appearance.update'), ['theme' => 'editorial'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->ui_theme)->toBe('editorial');
+    expect(UiTheme::tryFrom('editorial')?->isDark())->toBeFalse();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-theme="editorial"', false);
+});

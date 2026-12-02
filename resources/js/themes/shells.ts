@@ -6,4 +6,5 @@ export const shellComponents = {
     ps3: lazy(() => import('./ps3/shell')),
     wii: lazy(() => import('./wii/shell')),
     metro: lazy(() => import('./metro/shell')),
+    editorial: lazy(() => import('./editorial/shell')),
 };

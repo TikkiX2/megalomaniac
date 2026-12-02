@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 
-export type ThemeId = 'ember' | 'ps3' | 'wii' | 'metro';
+export type ThemeId =
+    | 'ember'
+    | 'ps3'
+    | 'wii'
+    | 'metro'
+    | 'editorial';
 
 export type ThemeDefinition = {
     id: ThemeId;

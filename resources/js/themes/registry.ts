@@ -35,6 +35,14 @@ export const THEMES: ThemeDefinition[] = [
         scheme: 'dark',
         preview: { background: '#0b0b0b', card: '#1f1f1f', accent: '#00b7c3' },
     },
+    {
+        id: 'editorial',
+        label: 'Revista',
+        description: 'Papel, tinta y portada editorial.',
+        accent: '#b42318',
+        scheme: 'light',
+        preview: { background: '#f4f0e6', card: '#fbf8f0', accent: '#b42318' },
+    },
 ];
 
 export function isThemeId(value: string): value is ThemeId {

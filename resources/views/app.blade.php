@@ -4,6 +4,7 @@
         : \App\Settings\Enums\UiTheme::Ember;
     $themeColor = match ($uiTheme->value) {
         'wii' => '#eaf4fa',
+        'editorial' => '#f4f0e6',
         'ps3' => '#05070a',
         'metro' => '#0b0b0b',
         default => '#1c0f0f',
@@ -28,7 +29,7 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="{{ $uiTheme->isDark() ? 'black-translucent' : 'default' }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400italic" rel="stylesheet" />
         
         {{-- Material Symbols --}}
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />

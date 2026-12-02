@@ -567,7 +567,7 @@ export default function WeekBoard({
                             role="region"
                             aria-label="Tablero de la semana"
                             tabIndex={0}
-                            className="min-w-0 snap-x snap-mandatory overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none 2xl:snap-none 2xl:overflow-visible 2xl:pb-0"
+                            className="relative min-w-0 snap-x snap-mandatory overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none 2xl:snap-none 2xl:overflow-visible 2xl:pb-0"
                         >
                             <div className="grid auto-cols-[86%] grid-flow-col gap-2 sm:auto-cols-[46%] 2xl:auto-cols-auto 2xl:grid-flow-row 2xl:grid-cols-7">
                                 {days.map((day) => (

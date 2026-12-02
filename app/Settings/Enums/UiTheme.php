@@ -8,6 +8,7 @@ enum UiTheme: string
     case Ps3 = 'ps3';
     case Wii = 'wii';
     case Metro = 'metro';
+    case Editorial = 'editorial';
 
     /** @return list<string> */
     public static function values(): array
@@ -17,6 +18,9 @@ enum UiTheme: string
 
     public function isDark(): bool
     {
-        return $this !== self::Wii;
+        return match ($this) {
+            self::Wii, self::Editorial => false,
+            default => true,
+        };
     }
 }
