@@ -1,6 +1,6 @@
 /* Escritorio 98 — gris de sistema, teal de escritorio y bisel clásico. */
 html[data-theme='w98'] {
-    --background: #008080;
+    --background: #c0c0c0;
     --foreground: #000000;
     --card: #c0c0c0;
     --card-foreground: #000000;
@@ -41,40 +41,43 @@ html[data-theme='w98'] {
 }
 
 /* Radios y sombras modernas fuera. */
-html[data-theme='w98'] :where(
-    .rounded,
-    .rounded-sm,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-2xl,
-    .rounded-3xl,
-    .rounded-full
-) {
+html[data-theme='w98']
+    :where(
+        .rounded,
+        .rounded-sm,
+        .rounded-md,
+        .rounded-lg,
+        .rounded-xl,
+        .rounded-2xl,
+        .rounded-3xl,
+        .rounded-full
+    ) {
     border-radius: 0;
 }
 
-html[data-theme='w98'] :where(
-    .shadow,
-    .shadow-sm,
-    .shadow-md,
-    .shadow-lg,
-    .shadow-xl,
-    .shadow-2xl,
-    .shadow-inner
-) {
+html[data-theme='w98']
+    :where(
+        .shadow,
+        .shadow-sm,
+        .shadow-md,
+        .shadow-lg,
+        .shadow-xl,
+        .shadow-2xl,
+        .shadow-inner
+    ) {
     box-shadow: none;
 }
 
 /* Biseles: elevado por defecto, hundido en foco/activos. */
-html[data-theme='w98'] :where(
-    [data-slot='card'],
-    [data-slot='button'],
-    button,
-    input,
-    select,
-    textarea
-) {
+html[data-theme='w98']
+    :where(
+        [data-slot='card'],
+        [data-slot='button'],
+        button,
+        input,
+        select,
+        textarea
+    ) {
     border-radius: 0;
     box-shadow:
         inset -1px -1px 0 #000000,
@@ -83,7 +86,8 @@ html[data-theme='w98'] :where(
         inset 2px 2px 0 #dfdfdf;
 }
 
-html[data-theme='w98'] :where(button:not(:disabled):active, [data-slot='button']:active) {
+html[data-theme='w98']
+    :where(button:not(:disabled):active, [data-slot='button']:active) {
     box-shadow:
         inset 1px 1px 0 #000000,
         inset -1px -1px 0 #ffffff,
@@ -100,22 +104,13 @@ html[data-theme='w98'] :where(input, textarea, select) {
     background: #ffffff;
 }
 
-html[data-theme='w98'] :where(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    [tabindex]
-):focus-visible {
+html[data-theme='w98']
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 1px dotted #000000;
     outline-offset: -2px;
 }
 
-html[data-theme='w98'] :where(
-    .glow-primary,
-    .glow-primary-lg
-) {
+html[data-theme='w98'] :where(.glow-primary, .glow-primary-lg) {
     box-shadow:
         inset -1px -1px 0 #000000,
         inset 1px 1px 0 #ffffff,
@@ -182,7 +177,12 @@ html[data-theme='w98'] .text-emerald-400 {
             rgba(255, 255, 255, 0.04) 0 2px,
             transparent 2px 6px
         ),
-        radial-gradient(120% 90% at 50% 0%, #0a9a9a 0%, #008080 55%, #006666 100%);
+        radial-gradient(
+            120% 90% at 50% 0%,
+            #0a9a9a 0%,
+            #008080 55%,
+            #006666 100%
+        );
     color: #000000;
 }
 
@@ -282,8 +282,8 @@ html[data-theme='w98'] .text-emerald-400 {
         inset -1px -1px 0 #ffffff,
         inset 2px 2px 0 #808080,
         inset -2px -2px 0 #dfdfdf;
-    background:
-        repeating-conic-gradient(#ffffff 0% 25%, #c0c0c0 0% 50%) 0 0 / 4px 4px;
+    background: repeating-conic-gradient(#ffffff 0% 25%, #c0c0c0 0% 50%) 0 0 /
+        4px 4px;
 }
 
 .w98-task {

@@ -31,9 +31,12 @@ export default function EditorialShell({ children }: ShellProps) {
     const clock = useClock();
     const { menuOpen, setMenuOpen, homeRef } = useConsoleMenu('editorial');
     const settingsActive = pathname.startsWith('/settings');
-    const activeArea = useMemo(() => findActiveArea(pathname), [pathname]);
+    const activeArea = findActiveArea(pathname);
     const today = useMemo(
-        () => dateFormatter.format(new Date()).replace(/^\w/, (c) => c.toUpperCase()),
+        () =>
+            dateFormatter
+                .format(new Date())
+                .replace(/^\w/, (c) => c.toUpperCase()),
         [],
     );
 
@@ -69,10 +72,7 @@ export default function EditorialShell({ children }: ShellProps) {
                         aria-expanded={menuOpen}
                         className="editorial-index-button"
                     >
-                        <AppLogoIcon
-                            className="size-5"
-                            aria-hidden="true"
-                        />
+                        <AppLogoIcon className="size-5" aria-hidden="true" />
                         Índice
                     </button>
 
@@ -115,10 +115,7 @@ export default function EditorialShell({ children }: ShellProps) {
                                 settingsActive && 'is-active',
                             )}
                         >
-                            <Settings
-                                className="size-4"
-                                aria-hidden="true"
-                            />
+                            <Settings className="size-4" aria-hidden="true" />
                         </Link>
                     </div>
                 </div>
@@ -127,14 +124,11 @@ export default function EditorialShell({ children }: ShellProps) {
                     Megalomaniac
                 </Link>
                 <p className="editorial-masthead-tagline">
-                    Entrenamiento, nutrición, dinero y trabajo propio —
-                    edición diaria
+                    Entrenamiento, nutrición, dinero y trabajo propio — edición
+                    diaria
                 </p>
 
-                <nav
-                    aria-label="Secciones"
-                    className="editorial-sections"
-                >
+                <nav aria-label="Secciones" className="editorial-sections">
                     {navAreas.map((area) => (
                         <Link
                             key={area.key}

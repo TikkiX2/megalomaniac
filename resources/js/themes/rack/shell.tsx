@@ -1,6 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Settings } from 'lucide-react';
-import { useMemo } from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -34,9 +33,11 @@ export default function RackShell({ children }: ShellProps) {
     const clock = useClock();
     const { menuOpen, setMenuOpen, homeRef } = useConsoleMenu('rack');
     const settingsActive = pathname.startsWith('/settings');
-    const activeArea = useMemo(() => findActiveArea(pathname), [pathname]);
+    const activeArea = findActiveArea(pathname);
     const channel = activeArea
-        ? String(navAreas.findIndex((area) => area.key === activeArea.key) + 1).padStart(2, '0')
+        ? String(
+              navAreas.findIndex((area) => area.key === activeArea.key) + 1,
+          ).padStart(2, '0')
         : '00';
 
     return (
@@ -63,7 +64,10 @@ export default function RackShell({ children }: ShellProps) {
                             <span className="rack-brand-name">
                                 Megalomaniac
                             </span>
-                            <span className="rack-brand-model" aria-hidden="true">
+                            <span
+                                className="rack-brand-model"
+                                aria-hidden="true"
+                            >
                                 PRO · RACK UNIT
                             </span>
                         </div>
@@ -138,25 +142,24 @@ export default function RackShell({ children }: ShellProps) {
                         </div>
                     </header>
 
-                    <nav
-                        aria-label="Módulos"
-                        className="rack-modules"
-                    >
+                    <nav aria-label="Módulos" className="rack-modules">
                         {navAreas.map((area, index) => (
                             <Link
                                 key={area.key}
                                 href={area.href}
                                 className={cn(
                                     'rack-module',
-                                    activeArea?.key === area.key &&
-                                        'is-active',
+                                    activeArea?.key === area.key && 'is-active',
                                 )}
                             >
                                 <span
                                     className="rack-module-led"
                                     aria-hidden="true"
                                 />
-                                <span className="rack-module-channel" aria-hidden="true">
+                                <span
+                                    className="rack-module-channel"
+                                    aria-hidden="true"
+                                >
                                     {String(index + 1).padStart(2, '0')}
                                 </span>
                                 {area.title}
@@ -173,18 +176,17 @@ export default function RackShell({ children }: ShellProps) {
                                 className="rack-module-led"
                                 aria-hidden="true"
                             />
-                            <span className="rack-module-channel" aria-hidden="true">
+                            <span
+                                className="rack-module-channel"
+                                aria-hidden="true"
+                            >
                                 99
                             </span>
                             Apariencia
                         </Link>
                     </nav>
 
-                    <main
-                        id="theme-content"
-                        tabIndex={-1}
-                        className="rack-bay"
-                    >
+                    <main id="theme-content" tabIndex={-1} className="rack-bay">
                         <div className="rack-bay-header">
                             <span className="rack-bay-channel">
                                 CH {channel}

@@ -597,7 +597,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                     </div>
                                 ) : (
                                     <div className="p-10 flex flex-col items-center justify-center text-center opacity-60">
-                                        <span className="material-symbols-outlined text-border text-5xl mb-3">no_food</span>
+                                        <span className="material-symbols-outlined text-muted-foreground/50 text-5xl mb-3">no_food</span>
                                         <p className="text-muted-foreground text-xs font-black uppercase tracking-widest">Sin alimentos registrados</p>
                                         <button
                                             type="button"

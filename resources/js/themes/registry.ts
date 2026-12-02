@@ -42,6 +42,7 @@ export const THEMES: ThemeDefinition[] = [
         accent: '#b42318',
         scheme: 'light',
         preview: { background: '#f4f0e6', card: '#fbf8f0', accent: '#b42318' },
+        previewStyle: 'editorial',
     },
     {
         id: 'w98',
@@ -50,6 +51,7 @@ export const THEMES: ThemeDefinition[] = [
         accent: '#000080',
         scheme: 'light',
         preview: { background: '#008080', card: '#c0c0c0', accent: '#000080' },
+        previewStyle: 'w98',
     },
     {
         id: 'rack',
@@ -58,6 +60,7 @@ export const THEMES: ThemeDefinition[] = [
         accent: '#e8a33d',
         scheme: 'dark',
         preview: { background: '#1a1a1c', card: '#232326', accent: '#e8a33d' },
+        previewStyle: 'rack',
     },
 ];
 

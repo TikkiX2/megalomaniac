@@ -1,7 +1,11 @@
 import { Link } from '@inertiajs/react';
 import type { RefObject } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
-import { findActiveArea, findActiveItem, navAreas } from '@/lib/navigation-areas';
+import {
+    findActiveArea,
+    findActiveItem,
+    navAreas,
+} from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { ConsoleMenu } from '../console-menu';
@@ -59,14 +63,13 @@ export function EditorialMenu({
             <div className="editorial-menu-frame">
                 <header className="editorial-menu-head">
                     <p className="editorial-menu-kicker">
-                        Megalomaniac <span aria-hidden="true">·</span>{' '}
-                        Sumario
+                        Megalomaniac <span aria-hidden="true">·</span> Sumario
                     </p>
-                    <time className="editorial-menu-clock">
-                        {clock}
-                    </time>
+                    <time className="editorial-menu-clock">{clock}</time>
                     <button
-                        ref={initialFocusRef as React.RefObject<HTMLButtonElement>}
+                        ref={
+                            initialFocusRef as React.RefObject<HTMLButtonElement>
+                        }
                         type="button"
                         onClick={() => onOpenChange(false)}
                         aria-label="Cerrar sumario"
@@ -96,22 +99,27 @@ export function EditorialMenu({
                                 {area.title}
                             </h2>
                             <ul className="editorial-menu-list">
-                                {area.groups.flatMap((group) => group.items).map((item) => (
-                                    <li key={item.href}>
-                                        <Link
-                                            href={item.href}
-                                            data-editorial-href={item.href}
-                                            onClick={() => onOpenChange(false)}
-                                            className={cn(
-                                                'editorial-menu-link',
-                                                activeItem?.href === item.href &&
-                                                    'is-active',
-                                            )}
-                                        >
-                                            {item.title}
-                                        </Link>
-                                    </li>
-                                ))}
+                                {area.groups
+                                    .flatMap((group) => group.items)
+                                    .map((item) => (
+                                        <li key={item.href}>
+                                            <Link
+                                                href={item.href}
+                                                data-editorial-href={item.href}
+                                                onClick={() =>
+                                                    onOpenChange(false)
+                                                }
+                                                className={cn(
+                                                    'editorial-menu-link',
+                                                    activeItem?.href ===
+                                                        item.href &&
+                                                        'is-active',
+                                                )}
+                                            >
+                                                {item.title}
+                                            </Link>
+                                        </li>
+                                    ))}
                             </ul>
                         </section>
                     ))}

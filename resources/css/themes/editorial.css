@@ -25,8 +25,7 @@ html[data-theme='editorial'] {
     --chart-3: #8a7f6a;
     --chart-4: #c9a227;
     --chart-5: #4a5d4f;
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     --font-serif:
         'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia,
         serif;
@@ -45,41 +44,37 @@ html[data-theme='editorial'] {
 }
 
 /* Sin esquinas redondeadas ni sombras: todo es papel plano. */
-html[data-theme='editorial'] :where(
-    .rounded,
-    .rounded-sm,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-2xl,
-    .rounded-3xl,
-    .rounded-full,
-    .rounded-t-lg,
-    .rounded-b-lg
-) {
+html[data-theme='editorial']
+    :where(
+        .rounded,
+        .rounded-sm,
+        .rounded-md,
+        .rounded-lg,
+        .rounded-xl,
+        .rounded-2xl,
+        .rounded-3xl,
+        .rounded-full,
+        .rounded-t-lg,
+        .rounded-b-lg
+    ) {
     border-radius: 0;
 }
 
-html[data-theme='editorial'] :where(
-    .shadow,
-    .shadow-sm,
-    .shadow-md,
-    .shadow-lg,
-    .shadow-xl,
-    .shadow-2xl,
-    .shadow-inner
-) {
+html[data-theme='editorial']
+    :where(
+        .shadow,
+        .shadow-sm,
+        .shadow-md,
+        .shadow-lg,
+        .shadow-xl,
+        .shadow-2xl,
+        .shadow-inner
+    ) {
     box-shadow: none;
 }
 
-html[data-theme='editorial'] :where(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    [tabindex]
-):focus-visible {
+html[data-theme='editorial']
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }

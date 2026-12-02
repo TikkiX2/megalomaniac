@@ -1,6 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Settings } from 'lucide-react';
-import { useMemo } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import {
     DropdownMenu,
@@ -25,12 +24,10 @@ export default function W98Shell({ children }: ShellProps) {
     const clock = useClock();
     const { menuOpen, setMenuOpen, homeRef } = useConsoleMenu('w98');
     const settingsActive = pathname.startsWith('/settings');
-    const activeArea = useMemo(() => findActiveArea(pathname), [pathname]);
-    const activeItem = useMemo(
-        () => (activeArea ? findActiveItem(pathname, activeArea) : null),
-        [activeArea, pathname],
-    );
-    const windowTitle = activeItem?.title ?? activeArea?.title ?? 'Megalomaniac';
+    const activeArea = findActiveArea(pathname);
+    const activeItem = activeArea ? findActiveItem(pathname, activeArea) : null;
+    const windowTitle =
+        activeItem?.title ?? activeArea?.title ?? 'Megalomaniac';
 
     return (
         <div className="w98-shell min-h-dvh">
@@ -61,10 +58,7 @@ export default function W98Shell({ children }: ShellProps) {
             </div>
 
             <footer className="w98-taskbar">
-                <DropdownMenu
-                    open={menuOpen}
-                    onOpenChange={setMenuOpen}
-                >
+                <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                     <DropdownMenuTrigger asChild>
                         <button
                             ref={homeRef}
@@ -122,10 +116,7 @@ export default function W98Shell({ children }: ShellProps) {
                                 </span>
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            className="w98-menu"
-                        >
+                        <DropdownMenuContent align="end" className="w98-menu">
                             <UserMenuContent user={auth.user} />
                         </DropdownMenuContent>
                     </DropdownMenu>

@@ -56,7 +56,10 @@ export default function RatingInput({
                 </div>
             </div>
 
-            <div aria-hidden className="relative flex w-fit gap-1 text-border">
+            <div
+                aria-hidden
+                className="relative flex w-fit gap-1 text-muted-foreground/40"
+            >
                 {STARS.map((star) => (
                     <Star key={star} className="h-5 w-5" />
                 ))}

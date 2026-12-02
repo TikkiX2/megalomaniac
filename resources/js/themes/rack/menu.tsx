@@ -1,7 +1,11 @@
 import { Link } from '@inertiajs/react';
 import type { RefObject } from 'react';
-import { useMemo, useRef } from 'react';
-import { findActiveArea, findActiveItem, navAreas } from '@/lib/navigation-areas';
+import { useRef } from 'react';
+import {
+    findActiveArea,
+    findActiveItem,
+    navAreas,
+} from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { ConsoleMenu } from '../console-menu';
@@ -24,9 +28,9 @@ export function RackPatchbay({
 }) {
     const clock = useClock();
     const initialFocusRef = useRef<HTMLElement | null>(null);
-    const activeArea = useMemo(() => findActiveArea(pathname), [pathname]);
+    const activeArea = findActiveArea(pathname);
     const activeItem = activeArea ? findActiveItem(pathname, activeArea) : null;
-    let firstLinkSeen = false;
+    const firstHref = navAreas[0]?.groups[0]?.items[0]?.href ?? null;
 
     return (
         <ConsoleMenu
@@ -68,8 +72,7 @@ export function RackPatchbay({
                                 <span
                                     className={cn(
                                         'rack-led',
-                                        activeArea?.key === area.key &&
-                                            'is-on',
+                                        activeArea?.key === area.key && 'is-on',
                                     )}
                                     aria-hidden="true"
                                 />
@@ -85,9 +88,8 @@ export function RackPatchbay({
                                         const active =
                                             activeItem?.href === item.href;
                                         const isFirst =
-                                            !firstLinkSeen &&
+                                            item.href === firstHref &&
                                             areaIndex === 0;
-                                        firstLinkSeen = true;
 
                                         return (
                                             <li key={item.href}>
@@ -95,7 +97,9 @@ export function RackPatchbay({
                                                     href={item.href}
                                                     ref={
                                                         isFirst
-                                                            ? (node: HTMLAnchorElement | null) => {
+                                                            ? (
+                                                                  node: HTMLAnchorElement | null,
+                                                              ) => {
                                                                   initialFocusRef.current =
                                                                       node;
                                                               }
@@ -135,7 +139,10 @@ export function RackPatchbay({
                             id="rack-channel-master"
                             className="rack-channel-head"
                         >
-                            <span className="rack-led is-on" aria-hidden="true" />
+                            <span
+                                className="rack-led is-on"
+                                aria-hidden="true"
+                            />
                             <span className="rack-channel-number">MASTER</span>
                             Sistema
                         </h2>

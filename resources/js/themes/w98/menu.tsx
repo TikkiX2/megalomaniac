@@ -9,8 +9,8 @@ import {
     DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { navAreas } from '@/lib/navigation-areas';
-import { logout } from '@/routes';
 import { cn } from '@/lib/utils';
+import { logout } from '@/routes';
 import { itemIcon } from '../item-icons';
 import { systemItems } from '../system-items';
 
@@ -33,10 +33,7 @@ export function W98StartMenu({
             aria-label="Menú Inicio"
         >
             <div className="w98-start-menu-inner">
-                <div
-                    className="w98-start-sidebar"
-                    aria-hidden="true"
-                >
+                <div className="w98-start-sidebar" aria-hidden="true">
                     <strong>Megalomaniac</strong>
                     <span>98</span>
                 </div>
@@ -139,7 +136,9 @@ export function W98StartMenu({
 
                     {systemItems.map((item) => {
                         const Icon = item.icon;
-                        const href = item.logout ? logout() : (item.href ?? '#');
+                        const href = item.logout
+                            ? logout()
+                            : (item.href ?? '#');
 
                         return (
                             <DropdownMenuItem
