@@ -114,3 +114,18 @@ test('w98 theme can be selected and is light', function () {
         ->assertOk()
         ->assertSee('data-theme="w98"', false);
 });
+
+test('rack theme can be selected and is dark', function () {
+    $user = User::factory()->create(['ui_theme' => UiTheme::Ember->value]);
+
+    $this->actingAs($user)
+        ->put(route('appearance.update'), ['theme' => 'rack'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->ui_theme)->toBe('rack');
+    expect(UiTheme::tryFrom('rack')?->isDark())->toBeTrue();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-theme="rack"', false);
+});

@@ -6,7 +6,8 @@ export type ThemeId =
     | 'wii'
     | 'metro'
     | 'editorial'
-    | 'w98';
+    | 'w98'
+    | 'rack';
 
 export type ThemeDefinition = {
     id: ThemeId;

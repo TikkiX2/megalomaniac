@@ -51,6 +51,14 @@ export const THEMES: ThemeDefinition[] = [
         scheme: 'light',
         preview: { background: '#008080', card: '#c0c0c0', accent: '#000080' },
     },
+    {
+        id: 'rack',
+        label: 'Rack',
+        description: 'Panel de rack analógico con LED y ámbar.',
+        accent: '#e8a33d',
+        scheme: 'dark',
+        preview: { background: '#1a1a1c', card: '#232326', accent: '#e8a33d' },
+    },
 ];
 
 export function isThemeId(value: string): value is ThemeId {

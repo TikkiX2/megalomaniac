@@ -10,6 +10,7 @@ enum UiTheme: string
     case Metro = 'metro';
     case Editorial = 'editorial';
     case W98 = 'w98';
+    case Rack = 'rack';
 
     /** @return list<string> */
     public static function values(): array

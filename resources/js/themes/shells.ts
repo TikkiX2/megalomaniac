@@ -8,4 +8,5 @@ export const shellComponents = {
     metro: lazy(() => import('./metro/shell')),
     editorial: lazy(() => import('./editorial/shell')),
     w98: lazy(() => import('./w98/shell')),
+    rack: lazy(() => import('./rack/shell')),
 };

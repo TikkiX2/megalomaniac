@@ -6,6 +6,7 @@
         'wii' => '#eaf4fa',
         'editorial' => '#f4f0e6',
         'w98' => '#008080',
+        'rack' => '#1a1a1c',
         'ps3' => '#05070a',
         'metro' => '#0b0b0b',
         default => '#1c0f0f',
