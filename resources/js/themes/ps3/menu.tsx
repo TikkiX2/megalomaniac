@@ -97,6 +97,7 @@ function Ps3MenuBody({
     const clock = useClock();
     const navRef = useRef<HTMLElement | null>(null);
     const itemsRef = useRef<HTMLDivElement | null>(null);
+    const didInitialScroll = useRef(false);
     const categoryRefs = useRef<Array<HTMLButtonElement | null>>([]);
     const [previewKey, setPreviewKey] = useState<string>(
         () =>
@@ -130,6 +131,14 @@ function Ps3MenuBody({
     }, [previewIndex]);
 
     useEffect(() => {
+        syncOffset();
+    }, [previewIndex, syncOffset]);
+
+    useEffect(() => {
+        if (didInitialScroll.current) {
+            return;
+        }
+
         const nav = navRef.current;
         const node = categoryRefs.current[previewIndex];
 
@@ -137,11 +146,20 @@ function Ps3MenuBody({
             return;
         }
 
-        const target =
-            node.offsetLeft - nav.clientWidth / 2 + node.clientWidth / 2;
+        didInitialScroll.current = true;
 
-        nav.scrollLeft = Math.max(0, target);
-        syncOffset();
+        const left = node.offsetLeft;
+        const right = left + node.offsetWidth;
+        const visible =
+            left >= nav.scrollLeft && right <= nav.scrollLeft + nav.clientWidth;
+
+        if (!visible) {
+            nav.scrollLeft = Math.max(
+                0,
+                left - nav.clientWidth / 2 + node.clientWidth / 2,
+            );
+            syncOffset();
+        }
     }, [previewIndex, syncOffset]);
 
     const focusCategory = (delta: number): void => {
@@ -240,7 +258,7 @@ function Ps3MenuBody({
                     </div>
                 </header>
 
-                <div className="flex min-h-0 flex-1 flex-col justify-center gap-7 pb-10 md:gap-10 md:pb-16">
+                <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-7 pt-6 pb-8 md:gap-9 md:pt-[16vh] md:pb-12">
                     <nav
                         ref={navRef}
                         aria-label="Categorías XMB"
@@ -300,9 +318,9 @@ function Ps3MenuBody({
                                 '--ps3-item-offset': `${itemOffset}px`,
                             } as CSSProperties
                         }
-                        className="ps3-menu__items px-5 md:px-10"
+                        className="ps3-menu__items min-h-0 px-5 md:px-10"
                     >
-                        <div className="max-w-md">
+                        <div className="flex h-full max-w-md flex-col">
                             <div className="mb-2 flex items-baseline justify-between gap-4">
                                 <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
                                     {previewSystem
@@ -319,7 +337,7 @@ function Ps3MenuBody({
                             <div
                                 ref={itemsRef}
                                 onKeyDown={handleItemKeyDown}
-                                className="ps3-scroll max-h-[42vh] space-y-0.5 overflow-y-auto pr-2"
+                                className="ps3-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-2"
                             >
                                 {previewSystem
                                     ? systemItems.map((item) => (
