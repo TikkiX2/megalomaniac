@@ -99,3 +99,18 @@ test('editorial theme can be selected and prepaints', function () {
         ->assertOk()
         ->assertSee('data-theme="editorial"', false);
 });
+
+test('w98 theme can be selected and is light', function () {
+    $user = User::factory()->create(['ui_theme' => UiTheme::Ember->value]);
+
+    $this->actingAs($user)
+        ->put(route('appearance.update'), ['theme' => 'w98'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->ui_theme)->toBe('w98');
+    expect(UiTheme::tryFrom('w98')?->isDark())->toBeFalse();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-theme="w98"', false);
+});

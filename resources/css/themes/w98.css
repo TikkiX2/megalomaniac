@@ -1,0 +1,499 @@
+/* Escritorio 98 — gris de sistema, teal de escritorio y bisel clásico. */
+html[data-theme='w98'] {
+    --background: #008080;
+    --foreground: #000000;
+    --card: #c0c0c0;
+    --card-foreground: #000000;
+    --popover: #c0c0c0;
+    --popover-foreground: #000000;
+    --primary: #000080;
+    --primary-foreground: #ffffff;
+    --secondary: #c0c0c0;
+    --secondary-foreground: #000000;
+    --muted: #c0c0c0;
+    --muted-foreground: #404040;
+    --accent: #000080;
+    --accent-foreground: #ffffff;
+    --destructive: #800000;
+    --destructive-foreground: #ffffff;
+    --border: #808080;
+    --input: #c0c0c0;
+    --ring: #000080;
+    --radius: 0;
+    --chart-1: #000080;
+    --chart-2: #008080;
+    --chart-3: #800080;
+    --chart-4: #ffff00;
+    --chart-5: #008000;
+    --font-sans: Tahoma, 'Segoe UI', Verdana, Geneva, sans-serif;
+    --sidebar: #c0c0c0;
+    --sidebar-foreground: #000000;
+    --sidebar-primary: #000080;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #000080;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #808080;
+    --sidebar-ring: #000080;
+}
+
+html[data-theme='w98'] {
+    color-scheme: light;
+}
+
+/* Radios y sombras modernas fuera. */
+html[data-theme='w98'] :where(
+    .rounded,
+    .rounded-sm,
+    .rounded-md,
+    .rounded-lg,
+    .rounded-xl,
+    .rounded-2xl,
+    .rounded-3xl,
+    .rounded-full
+) {
+    border-radius: 0;
+}
+
+html[data-theme='w98'] :where(
+    .shadow,
+    .shadow-sm,
+    .shadow-md,
+    .shadow-lg,
+    .shadow-xl,
+    .shadow-2xl,
+    .shadow-inner
+) {
+    box-shadow: none;
+}
+
+/* Biseles: elevado por defecto, hundido en foco/activos. */
+html[data-theme='w98'] :where(
+    [data-slot='card'],
+    [data-slot='button'],
+    button,
+    input,
+    select,
+    textarea
+) {
+    border-radius: 0;
+    box-shadow:
+        inset -1px -1px 0 #000000,
+        inset 1px 1px 0 #ffffff,
+        inset -2px -2px 0 #808080,
+        inset 2px 2px 0 #dfdfdf;
+}
+
+html[data-theme='w98'] :where(button:not(:disabled):active, [data-slot='button']:active) {
+    box-shadow:
+        inset 1px 1px 0 #000000,
+        inset -1px -1px 0 #ffffff,
+        inset 2px 2px 0 #808080,
+        inset -2px -2px 0 #dfdfdf;
+}
+
+html[data-theme='w98'] :where(input, textarea, select) {
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #ffffff,
+        inset 2px 2px 0 #000000,
+        inset -2px -2px 0 #dfdfdf;
+    background: #ffffff;
+}
+
+html[data-theme='w98'] :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex]
+):focus-visible {
+    outline: 1px dotted #000000;
+    outline-offset: -2px;
+}
+
+html[data-theme='w98'] :where(
+    .glow-primary,
+    .glow-primary-lg
+) {
+    box-shadow:
+        inset -1px -1px 0 #000000,
+        inset 1px 1px 0 #ffffff,
+        inset -2px -2px 0 #808080,
+        inset 2px 2px 0 #dfdfdf;
+}
+
+html[data-theme='w98'] ::-webkit-scrollbar {
+    width: 16px;
+    height: 16px;
+}
+
+html[data-theme='w98'] ::-webkit-scrollbar-track {
+    background: #c0c0c0;
+    background-image:
+        linear-gradient(45deg, #ffffff 25%, transparent 25%),
+        linear-gradient(-45deg, #ffffff 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ffffff 75%),
+        linear-gradient(-45deg, transparent 75%, #ffffff 75%);
+    background-size: 4px 4px;
+    background-position:
+        0 0,
+        0 2px,
+        2px -2px,
+        -2px 0;
+}
+
+html[data-theme='w98'] ::-webkit-scrollbar-thumb {
+    background: #c0c0c0;
+    box-shadow:
+        inset -1px -1px 0 #000000,
+        inset 1px 1px 0 #ffffff,
+        inset -2px -2px 0 #808080,
+        inset 2px 2px 0 #dfdfdf;
+}
+
+html[data-theme='w98'] .text-rose-400,
+html[data-theme='w98'] .text-rose-500 {
+    color: #800000;
+}
+
+html[data-theme='w98'] .text-orange-400,
+html[data-theme='w98'] .text-orange-500 {
+    color: #9a3412;
+}
+
+html[data-theme='w98'] .text-amber-400 {
+    color: #7a5f00;
+}
+
+html[data-theme='w98'] .text-emerald-400 {
+    color: #006400;
+}
+
+/* ---------- Escritorio ---------- */
+
+.w98-shell {
+    min-height: 100dvh;
+    padding-bottom: 3rem;
+    background-color: #008080;
+    background-image:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.04) 0 2px,
+            transparent 2px 6px
+        ),
+        radial-gradient(120% 90% at 50% 0%, #0a9a9a 0%, #008080 55%, #006666 100%);
+    color: #000000;
+}
+
+.w98-window {
+    margin: 0.75rem;
+    border: 2px solid;
+    border-color: #ffffff #000000 #000000 #ffffff;
+    background: #c0c0c0;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #dfdfdf;
+    min-height: calc(100dvh - 5.5rem);
+    display: flex;
+    flex-direction: column;
+}
+
+@media (min-width: 768px) {
+    .w98-window {
+        margin: 1rem 1rem 0.75rem;
+    }
+}
+
+.w98-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 2px;
+    padding: 0.25rem 0.4rem;
+    background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+    color: #ffffff;
+}
+
+.w98-titlebar-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+}
+
+.w98-titlebar-text {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.w98-window-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 2px;
+    padding: 0.75rem;
+    background: #c0c0c0;
+}
+
+@media (min-width: 768px) {
+    .w98-window-body {
+        padding: 1rem;
+    }
+}
+
+/* ---------- Barra de tareas ---------- */
+
+.w98-taskbar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 3rem;
+    padding: 0.25rem 0.35rem;
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    box-shadow:
+        inset 0 1px 0 #dfdfdf,
+        0 -1px 0 #808080;
+}
+
+.w98-start {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.6rem;
+    background: #c0c0c0;
+    color: #000000;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.w98-start[aria-expanded='true'] {
+    box-shadow:
+        inset 1px 1px 0 #000000,
+        inset -1px -1px 0 #ffffff,
+        inset 2px 2px 0 #808080,
+        inset -2px -2px 0 #dfdfdf;
+    background:
+        repeating-conic-gradient(#ffffff 0% 25%, #c0c0c0 0% 50%) 0 0 / 4px 4px;
+}
+
+.w98-task {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.3rem 0.55rem;
+    background: #c0c0c0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #ffffff,
+        inset 2px 2px 0 #000000,
+        inset -2px -2px 0 #dfdfdf;
+}
+
+.w98-taskbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.w98-taskbar-button {
+    display: inline-flex;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.4rem;
+    background: #c0c0c0;
+    color: #000000;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.w98-taskbar-button.is-active {
+    color: #000080;
+    box-shadow:
+        inset 1px 1px 0 #000000,
+        inset -1px -1px 0 #ffffff,
+        inset 2px 2px 0 #808080,
+        inset -2px -2px 0 #dfdfdf;
+}
+
+.w98-clock {
+    display: none;
+    min-width: 5rem;
+    padding: 0.3rem 0.5rem;
+    background: #c0c0c0;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    box-shadow:
+        inset 1px 1px 0 #808080,
+        inset -1px -1px 0 #ffffff,
+        inset 2px 2px 0 #000000,
+        inset -2px -2px 0 #dfdfdf;
+}
+
+@media (min-width: 480px) {
+    .w98-clock {
+        display: block;
+    }
+}
+
+/* ---------- Menú Inicio ---------- */
+
+.w98-start-menu {
+    width: min(20rem, calc(100vw - 1rem));
+    padding: 3px;
+    border: 2px solid;
+    border-color: #ffffff #000000 #000000 #ffffff;
+    background: #c0c0c0;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #dfdfdf,
+        3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 768px) {
+    .w98-start-menu {
+        width: 20rem;
+    }
+}
+
+.w98-start-menu-inner {
+    display: flex;
+    min-height: 18rem;
+    gap: 3px;
+}
+
+.w98-start-sidebar {
+    display: none;
+    width: 2rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(0deg, #000080 0%, #1084d0 100%);
+    color: #c0c0c0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.9375rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.w98-start-sidebar strong {
+    color: #ffffff;
+    font-weight: 800;
+}
+
+.w98-start-sidebar span {
+    margin-top: 0.5rem;
+    color: #ffff00;
+    font-weight: 800;
+}
+
+@media (min-width: 480px) {
+    .w98-start-sidebar {
+        display: flex;
+    }
+}
+
+.w98-start-items {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    padding: 0.25rem;
+}
+
+.w98-start-label {
+    padding: 0.25rem 0.5rem;
+    color: #404040;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.w98-menu,
+.w98-start-menu [data-slot='dropdown-menu-content'] {
+    min-width: 12rem;
+    padding: 3px;
+    border: 2px solid;
+    border-color: #ffffff #000000 #000000 #ffffff;
+    background: #c0c0c0;
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #dfdfdf,
+        3px 3px 0 rgba(0, 0, 0, 0.35);
+    border-radius: 0;
+}
+
+.w98-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    color: #000000;
+    font-size: 0.875rem;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.w98-menu-item:focus,
+.w98-menu-item[data-highlighted] {
+    background: #000080;
+    color: #ffffff;
+    outline: 1px dotted #ffffff;
+    outline-offset: -2px;
+}
+
+.w98-menu-item[aria-current='page'] {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.w98-menu-item:active {
+    box-shadow: none;
+}
+
+.w98-start-items [role='menuitem'],
+.w98-start-items [role='menuitem'] svg,
+.w98-menu [role='menuitem'],
+.w98-menu [role='menuitem'] svg {
+    box-shadow: none;
+}
+
+.w98-start-items [role='separator'] {
+    margin: 0.35rem 0.25rem;
+    border-color: #808080;
+}
+
+/* Menú de usuario de la barra de tareas. */
+.w98-menu [data-slot='dropdown-menu-content'],
+.w98-menu [role='menu'] {
+    box-shadow:
+        inset -1px -1px 0 #808080,
+        inset 1px 1px 0 #dfdfdf,
+        3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .w98-shell,
+    .w98-titlebar {
+        animation: none !important;
+        transition: none !important;
+    }
+}

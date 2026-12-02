@@ -43,6 +43,14 @@ export const THEMES: ThemeDefinition[] = [
         scheme: 'light',
         preview: { background: '#f4f0e6', card: '#fbf8f0', accent: '#b42318' },
     },
+    {
+        id: 'w98',
+        label: 'Escritorio 98',
+        description: 'Ventanas grises, bisel y barra de tareas.',
+        accent: '#000080',
+        scheme: 'light',
+        preview: { background: '#008080', card: '#c0c0c0', accent: '#000080' },
+    },
 ];
 
 export function isThemeId(value: string): value is ThemeId {

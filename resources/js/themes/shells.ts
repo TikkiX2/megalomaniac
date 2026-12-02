@@ -7,4 +7,5 @@ export const shellComponents = {
     wii: lazy(() => import('./wii/shell')),
     metro: lazy(() => import('./metro/shell')),
     editorial: lazy(() => import('./editorial/shell')),
+    w98: lazy(() => import('./w98/shell')),
 };

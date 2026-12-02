@@ -6,6 +6,7 @@
 @import './themes/wii.css';
 @import './themes/metro.css';
 @import './themes/editorial.css';
+@import './themes/w98.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
