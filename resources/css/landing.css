@@ -2057,7 +2057,8 @@
 }
 
   .landing .fig-labels text[data-i18n='fig.impact'],
-.landing .fig-labels text[data-i18n='fig.force'] {
+.landing .fig-labels text[data-i18n='fig.force'],
+.landing .fig-labels g[data-i18n='fig.force'] {
 
     display: none;
   

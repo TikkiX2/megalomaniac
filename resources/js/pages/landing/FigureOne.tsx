@@ -71,7 +71,7 @@ export default function FigureOne() {
     <path d="M250 208 L120 145 L70 145" strokeWidth="1.2"/>
     <path d="M570 200 L640 135 L690 135" strokeWidth="1.2"/>
     <path d="M504 310 L580 250 L600 250" strokeWidth="1.2"/>
-    <path d="M468 390 L600 456 L620 456" strokeWidth="1.2"/>
+    <path d="M468 390 L600 420" strokeWidth="1.2"/>
 
     {/* CHECKLIST */}
     <rect x="60" y="650" width="250" height="130" strokeWidth="2"/>
@@ -92,7 +92,10 @@ export default function FigureOne() {
     <text x="50" y="136" fontSize="14" data-i18n="fig.a">{t('fig.a')}</text>
     <text x="600" y="126" fontSize="14" data-i18n="fig.b">{t('fig.b')}</text>
     <text x="600" y="238" fontSize="10" data-i18n="fig.impact">{t('fig.impact')}</text>
-    <text x="620" y="456" fontSize="10" data-i18n="fig.force">{t('fig.force')}</text>
+    <g data-i18n="fig.force">
+      <rect x="590" y="410" width="100" height="14" fill="#0B0806" />
+      <text x="600" y="420" fontSize="10" data-i18n="fig.force">{t('fig.force')}</text>
+    </g>
     <text x="404" y="222" fontSize="13">47°</text>
     <text x="70" y="642" fontSize="12" data-i18n="fig.inset">{t('fig.inset')}</text>
     <text x="96" y="702" fontSize="11" data-i18n="fig.check1">{t('fig.check1')}</text>
