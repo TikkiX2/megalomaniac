@@ -1,7 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { useTranslation } from '@/lib/i18n';
 import { login, register } from '@/routes';
+import Coupon from './landing/Coupon';
+import Directives from './landing/Directives';
 import FigureOne from './landing/FigureOne';
+import LandingForm from './landing/LandingForm';
+import LiveFeed from './landing/LiveFeed';
+import Procedure from './landing/Procedure';
 import LocaleSwitcher from './landing/LocaleSwitcher';
 import MinistrySeal from './landing/MinistrySeal';
 import Ticker from './landing/Ticker';
@@ -88,70 +93,7 @@ export default function Welcome({
                             </h1>
                             <p className="hero__lede">{t('hero.lede')}</p>
 
-                            {canRegister ? (
-                                <form
-                                    className="form-77"
-                                    method="get"
-                                    action={register.url()}
-                                >
-                                    <div className="form-77__head">
-                                        <span>{t('hero.form.title')}</span>
-                                        <span className="form-77__serial">
-                                            07-11-2026
-                                        </span>
-                                    </div>
-                                    <div className="form-77__row">
-                                        <label>
-                                            <span>{t('hero.form.name')}</span>
-                                            <input
-                                                type="text"
-                                                name="name"
-                                                autoComplete="name"
-                                                placeholder={t(
-                                                    'hero.form.namePlaceholder',
-                                                )}
-                                            />
-                                        </label>
-                                        <label>
-                                            <span>{t('hero.form.email')}</span>
-                                            <input
-                                                type="email"
-                                                name="email"
-                                                autoComplete="email"
-                                                placeholder={t(
-                                                    'hero.form.emailPlaceholder',
-                                                )}
-                                                required
-                                            />
-                                        </label>
-                                    </div>
-                                    <label className="check">
-                                        <input type="checkbox" required />
-                                        <span>{t('hero.form.accept')}</span>
-                                    </label>
-                                    <button className="btn btn--red" type="submit">
-                                        {t('hero.form.button')}
-                                    </button>
-                                    <p className="form-77__note">
-                                        {t('hero.form.note')}
-                                    </p>
-                                </form>
-                            ) : (
-                                <div className="form-77">
-                                    <div className="form-77__head">
-                                        <span>{t('hero.form.title')}</span>
-                                    </div>
-                                    <Link
-                                        className="btn btn--red"
-                                        href={login.url()}
-                                    >
-                                        {t('nav.login')}
-                                    </Link>
-                                    <p className="form-77__note">
-                                        {t('hero.form.note')}
-                                    </p>
-                                </div>
-                            )}
+                            <LandingForm variant="hero" canRegister={canRegister} />
 
                             <p className="hero__meta">{t('hero.meta')}</p>
                         </div>
@@ -160,6 +102,10 @@ export default function Welcome({
                 </section>
 
                 <Ticker />
+                <Directives />
+                <LiveFeed />
+                <Procedure />
+                <Coupon canRegister={canRegister} />
             </main>
 
             <footer className="footer">

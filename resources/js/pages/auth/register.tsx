@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,11 @@ import { login } from '@/routes';
 import { store } from '@/routes/register';
 
 function Register() {
+    const { url } = usePage();
+    const query = new URLSearchParams(url.split('?')[1] ?? '');
+    const defaultName = query.get('name') ?? '';
+    const defaultEmail = query.get('email') ?? '';
+
     return (
         <>
             <Head title="Register" />
@@ -33,6 +38,7 @@ function Register() {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
+                                    defaultValue={defaultName}
                                     placeholder="Full name"
                                 />
                                 <InputError
@@ -50,6 +56,7 @@ function Register() {
                                     tabIndex={2}
                                     autoComplete="email"
                                     name="email"
+                                    defaultValue={defaultEmail}
                                     placeholder="email@example.com"
                                 />
                                 <InputError message={errors.email} />
