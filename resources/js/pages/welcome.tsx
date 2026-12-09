@@ -1,8 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
 import { useTranslation } from '@/lib/i18n';
 import { login, register } from '@/routes';
+import FigureOne from './landing/FigureOne';
 import LocaleSwitcher from './landing/LocaleSwitcher';
 import MinistrySeal from './landing/MinistrySeal';
+import Ticker from './landing/Ticker';
 import '../../css/landing.css';
 
 export default function Welcome({
@@ -153,8 +155,11 @@ export default function Welcome({
 
                             <p className="hero__meta">{t('hero.meta')}</p>
                         </div>
+                        <FigureOne />
                     </div>
                 </section>
+
+                <Ticker />
             </main>
 
             <footer className="footer">
