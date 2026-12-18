@@ -133,3 +133,72 @@ it('keeps backend json translations in sync between spanish and english', functi
         }
     }
 });
+
+it('keeps every frontend dictionary in sync between spanish and english', function () {
+    foreach (['landing', 'auth', 'shell', 'common'] as $file) {
+        $es = json_decode(file_get_contents(base_path("resources/js/lang/es/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
+        $en = json_decode(file_get_contents(base_path("resources/js/lang/en/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
+
+        $esKeys = array_keys($es);
+        $enKeys = array_keys($en);
+        sort($esKeys);
+        sort($enKeys);
+
+        expect($esKeys)->toBe($enKeys, "{$file}.json keys differ between es and en");
+
+        foreach (['es' => $es, 'en' => $en] as $locale => $values) {
+            foreach ($values as $key => $value) {
+                expect($value)->toBeString("{$locale}.{$file}.{$key} must be a string")
+                    ->not->toBe('', "{$locale}.{$file}.{$key} must not be empty");
+            }
+        }
+    }
+});
+
+it('has no duplicate frontend dictionary keys when merged', function () {
+    foreach (['es', 'en'] as $locale) {
+        $keys = [];
+
+        foreach (['landing', 'auth', 'shell', 'common'] as $file) {
+            $dictionary = json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
+            $keys = [...$keys, ...array_keys($dictionary)];
+        }
+
+        expect(array_unique($keys))->toHaveCount(count($keys), "{$locale} has duplicate frontend dictionary keys");
+    }
+});
+
+it('contains the required auth, shell and common keys', function () {
+    $required = [
+        'auth' => [
+            'auth.login.title', 'auth.login.description', 'auth.login.submit',
+            'auth.register.title', 'auth.register.submit',
+            'auth.forgot.title', 'auth.reset.title', 'auth.confirm.title',
+            'auth.verify.title', 'auth.twoFactor.codeTitle',
+            'auth.twoFactor.recoveryTitle',
+        ],
+        'common' => [
+            'common.settings', 'common.logout', 'common.skipToContent',
+            'common.locale.label', 'common.locale.spanish', 'common.locale.english',
+        ],
+        'shell' => [
+            'shell.nav.area.today', 'shell.nav.area.more', 'shell.nav.item.approvals',
+            'shell.system.title', 'shell.system.appearance', 'shell.system.logout',
+            'shell.sidebar.areas', 'shell.sidebar.pin', 'shell.sidebar.pinned',
+            'shell.mobileNav.label', 'shell.user.menu', 'shell.user.menuOf',
+            'shell.ps3.description', 'shell.wii.description', 'shell.metro.description',
+            'shell.editorial.description', 'shell.w98.startMenu', 'shell.rack.description',
+        ],
+    ];
+
+    foreach (['es', 'en'] as $locale) {
+        foreach ($required as $file => $keys) {
+            $dictionary = json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
+
+            foreach ($keys as $key) {
+                expect(array_key_exists($key, $dictionary))
+                    ->toBeTrue("{$locale}.{$file} is missing {$key}");
+            }
+        }
+    }
+});

@@ -4,6 +4,7 @@ import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
+import { useTranslation } from '@/lib/i18n';
 import { withLayout } from '@/lib/with-layout';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
@@ -13,14 +14,15 @@ type Props = {
 };
 
 function VerifyEmail({ status }: Props) {
+    const { t } = useTranslation();
+
     return (
         <>
-            <Head title="Email verification" />
+            <Head title={t('auth.verify.metaTitle')} />
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-primary">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                    {t('auth.verify.status')}
                 </div>
             )}
 
@@ -29,14 +31,14 @@ function VerifyEmail({ status }: Props) {
                     <>
                         <Button disabled={processing} variant="secondary">
                             {processing && <Spinner />}
-                            Resend verification email
+                            {t('auth.verify.resend')}
                         </Button>
 
                         <TextLink
                             href={logout()}
                             className="mx-auto block text-sm"
                         >
-                            Log out
+                            {t('common.logout')}
                         </TextLink>
                     </>
                 )}
@@ -47,8 +49,8 @@ function VerifyEmail({ status }: Props) {
 
 export default withLayout(VerifyEmail, (page) => (
     <AuthLayout
-        title="Verify email"
-        description="Please verify your email address by clicking on the link we just emailed to you."
+        titleKey="auth.verify.title"
+        descriptionKey="auth.verify.description"
     >
         {page}
     </AuthLayout>

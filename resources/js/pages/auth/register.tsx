@@ -6,11 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
+import { useTranslation } from '@/lib/i18n';
 import { withLayout } from '@/lib/with-layout';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
 function Register() {
+    const { t } = useTranslation();
     const { url } = usePage();
     const query = new URLSearchParams(url.split('?')[1] ?? '');
     const defaultName = query.get('name') ?? '';
@@ -18,7 +20,7 @@ function Register() {
 
     return (
         <>
-            <Head title="Register" />
+            <Head title={t('auth.register.metaTitle')} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -29,7 +31,9 @@ function Register() {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">
+                                    {t('auth.fields.name')}
+                                </Label>
                                 <Input
                                     id="name"
                                     type="text"
@@ -39,7 +43,7 @@ function Register() {
                                     autoComplete="name"
                                     name="name"
                                     defaultValue={defaultName}
-                                    placeholder="Full name"
+                                    placeholder={t('auth.fields.fullName')}
                                 />
                                 <InputError
                                     message={errors.name}
@@ -48,7 +52,9 @@ function Register() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('auth.fields.email')}
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -57,13 +63,17 @@ function Register() {
                                     autoComplete="email"
                                     name="email"
                                     defaultValue={defaultEmail}
-                                    placeholder="email@example.com"
+                                    placeholder={t(
+                                        'auth.fields.emailPlaceholder',
+                                    )}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
+                                <Label htmlFor="password">
+                                    {t('auth.fields.password')}
+                                </Label>
                                 <Input
                                     id="password"
                                     type="password"
@@ -71,14 +81,16 @@ function Register() {
                                     tabIndex={3}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    placeholder={t(
+                                        'auth.fields.passwordPlaceholder',
+                                    )}
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    {t('auth.fields.confirmPassword')}
                                 </Label>
                                 <Input
                                     id="password_confirmation"
@@ -87,7 +99,9 @@ function Register() {
                                     tabIndex={4}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    placeholder={t(
+                                        'auth.fields.confirmPasswordPlaceholder',
+                                    )}
                                 />
                                 <InputError
                                     message={errors.password_confirmation}
@@ -101,14 +115,14 @@ function Register() {
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
-                                Create account
+                                {t('auth.register.submit')}
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
+                            {t('auth.register.haveAccount')}{' '}
                             <TextLink href={login()} tabIndex={6}>
-                                Log in
+                                {t('auth.register.logIn')}
                             </TextLink>
                         </div>
                     </>
@@ -120,8 +134,8 @@ function Register() {
 
 export default withLayout(Register, (page) => (
     <AuthLayout
-        title="Create an account"
-        description="Enter your details below to create your account"
+        titleKey="auth.register.title"
+        descriptionKey="auth.register.description"
     >
         {page}
     </AuthLayout>

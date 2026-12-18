@@ -39,6 +39,24 @@ it('uses the locale stored in session', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'en'));
 });
 
+it('fires localization on auth and authenticated shell routes', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'es'));
+
+    $this->get(route('login', ['lang' => 'en']))
+        ->assertOk()
+        ->assertSee('lang="en"', false)
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'en'));
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'en'));
+});
+
 it('never exposes raw framework translation keys', function () {
     $keys = [
         'auth.failed',

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
+import { useTranslation } from '@/lib/i18n';
 import { withLayout } from '@/lib/with-layout';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
@@ -19,9 +20,11 @@ type Props = {
 };
 
 function Login({ status, canResetPassword, canRegister }: Props) {
+    const { t } = useTranslation();
+
     return (
         <>
-            <Head title="Log in" />
+            <Head title={t('auth.login.metaTitle')} />
 
             <Form
                 {...store.form()}
@@ -32,7 +35,9 @@ function Login({ status, canResetPassword, canRegister }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('auth.fields.email')}
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -41,21 +46,25 @@ function Login({ status, canResetPassword, canRegister }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder={t(
+                                        'auth.fields.emailPlaceholder',
+                                    )}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                                    <Label htmlFor="password">
+                                        {t('auth.fields.password')}
+                                    </Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
                                             className="ml-auto text-sm"
                                             tabIndex={5}
                                         >
-                                            Forgot password?
+                                            {t('auth.login.forgot')}
                                         </TextLink>
                                     )}
                                 </div>
@@ -66,7 +75,9 @@ function Login({ status, canResetPassword, canRegister }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder={t(
+                                        'auth.fields.passwordPlaceholder',
+                                    )}
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -77,7 +88,9 @@ function Login({ status, canResetPassword, canRegister }: Props) {
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
+                                <Label htmlFor="remember">
+                                    {t('auth.fields.remember')}
+                                </Label>
                             </div>
 
                             <Button
@@ -88,15 +101,15 @@ function Login({ status, canResetPassword, canRegister }: Props) {
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Log in
+                                {t('auth.login.submit')}
                             </Button>
                         </div>
 
                         {canRegister && (
                             <div className="text-center text-sm text-muted-foreground">
-                                Don't have an account?{' '}
+                                {t('auth.login.noAccount')}{' '}
                                 <TextLink href={register()} tabIndex={5}>
-                                    Sign up
+                                    {t('auth.login.signUp')}
                                 </TextLink>
                             </div>
                         )}
@@ -115,8 +128,8 @@ function Login({ status, canResetPassword, canRegister }: Props) {
 
 export default withLayout(Login, (page) => (
     <AuthLayout
-        title="Log in to your account"
-        description="Enter your email and password below to log in"
+        titleKey="auth.login.title"
+        descriptionKey="auth.login.description"
     >
         {page}
     </AuthLayout>

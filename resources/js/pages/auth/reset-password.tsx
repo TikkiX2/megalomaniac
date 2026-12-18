@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
+import { useTranslation } from '@/lib/i18n';
 import { withLayout } from '@/lib/with-layout';
 import { update } from '@/routes/password';
 
@@ -14,9 +15,11 @@ type Props = {
 };
 
 function ResetPassword({ token, email }: Props) {
+    const { t } = useTranslation();
+
     return (
         <>
-            <Head title="Reset password" />
+            <Head title={t('auth.reset.metaTitle')} />
 
             <Form
                 {...update.form()}
@@ -26,7 +29,9 @@ function ResetPassword({ token, email }: Props) {
                 {({ processing, errors }) => (
                     <div className="grid gap-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
+                            <Label htmlFor="email">
+                                {t('auth.fields.emailShort')}
+                            </Label>
                             <Input
                                 id="email"
                                 type="email"
@@ -43,7 +48,9 @@ function ResetPassword({ token, email }: Props) {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password">
+                                {t('auth.fields.password')}
+                            </Label>
                             <Input
                                 id="password"
                                 type="password"
@@ -51,14 +58,16 @@ function ResetPassword({ token, email }: Props) {
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
                                 autoFocus
-                                placeholder="Password"
+                                placeholder={t(
+                                    'auth.fields.passwordPlaceholder',
+                                )}
                             />
                             <InputError message={errors.password} />
                         </div>
 
                         <div className="grid gap-2">
                             <Label htmlFor="password_confirmation">
-                                Confirm password
+                                {t('auth.fields.confirmPassword')}
                             </Label>
                             <Input
                                 id="password_confirmation"
@@ -66,7 +75,9 @@ function ResetPassword({ token, email }: Props) {
                                 name="password_confirmation"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
-                                placeholder="Confirm password"
+                                placeholder={t(
+                                    'auth.fields.confirmPasswordPlaceholder',
+                                )}
                             />
                             <InputError
                                 message={errors.password_confirmation}
@@ -81,7 +92,7 @@ function ResetPassword({ token, email }: Props) {
                             data-test="reset-password-button"
                         >
                             {processing && <Spinner />}
-                            Reset password
+                            {t('auth.reset.submit')}
                         </Button>
                     </div>
                 )}
@@ -92,8 +103,8 @@ function ResetPassword({ token, email }: Props) {
 
 export default withLayout(ResetPassword, (page) => (
     <AuthLayout
-        title="Reset password"
-        description="Please enter your new password below"
+        titleKey="auth.reset.title"
+        descriptionKey="auth.reset.description"
     >
         {page}
     </AuthLayout>
