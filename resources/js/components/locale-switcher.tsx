@@ -2,12 +2,8 @@ import { router } from '@inertiajs/react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-type Props = {
-    className?: string;
-};
-
-export default function LocaleSwitcher({ className }: Props) {
-    const { t, locale } = useTranslation();
+export function useLocaleSwitcher() {
+    const { locale } = useTranslation();
 
     const change = (next: 'es' | 'en') => {
         if (next === locale) {
@@ -29,6 +25,17 @@ export default function LocaleSwitcher({ className }: Props) {
             },
         );
     };
+
+    return { change };
+}
+
+type Props = {
+    className?: string;
+};
+
+export default function LocaleSwitcher({ className }: Props) {
+    const { t, locale } = useTranslation();
+    const { change } = useLocaleSwitcher();
 
     const buttonClass = (active: boolean) =>
         cn(

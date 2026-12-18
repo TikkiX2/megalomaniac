@@ -1,6 +1,6 @@
 # Auth + Shell i18n ES/EN Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Completar ES/EN en auth y shell de los 7 temas, con backend `lang/{es,en}` y switcher post-login en el user menu.
 
@@ -40,11 +40,11 @@
 **Interfaces:**
 - Produce: archivos de traducción con las mismas keys que el vendor `en`; JSON con keys exactas de Fortify y notificaciones.
 
-- [ ] Escribir tests de paridad de archivos PHP/JSON, valores no vacíos, keys de Fortify/emails y errores de login localizados ES/EN.
-- [ ] Crear archivos `lang/en/*` (copia del vendor) y `lang/es/*` + JSON.
-- [ ] Cambiar `config/app.php` y `.env.example` a fallback `es`.
-- [ ] Correr tests; verificar `LocaleTest`/`TranslationKeysTest` verdes.
-- [ ] Commit.
+- [x] Escribir tests de paridad de archivos PHP/JSON, valores no vacíos, keys de Fortify/emails y errores de login localizados ES/EN.
+- [x] Crear archivos `lang/en/*` (copia del vendor) y `lang/es/*` + JSON.
+- [x] Cambiar `config/app.php` y `.env.example` a fallback `es`.
+- [x] Correr tests; verificar `LocaleTest`/`TranslationKeysTest` verdes.
+- [x] Commit.
 
 ### Task 2: Diccionarios frontend y hook
 
@@ -57,12 +57,12 @@
 - `useTranslation()` sigue devolviendo `{ t, locale }`; `t(key: TranslationKey, replacements?: Record<string, string|number>)`.
 - `LocaleSwitcher` compartido con `className?`.
 
-- [ ] Extender `TranslationKeysTest` a todos los JSON por archivo, sin duplicados globales, no vacíos y keys requeridas.
-- [ ] Crear JSON ES/EN de `auth`, `shell`, `common`.
-- [ ] Fusionar diccionarios en `i18n.ts` + interpolación.
-- [ ] Crear `components/locale-switcher.tsx`.
-- [ ] Test + `npm run types`.
-- [ ] Commit.
+- [x] Extender `TranslationKeysTest` a todos los JSON por archivo, sin duplicados globales, no vacíos y keys requeridas.
+- [x] Crear JSON ES/EN de `auth`, `shell`, `common`.
+- [x] Fusionar diccionarios en `i18n.ts` + interpolación.
+- [x] Crear `components/locale-switcher.tsx`.
+- [x] Test + `npm run types`.
+- [x] Commit.
 
 ### Task 3: Auth ES/EN + switcher
 
@@ -71,10 +71,10 @@
 - Modify: `resources/js/pages/auth/{login,register,forgot-password,reset-password,confirm-password,verify-email,two-factor-challenge}.tsx`
 - Test: `tests/Feature/LocaleTest.php`, `tests/Feature/Auth/*` (si hace falta)
 
-- [ ] `AuthLayout` recibe `titleKey`/`descriptionKey` y traduce; `AuthSimpleLayout` suma `LocaleSwitcher`.
-- [ ] Migrar las 7 páginas a `useTranslation` y keys `auth.*` (labels, placeholders, botones, `<Head>`).
-- [ ] Tests de locale en auth; suite de auth verde.
-- [ ] Commit.
+- [x] `AuthLayout` recibe `titleKey`/`descriptionKey` y traduce; `AuthSimpleLayout` suma `LocaleSwitcher`.
+- [x] Migrar las 7 páginas a `useTranslation` y keys `auth.*` (labels, placeholders, botones, `<Head>`).
+- [x] Tests de locale en auth; suite de auth verde.
+- [x] Commit.
 
 ### Task 4: Shell de los 7 temas + switcher post-login
 
@@ -84,15 +84,23 @@
 - Modify: `resources/js/themes/{ember,ps3,wii,metro,editorial,w98,rack}/shell.tsx` y `menu.tsx` (los que tengan texto visible)
 - Test: `tests/Feature/LocaleTest.php`
 
-- [ ] Cambiar títulos/labels de `navigation-areas.ts` y `system-items.ts` a keys; consumidores traducen con `t(...)`.
-- [ ] Traducir navegación, user menu, pin toggle y textos/aria/hints de shells y menús.
-- [ ] Agregar fila `Idioma [ES][EN]` con `LocaleSwitcher` en `UserMenuContent`.
-- [ ] Test de persistencia de locale en rutas autenticadas; `npm run types`.
-- [ ] Commit.
+- [x] Cambiar títulos/labels de `navigation-areas.ts` y `system-items.ts` a keys; consumidores traducen con `t(...)`.
+- [x] Traducir navegación, user menu, pin toggle y textos/aria/hints de shells y menús.
+- [x] Agregar grupo de radio `Idioma` (`Español`/`English`) accesible en `UserMenuContent`.
+- [x] Test de persistencia de locale en rutas autenticadas; `npm run types`.
+- [x] Commit.
 
 ### Task 5: Verificación final + QA visual
 
-- [ ] Pint en PHP tocado; Prettier/ESLint solo en archivos tocados; `npm run types`; build de verificación.
-- [ ] Pest focalizado + suite completa.
-- [ ] QA visual auth/shell ES/EN 1440/390, Ember + un tema consola (sticky/overflow, switcher, `<html lang>`).
-- [ ] Review final y fix de hallazgos; commit.
+- [x] Pint en PHP tocado; Prettier/ESLint solo en archivos tocados; `npm run types`; build de verificación.
+- [x] Pest focalizado + suite completa.
+- [x] QA visual auth/shell ES/EN 1440/390, Ember + un tema consola (sticky/overflow, switcher, `<html lang>`).
+- [x] Review final y fix de hallazgos; commit.
+
+## Verificación ejecutada (2026-12-18)
+
+- Suite completa: 2540 passed (16843 assertions) en 121.40s.
+- Build de verificación (Vite + PWA) en directorio temporal: OK.
+- `npm run types`, Prettier y ESLint en archivos tocados, Pint en PHP: OK.
+- QA visual con Chromium/Playwright CDP: auth ES/EN (1440/390), PS3 ES/EN (menú de consola, user menu, mobile) y Ember ES/EN (sidebar, user menu, bottom nav mobile), sin overflow horizontal.
+- Ajuste post-QA: el selector de idioma del user menu pasó a `DropdownMenuRadioGroup`/`DropdownMenuRadioItem` para navegación por teclado accesible; verificado en PS3 ES/EN.

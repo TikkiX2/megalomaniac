@@ -11,7 +11,7 @@ Extender la fundación i18n de la Fase 1 a la autenticación y al shell de la ap
 
 - **Auth:** las 7 páginas (`login`, `register`, `forgot-password`, `reset-password`, `confirm-password`, `verify-email`, `two-factor-challenge`), sus títulos/descripciones y el switcher ES/EN en `AuthSimpleLayout`.
 - **Shell:** navegación de `navigation-areas.ts` (áreas, grupos, items), `system-items.ts`, `mobile-bottom-nav.tsx`, `app-sidebar.tsx`, `user-menu-content.tsx` y textos/aria/hints visibles de los 7 temas (`ember`, `ps3`, `wii`, `metro`, `editorial`, `w98`, `rack`).
-- **Switcher post-login:** fila `Idioma [ES][EN]` en `UserMenuContent`, compartido por los 7 temas; en Ember se llega vía `NavUser`.
+- **Switcher post-login:** grupo de radio `Idioma` (`Español` / `English`, `role="menuitemradio"`) en `UserMenuContent`, compartido por los 7 temas; en Ember se llega vía `NavUser`. En auth se mantiene el toggle `ES / EN`. Así el control queda accesible por teclado dentro del menú.
 - **Backend:** `lang/{es,en}/{auth,passwords,validation,pagination}.php` y `lang/{es,en}.json` para las keys inline de Fortify y los textos de notificaciones por email (reset y verificación). Al probar paridad, `fallback_locale` vuelve a `es`.
 - **Landing:** sin cambios funcionales ni visuales.
 

@@ -1,10 +1,12 @@
 import { Link, router } from '@inertiajs/react';
 import { LogOut, Settings } from 'lucide-react';
-import LocaleSwitcher from '@/components/locale-switcher';
+import { useLocaleSwitcher } from '@/components/locale-switcher';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
@@ -19,7 +21,8 @@ type Props = {
 };
 
 export function UserMenuContent({ user }: Props) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+    const { change } = useLocaleSwitcher();
     const cleanup = useMobileNavigation();
 
     const handleLogout = () => {
@@ -35,10 +38,24 @@ export function UserMenuContent({ user }: Props) {
                 </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-sm">
-                <span className="font-medium">{t('common.locale.label')}</span>
-                <LocaleSwitcher />
-            </div>
+            <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                {t('common.locale.label')}
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+                value={locale}
+                onValueChange={(value) => {
+                    if (value === 'es' || value === 'en') {
+                        change(value);
+                    }
+                }}
+            >
+                <DropdownMenuRadioItem value="es">
+                    {t('common.locale.spanish')}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="en">
+                    {t('common.locale.english')}
+                </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
