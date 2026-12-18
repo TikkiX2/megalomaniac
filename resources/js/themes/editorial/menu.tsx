@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { RefObject } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from '@/lib/i18n';
 import {
     findActiveArea,
     findActiveItem,
@@ -9,7 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { ConsoleMenu } from '../console-menu';
-import { systemItems } from '../system-items';
+import { systemArea, systemItems } from '../system-items';
 import { useClock } from '../use-clock';
 
 /**
@@ -26,6 +27,7 @@ export function EditorialMenu({
     pathname: string;
     restoreFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
+    const { t } = useTranslation();
     const clock = useClock();
     const listRef = useRef<HTMLDivElement | null>(null);
     const initialFocusRef = useRef<HTMLElement | null>(null);
@@ -54,8 +56,8 @@ export function EditorialMenu({
             open={open}
             onOpenChange={onOpenChange}
             theme="editorial"
-            label="Sumario de la revista"
-            description="Índice de secciones y páginas de Megalomaniac"
+            label={t('shell.editorial.label')}
+            description={t('shell.editorial.description')}
             className="editorial-menu"
             restoreFocusRef={restoreFocusRef}
             initialFocusRef={initialFocusRef}
@@ -63,7 +65,7 @@ export function EditorialMenu({
             <div className="editorial-menu-frame">
                 <header className="editorial-menu-head">
                     <p className="editorial-menu-kicker">
-                        Megalomaniac <span aria-hidden="true">·</span> Sumario
+                        {t('shell.editorial.kicker')}
                     </p>
                     <time className="editorial-menu-clock">{clock}</time>
                     <button
@@ -72,7 +74,7 @@ export function EditorialMenu({
                         }
                         type="button"
                         onClick={() => onOpenChange(false)}
-                        aria-label="Cerrar sumario"
+                        aria-label={t('shell.editorial.close')}
                         className="editorial-menu-close"
                     >
                         <span aria-hidden="true">×</span>
@@ -96,7 +98,7 @@ export function EditorialMenu({
                                 >
                                     {String(areaIndex + 1).padStart(2, '0')}
                                 </span>
-                                {area.title}
+                                {t(area.titleKey)}
                             </h2>
                             <ul className="editorial-menu-list">
                                 {area.groups
@@ -116,7 +118,7 @@ export function EditorialMenu({
                                                         'is-active',
                                                 )}
                                             >
-                                                {item.title}
+                                                {t(item.titleKey)}
                                             </Link>
                                         </li>
                                     ))}
@@ -138,11 +140,11 @@ export function EditorialMenu({
                             >
                                 {String(navAreas.length + 1).padStart(2, '0')}
                             </span>
-                            Sistema
+                            {t(systemArea.titleKey)}
                         </h2>
                         <ul className="editorial-menu-list">
                             {systemItems.map((item) => (
-                                <li key={item.title}>
+                                <li key={item.titleKey}>
                                     <Link
                                         href={
                                             item.logout
@@ -152,7 +154,7 @@ export function EditorialMenu({
                                         onClick={() => onOpenChange(false)}
                                         className="editorial-menu-link"
                                     >
-                                        {item.title}
+                                        {t(item.titleKey)}
                                     </Link>
                                 </li>
                             ))}
@@ -161,9 +163,9 @@ export function EditorialMenu({
                 </div>
 
                 <footer className="editorial-menu-footer">
-                    <span>Esc cerrar</span>
+                    <span>{t('shell.editorial.hintClose')}</span>
                     <span aria-hidden="true">·</span>
-                    <span>Números de sección al margen</span>
+                    <span>{t('shell.editorial.hintNumbers')}</span>
                 </footer>
             </div>
         </ConsoleMenu>

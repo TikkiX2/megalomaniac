@@ -168,6 +168,40 @@ it('has no duplicate frontend dictionary keys when merged', function () {
     }
 });
 
+it('defines every literal translation key used in frontend source', function () {
+    $used = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator(base_path('resources/js')),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! preg_match('/\.(ts|tsx)$/', $file->getFilename())) {
+            continue;
+        }
+
+        preg_match_all("/\\bt\\(\\s*'([^']+)'/", file_get_contents($file->getPathname()), $matches);
+
+        foreach ($matches[1] as $key) {
+            $used[$key] = true;
+        }
+    }
+
+    expect($used)->not->toBeEmpty();
+
+    foreach (['es', 'en'] as $locale) {
+        $dictionary = [];
+
+        foreach (['landing', 'auth', 'shell', 'common'] as $file) {
+            $dictionary += json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
+        }
+
+        foreach (array_keys($used) as $key) {
+            expect(array_key_exists($key, $dictionary))
+                ->toBeTrue("{$locale} is missing translation key {$key}");
+        }
+    }
+});
+
 it('contains the required auth, shell and common keys', function () {
     $required = [
         'auth' => [

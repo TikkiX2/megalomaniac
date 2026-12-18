@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+import { useTranslation } from '@/lib/i18n';
 import { findActiveArea, findActiveItem } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
@@ -17,6 +18,7 @@ import { useConsoleMenu } from '../use-console-menu';
 import { W98StartMenu } from './menu';
 
 export default function W98Shell({ children }: ShellProps) {
+    const { t } = useTranslation();
     const page = usePage<SharedData & { approvals_pending_count: number }>();
     const { auth } = page.props;
     const pathname = page.url.split('?')[0];
@@ -26,8 +28,11 @@ export default function W98Shell({ children }: ShellProps) {
     const settingsActive = pathname.startsWith('/settings');
     const activeArea = findActiveArea(pathname);
     const activeItem = activeArea ? findActiveItem(pathname, activeArea) : null;
-    const windowTitle =
-        activeItem?.title ?? activeArea?.title ?? 'Megalomaniac';
+    const windowTitle = activeItem
+        ? t(activeItem.titleKey)
+        : activeArea
+          ? t(activeArea.titleKey)
+          : t('shell.w98.defaultWindow');
 
     return (
         <div className="w98-shell min-h-dvh">
@@ -35,7 +40,7 @@ export default function W98Shell({ children }: ShellProps) {
                 href="#theme-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-[#000080] focus:px-3 focus:py-2 focus:text-white"
             >
-                Saltar al contenido
+                {t('common.skipToContent')}
             </a>
 
             <div className="w98-window">
@@ -65,14 +70,14 @@ export default function W98Shell({ children }: ShellProps) {
                             type="button"
                             aria-haspopup="menu"
                             aria-expanded={menuOpen}
-                            aria-label="Abrir menú Inicio"
+                            aria-label={t('shell.w98.openStart')}
                             className="w98-start"
                         >
                             <AppLogoIcon
                                 className="size-4"
                                 aria-hidden="true"
                             />
-                            Inicio
+                            {t('shell.w98.start')}
                         </button>
                     </DropdownMenuTrigger>
 
@@ -89,7 +94,7 @@ export default function W98Shell({ children }: ShellProps) {
                 <div className="w98-taskbar-right">
                     <Link
                         href="/settings/appearance"
-                        aria-label="Ajustes de apariencia"
+                        aria-label={t('shell.settingsAppearance')}
                         className={cn(
                             'w98-taskbar-button',
                             settingsActive && 'is-active',
@@ -105,8 +110,10 @@ export default function W98Shell({ children }: ShellProps) {
                                 className="w98-taskbar-button"
                                 aria-label={
                                     auth.user
-                                        ? `Menú de ${auth.user.name}`
-                                        : 'Menú de usuario'
+                                        ? t('shell.user.menuOf', {
+                                              name: auth.user.name,
+                                          })
+                                        : t('shell.user.menu')
                                 }
                             >
                                 <span aria-hidden="true">
@@ -121,7 +128,10 @@ export default function W98Shell({ children }: ShellProps) {
                         </DropdownMenuContent>
                     </DropdownMenu>
 
-                    <time className="w98-clock" aria-label="Hora actual">
+                    <time
+                        className="w98-clock"
+                        aria-label={t('shell.w98.currentTime')}
+                    >
                         {clock}
                     </time>
                 </div>

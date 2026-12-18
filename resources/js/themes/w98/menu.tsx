@@ -8,6 +8,7 @@ import {
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useTranslation } from '@/lib/i18n';
 import { navAreas } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
@@ -24,13 +25,15 @@ export function W98StartMenu({
     onOpenChange: (open: boolean) => void;
     pathname: string;
 }) {
+    const { t } = useTranslation();
+
     return (
         <DropdownMenuContent
             side="top"
             align="start"
             sideOffset={8}
             className="w98-start-menu"
-            aria-label="Menú Inicio"
+            aria-label={t('shell.w98.startMenu')}
         >
             <div className="w98-start-menu-inner">
                 <div className="w98-start-sidebar" aria-hidden="true">
@@ -40,7 +43,7 @@ export function W98StartMenu({
 
                 <div className="w98-start-items">
                     <DropdownMenuLabel className="w98-start-label">
-                        Programas
+                        {t('shell.w98.programs')}
                     </DropdownMenuLabel>
 
                     {navAreas.map((area) => {
@@ -75,7 +78,7 @@ export function W98StartMenu({
                                             className="size-4 shrink-0"
                                             aria-hidden="true"
                                         />
-                                        {item.title}
+                                        {t(item.titleKey)}
                                     </Link>
                                 </DropdownMenuItem>
                             );
@@ -88,7 +91,7 @@ export function W98StartMenu({
                                         className="size-4 shrink-0"
                                         aria-hidden="true"
                                     />
-                                    {area.title}
+                                    {t(area.titleKey)}
                                 </DropdownMenuSubTrigger>
                                 <DropdownMenuSubContent className="w98-menu">
                                     {items.map((item) => {
@@ -118,7 +121,7 @@ export function W98StartMenu({
                                                         className="size-4 shrink-0"
                                                         aria-hidden="true"
                                                     />
-                                                    {item.title}
+                                                    {t(item.titleKey)}
                                                 </Link>
                                             </DropdownMenuItem>
                                         );
@@ -131,7 +134,7 @@ export function W98StartMenu({
                     <DropdownMenuSeparator />
 
                     <DropdownMenuLabel className="w98-start-label">
-                        Configuración
+                        {t('shell.w98.settings')}
                     </DropdownMenuLabel>
 
                     {systemItems.map((item) => {
@@ -142,7 +145,7 @@ export function W98StartMenu({
 
                         return (
                             <DropdownMenuItem
-                                key={item.title}
+                                key={item.titleKey}
                                 asChild
                                 className={cn('w98-menu-item')}
                             >
@@ -154,7 +157,7 @@ export function W98StartMenu({
                                         className="size-4 shrink-0"
                                         aria-hidden="true"
                                     />
-                                    {item.title}
+                                    {t(item.titleKey)}
                                 </Link>
                             </DropdownMenuItem>
                         );

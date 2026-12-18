@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
+import { useTranslation } from '@/lib/i18n';
 import {
     findActiveArea,
     findActiveItem,
@@ -18,17 +19,21 @@ import Ps3Wave from './wave';
 
 type Ps3Category = {
     key: string;
-    title: string;
+    titleKey: NavArea['titleKey'];
     icon: NavArea['icon'];
 };
 
 const categories: Ps3Category[] = [
     ...navAreas.map((area) => ({
         key: area.key,
-        title: area.title,
+        titleKey: area.titleKey,
         icon: area.icon,
     })),
-    { key: systemArea.key, title: systemArea.title, icon: systemArea.icon },
+    {
+        key: systemArea.key,
+        titleKey: systemArea.titleKey,
+        icon: systemArea.icon,
+    },
 ];
 
 function Ps3MenuItem({
@@ -94,6 +99,7 @@ function Ps3MenuBody({
     initialFocusRef: RefObject<HTMLElement | null>;
     onNavigate: () => void;
 }) {
+    const { t } = useTranslation();
     const clock = useClock();
     const navRef = useRef<HTMLElement | null>(null);
     const itemsRef = useRef<HTMLDivElement | null>(null);
@@ -250,7 +256,7 @@ function Ps3MenuBody({
                         <button
                             type="button"
                             onClick={onNavigate}
-                            aria-label="Cerrar XMB"
+                            aria-label={t('shell.ps3.close')}
                             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-muted-foreground transition-colors hover:text-foreground"
                         >
                             <X className="h-4 w-4" />
@@ -261,7 +267,7 @@ function Ps3MenuBody({
                 <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-7 pt-6 pb-8 md:gap-9 md:pt-[16vh] md:pb-12">
                     <nav
                         ref={navRef}
-                        aria-label="Categorías XMB"
+                        aria-label={t('shell.ps3.categories')}
                         onKeyDown={handleCategoryKeyDown}
                         onScroll={syncOffset}
                         className="ps3-menu__categories flex items-end gap-2 overflow-x-auto px-5 py-4 md:gap-5 md:px-10"
@@ -287,7 +293,7 @@ function Ps3MenuBody({
                                     }
                                     data-active={isActive ? 'true' : undefined}
                                     aria-current={isActive ? 'true' : undefined}
-                                    aria-label={category.title}
+                                    aria-label={t(category.titleKey)}
                                     onClick={() => setPreviewKey(category.key)}
                                     onFocus={() => setPreviewKey(category.key)}
                                     onMouseEnter={() =>
@@ -299,7 +305,7 @@ function Ps3MenuBody({
                                         <Icon className="h-6 w-6" />
                                     </span>
                                     <span className="max-w-24 truncate text-[10px] font-medium tracking-wide md:text-[11px]">
-                                        {category.title}
+                                        {t(category.titleKey)}
                                     </span>
                                 </button>
                             );
@@ -310,8 +316,10 @@ function Ps3MenuBody({
                         key={previewKey}
                         aria-label={
                             previewSystem
-                                ? systemArea.title
-                                : (previewArea?.title ?? 'Páginas')
+                                ? t(systemArea.titleKey)
+                                : previewArea
+                                  ? t(previewArea.titleKey)
+                                  : t('shell.ps3.pagesFallback')
                         }
                         style={
                             {
@@ -324,13 +332,17 @@ function Ps3MenuBody({
                             <div className="mb-2 flex items-baseline justify-between gap-4">
                                 <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
                                     {previewSystem
-                                        ? systemArea.title
-                                        : previewArea?.title}
+                                        ? t(systemArea.titleKey)
+                                        : previewArea
+                                          ? t(previewArea.titleKey)
+                                          : ''}
                                 </h2>
                                 <span className="text-[10px] font-medium tracking-[0.22em] text-muted-foreground/60 uppercase">
-                                    {previewSystem
-                                        ? `${systemItems.length} accesos`
-                                        : `${itemList.length} accesos`}
+                                    {t('shell.menu.accessCount', {
+                                        count: previewSystem
+                                            ? systemItems.length
+                                            : itemList.length,
+                                    })}
                                 </span>
                             </div>
 
@@ -342,8 +354,8 @@ function Ps3MenuBody({
                                 {previewSystem
                                     ? systemItems.map((item) => (
                                           <Ps3MenuItem
-                                              key={item.title}
-                                              title={item.title}
+                                              key={item.titleKey}
+                                              title={t(item.titleKey)}
                                               href={item.href}
                                               active={
                                                   item.href
@@ -360,18 +372,21 @@ function Ps3MenuBody({
                                           (group, groupIndex) => (
                                               <div
                                                   key={
-                                                      group.label ?? groupIndex
+                                                      group.labelKey ??
+                                                      groupIndex
                                                   }
                                               >
-                                                  {group.label && (
+                                                  {group.labelKey && (
                                                       <p className="px-3 pt-3 pb-1 text-[9px] font-semibold tracking-[0.24em] text-muted-foreground/55 uppercase">
-                                                          {group.label}
+                                                          {t(group.labelKey)}
                                                       </p>
                                                   )}
                                                   {group.items.map((item) => (
                                                       <Ps3MenuItem
-                                                          key={`${item.href}-${item.title}`}
-                                                          title={item.title}
+                                                          key={`${item.href}-${item.titleKey}`}
+                                                          title={t(
+                                                              item.titleKey,
+                                                          )}
                                                           href={item.href}
                                                           active={
                                                               activeItem?.href ===
@@ -391,10 +406,10 @@ function Ps3MenuBody({
                 </div>
 
                 <footer className="hidden items-center gap-5 border-t border-white/5 px-10 py-4 text-[10px] font-medium tracking-[0.16em] text-muted-foreground/55 uppercase md:flex">
-                    <span>← → Categorías</span>
-                    <span>↑ ↓ Páginas</span>
-                    <span>Enter Abrir</span>
-                    <span>Esc Salir</span>
+                    <span>{t('shell.ps3.hintCategories')}</span>
+                    <span>{t('shell.ps3.hintPages')}</span>
+                    <span>{t('shell.ps3.hintOpen')}</span>
+                    <span>{t('shell.ps3.hintExit')}</span>
                 </footer>
             </div>
         </>
@@ -412,6 +427,7 @@ export function Ps3Menu({
     pathname: string;
     restoreFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
+    const { t } = useTranslation();
     const initialFocusRef = useRef<HTMLElement | null>(null);
     const activeArea = findActiveArea(pathname);
 
@@ -420,8 +436,8 @@ export function Ps3Menu({
             open={open}
             onOpenChange={onOpenChange}
             theme="ps3"
-            label="XMB"
-            description="Menú de áreas y páginas de Megalomaniac"
+            label={t('shell.ps3.label')}
+            description={t('shell.ps3.description')}
             className="ps3-menu"
             restoreFocusRef={restoreFocusRef}
             initialFocusRef={initialFocusRef}

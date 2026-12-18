@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+import { useTranslation } from '@/lib/i18n';
 import { findActiveArea, navAreas } from '@/lib/navigation-areas';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
@@ -26,6 +27,7 @@ function Screws() {
 }
 
 export default function RackShell({ children }: ShellProps) {
+    const { t } = useTranslation();
     const page = usePage<SharedData & { approvals_pending_count: number }>();
     const { auth } = page.props;
     const pathname = page.url.split('?')[0];
@@ -46,7 +48,7 @@ export default function RackShell({ children }: ShellProps) {
                 href="#theme-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
             >
-                Saltar al contenido
+                {t('common.skipToContent')}
             </a>
 
             <div className="rack-frame">
@@ -97,7 +99,7 @@ export default function RackShell({ children }: ShellProps) {
                                     )}
                                     aria-hidden="true"
                                 />
-                                Patchbay
+                                {t('shell.rack.patchbay')}
                             </button>
 
                             <DropdownMenu>
@@ -107,8 +109,10 @@ export default function RackShell({ children }: ShellProps) {
                                         className="rack-knob-button"
                                         aria-label={
                                             auth.user
-                                                ? `Menú de ${auth.user.name}`
-                                                : 'Menú de usuario'
+                                                ? t('shell.user.menuOf', {
+                                                      name: auth.user.name,
+                                                  })
+                                                : t('shell.user.menu')
                                         }
                                     >
                                         <span aria-hidden="true">
@@ -128,7 +132,7 @@ export default function RackShell({ children }: ShellProps) {
 
                             <Link
                                 href="/settings/appearance"
-                                aria-label="Ajustes de apariencia"
+                                aria-label={t('shell.settingsAppearance')}
                                 className={cn(
                                     'rack-knob-button',
                                     settingsActive && 'is-on',
@@ -142,7 +146,10 @@ export default function RackShell({ children }: ShellProps) {
                         </div>
                     </header>
 
-                    <nav aria-label="Módulos" className="rack-modules">
+                    <nav
+                        aria-label={t('shell.rack.modules')}
+                        className="rack-modules"
+                    >
                         {navAreas.map((area, index) => (
                             <Link
                                 key={area.key}
@@ -162,7 +169,7 @@ export default function RackShell({ children }: ShellProps) {
                                 >
                                     {String(index + 1).padStart(2, '0')}
                                 </span>
-                                {area.title}
+                                {t(area.titleKey)}
                             </Link>
                         ))}
                         <Link
@@ -182,7 +189,7 @@ export default function RackShell({ children }: ShellProps) {
                             >
                                 99
                             </span>
-                            Apariencia
+                            {t('shell.system.appearance')}
                         </Link>
                     </nav>
 
@@ -192,7 +199,9 @@ export default function RackShell({ children }: ShellProps) {
                                 CH {channel}
                             </span>
                             <span className="rack-bay-area">
-                                {activeArea?.title ?? 'Sistema'}
+                                {activeArea
+                                    ? t(activeArea.titleKey)
+                                    : t('shell.rack.defaultArea')}
                             </span>
                             <span className="rack-bay-knobs" aria-hidden="true">
                                 <span className="rack-knob" />
@@ -205,10 +214,7 @@ export default function RackShell({ children }: ShellProps) {
 
                     <footer className="rack-serial">
                         <span aria-hidden="true">SN 0412-98</span>
-                        <span>
-                            Megalomaniac Pro — panel de entrenamiento,
-                            nutrición, finanzas y freelance
-                        </span>
+                        <span>{t('shell.rack.footer')}</span>
                         <span aria-hidden="true">MADE FOR DAILY USE</span>
                     </footer>
                 </div>

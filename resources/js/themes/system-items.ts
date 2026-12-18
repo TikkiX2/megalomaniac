@@ -1,8 +1,9 @@
 import { LogOut, Palette, Settings, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { TranslationKey } from '@/lib/i18n';
 
 export type SystemItem = {
-    title: string;
+    titleKey: TranslationKey;
     href?: string;
     icon: LucideIcon;
     logout?: boolean;
@@ -10,23 +11,23 @@ export type SystemItem = {
 
 export const systemArea = {
     key: 'system',
-    title: 'Sistema',
+    titleKey: 'shell.system.title' as TranslationKey,
     icon: Settings,
 };
 
 export const systemItems: SystemItem[] = [
     {
-        title: 'Apariencia',
+        titleKey: 'shell.system.appearance',
         href: '/settings/appearance',
         icon: Palette,
     },
     {
-        title: 'Perfil',
+        titleKey: 'shell.system.profile',
         href: '/settings/profile',
         icon: UserRound,
     },
     {
-        title: 'Cerrar sesión',
+        titleKey: 'shell.system.logout',
         icon: LogOut,
         logout: true,
     },

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useTranslation } from '@/lib/i18n';
 import {
     findActiveArea,
     findActiveItem,
@@ -61,6 +62,7 @@ export function WiiMenu({
     pathname: string;
     restoreFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
+    const { t } = useTranslation();
     const clock = useClock();
     const isMobile = useIsMobile();
     const activeArea = useMemo(() => findActiveArea(pathname), [pathname]);
@@ -129,7 +131,7 @@ export function WiiMenu({
         >
             <div className="mb-4 flex items-end justify-between px-1">
                 <h1 className="text-xl font-black tracking-tight text-foreground md:text-2xl">
-                    Canales
+                    {t('shell.wii.channels')}
                 </h1>
                 <span className="text-[10px] font-bold tracking-[0.22em] text-muted-foreground uppercase">
                     {isMobile ? '2 × 6' : '4 × 3'}
@@ -175,7 +177,7 @@ export function WiiMenu({
                                 <Icon className="h-5 w-5 md:h-6 md:w-6" />
                             </span>
                             <span className="text-[11px] font-bold text-card-foreground md:text-xs">
-                                {entry.title}
+                                {t(entry.titleKey)}
                             </span>
                         </button>
                     );
@@ -202,7 +204,7 @@ export function WiiMenu({
                         <Settings className="h-5 w-5 md:h-6 md:w-6" />
                     </span>
                     <span className="text-[11px] font-bold text-card-foreground md:text-xs">
-                        Ajustes
+                        {t('common.settings')}
                     </span>
                 </button>
             </div>
@@ -214,7 +216,11 @@ export function WiiMenu({
             return null;
         }
 
-        const title = isSystemView ? systemArea.title : area?.title;
+        const title = isSystemView
+            ? t(systemArea.titleKey)
+            : area
+              ? t(area.titleKey)
+              : '';
 
         return (
             <div
@@ -242,14 +248,16 @@ export function WiiMenu({
                         className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-white/85 px-4 text-xs font-bold text-foreground shadow-sm"
                     >
                         <ArrowLeft className="h-4 w-4" />
-                        Volver
+                        {t('shell.wii.back')}
                     </button>
                     <div className="min-w-0">
                         <h1 className="truncate text-xl font-black tracking-tight md:text-2xl">
                             {title}
                         </h1>
                         <p className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground uppercase">
-                            {pageCount} accesos
+                            {t('shell.menu.accessCount', {
+                                count: pageCount,
+                            })}
                         </p>
                     </div>
                 </div>
@@ -276,7 +284,7 @@ export function WiiMenu({
                                   if (item.logout) {
                                       return (
                                           <Link
-                                              key={item.title}
+                                              key={item.titleKey}
                                               href={logout()}
                                               as="button"
                                               data-wii-page
@@ -285,7 +293,7 @@ export function WiiMenu({
                                           >
                                               <Icon className="h-4 w-4 shrink-0 text-primary" />
                                               <span className="line-clamp-2">
-                                                  {item.title}
+                                                  {t(item.titleKey)}
                                               </span>
                                           </Link>
                                       );
@@ -308,19 +316,19 @@ export function WiiMenu({
                                       >
                                           <Icon className="h-4 w-4 shrink-0 text-primary" />
                                           <span className="line-clamp-2">
-                                              {item.title}
+                                              {t(item.titleKey)}
                                           </span>
                                       </Link>
                                   );
                               })
                             : area?.groups.map((group, groupIndex) => (
                                   <div
-                                      key={group.label ?? groupIndex}
+                                      key={group.labelKey ?? groupIndex}
                                       className="contents"
                                   >
-                                      {group.label && (
+                                      {group.labelKey && (
                                           <p className="col-span-full px-1 pt-2 text-[9px] font-black tracking-[0.22em] text-muted-foreground/70 uppercase">
-                                              {group.label}
+                                              {t(group.labelKey)}
                                           </p>
                                       )}
                                       {group.items.map((item: NavAreaItem) => {
@@ -343,7 +351,7 @@ export function WiiMenu({
                                               >
                                                   <Icon className="h-4 w-4 shrink-0 text-primary" />
                                                   <span className="line-clamp-2">
-                                                      {item.title}
+                                                      {t(item.titleKey)}
                                                   </span>
                                               </Link>
                                           );
@@ -361,8 +369,8 @@ export function WiiMenu({
             open={open}
             onOpenChange={onOpenChange}
             theme="wii"
-            label="Wii Menu"
-            description="Menú de canales y páginas de Megalomaniac"
+            label={t('shell.wii.label')}
+            description={t('shell.wii.description')}
             className="wii-menu"
             restoreFocusRef={restoreFocusRef}
             initialFocusRef={initialFocusRef}
@@ -380,7 +388,7 @@ export function WiiMenu({
                                 Megalomaniac
                             </p>
                             <p className="text-[9px] font-bold tracking-[0.24em] text-muted-foreground uppercase">
-                                Wii Menu
+                                {t('shell.wii.label')}
                             </p>
                         </div>
                     </div>
@@ -392,7 +400,7 @@ export function WiiMenu({
                         <button
                             type="button"
                             onClick={closeMenu}
-                            aria-label="Cerrar Wii Menu"
+                            aria-label={t('shell.wii.close')}
                             className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-white/85 text-muted-foreground shadow-sm transition-colors hover:text-foreground"
                         >
                             <X className="h-4 w-4" />
@@ -403,9 +411,9 @@ export function WiiMenu({
                 {view ? renderArea() : renderHome()}
 
                 <footer className="hidden items-center gap-5 border-t border-border/60 px-8 py-3 text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase md:flex">
-                    <span>Flechas Navegar</span>
-                    <span>Enter Abrir</span>
-                    <span>Esc Volver</span>
+                    <span>{t('shell.wii.hintNavigate')}</span>
+                    <span>{t('shell.wii.hintOpen')}</span>
+                    <span>{t('shell.wii.hintBack')}</span>
                 </footer>
             </div>
         </ConsoleMenu>

@@ -5,6 +5,7 @@ import type { CSSProperties, RefObject } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useTranslation } from '@/lib/i18n';
 import {
     findActiveArea,
     findActiveItem,
@@ -46,6 +47,7 @@ export function MetroMenu({
     pathname: string;
     restoreFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
+    const { t } = useTranslation();
     const clock = useClock();
     const isMobile = useIsMobile();
     const panRef = useRef<HTMLElement | null>(null);
@@ -66,9 +68,9 @@ export function MetroMenu({
 
             return {
                 key: area.key,
-                title: area.title,
+                title: t(area.titleKey),
                 tiles: landingItems.map((item) => ({
-                    title: item.title,
+                    title: t(item.titleKey),
                     href: item.href,
                     icon: itemIcon(item.href),
                     size: tileSize(item.href),
@@ -82,9 +84,9 @@ export function MetroMenu({
             ...areaGroups,
             {
                 key: systemArea.key,
-                title: systemArea.title,
+                title: t(systemArea.titleKey),
                 tiles: systemItems.map((item) => ({
-                    title: item.title,
+                    title: t(item.titleKey),
                     href: item.href,
                     icon: item.icon,
                     size: 'sm' as MetroTileSize,
@@ -96,7 +98,7 @@ export function MetroMenu({
                 })),
             },
         ];
-    }, [activeItem, pathname, settingsActive]);
+    }, [activeItem, pathname, settingsActive, t]);
 
     const initialTileHref =
         activeItem?.href ??
@@ -238,8 +240,8 @@ export function MetroMenu({
             open={open}
             onOpenChange={onOpenChange}
             theme="metro"
-            label="Inicio (Metro)"
-            description="Start screen con áreas y páginas de Megalomaniac"
+            label={t('shell.metro.label')}
+            description={t('shell.metro.description')}
             className="metro-start"
             restoreFocusRef={restoreFocusRef}
             initialFocusRef={initialFocusRef}
@@ -266,7 +268,7 @@ export function MetroMenu({
                         <button
                             type="button"
                             onClick={() => onOpenChange(false)}
-                            aria-label="Cerrar Start"
+                            aria-label={t('shell.metro.close')}
                             className="flex h-9 w-9 items-center justify-center border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
                         >
                             <X className="h-4 w-4" />
@@ -276,13 +278,13 @@ export function MetroMenu({
 
                 <div className="px-5 pt-5 md:px-10">
                     <h1 className="text-3xl font-light tracking-tight md:text-4xl">
-                        Inicio
+                        {t('shell.metro.title')}
                     </h1>
                 </div>
 
                 <nav
                     ref={panRef}
-                    aria-label="Áreas y páginas"
+                    aria-label={t('shell.metro.navLabel')}
                     onKeyDown={handleKeyDown}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
@@ -413,9 +415,9 @@ export function MetroMenu({
                 </nav>
 
                 <footer className="hidden items-center gap-5 border-t border-border/60 px-10 py-3 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase md:flex">
-                    <span>Rueda / Arrastrar Panorama</span>
-                    <span>Flechas Navegar</span>
-                    <span>Esc Salir</span>
+                    <span>{t('shell.metro.hintPan')}</span>
+                    <span>{t('shell.metro.hintNavigate')}</span>
+                    <span>{t('shell.metro.hintExit')}</span>
                 </footer>
             </div>
         </ConsoleMenu>

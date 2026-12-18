@@ -16,6 +16,7 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { useTranslation } from '@/lib/i18n';
 import {
     findActiveArea,
     findActiveItem,
@@ -37,14 +38,16 @@ function AreaSubNavigation({
     activeItem,
     approvalsPendingCount,
 }: AreaSubNavigationProps) {
+    const { t } = useTranslation();
+
     return (
         <SidebarMenuSub>
             {area.groups.map((group, groupIndex) => (
-                <React.Fragment key={group.label ?? groupIndex}>
-                    {group.label && (
+                <React.Fragment key={group.labelKey ?? groupIndex}>
+                    {group.labelKey && (
                         <SidebarMenuSubItem>
                             <span className="px-2 text-[10px] font-bold tracking-wider text-muted-foreground/70 uppercase">
-                                {group.label}
+                                {t(group.labelKey)}
                             </span>
                         </SidebarMenuSubItem>
                     )}
@@ -60,7 +63,7 @@ function AreaSubNavigation({
                                 }
                             >
                                 <Link href={item.href} prefetch>
-                                    <span>{item.title}</span>
+                                    <span>{t(item.titleKey)}</span>
                                     {item.badge === 'approvals' &&
                                         approvalsPendingCount > 0 && (
                                             <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-black text-primary-foreground">
@@ -78,6 +81,7 @@ function AreaSubNavigation({
 }
 
 function SidebarPinToggle() {
+    const { t } = useTranslation();
     const { state, setOpen, isMobile } = useSidebar();
     const [isPinned, setIsPinned] = React.useState(() => {
         if (typeof window === 'undefined') {
@@ -137,8 +141,12 @@ function SidebarPinToggle() {
                 }
             }}
             className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-hidden"
-            title={isPinned ? 'Desfijar sidebar' : 'Fijar sidebar'}
-            aria-label={isPinned ? 'Sidebar fijado' : 'Sidebar flotante'}
+            title={isPinned ? t('shell.sidebar.unpin') : t('shell.sidebar.pin')}
+            aria-label={
+                isPinned
+                    ? t('shell.sidebar.pinned')
+                    : t('shell.sidebar.floating')
+            }
             aria-pressed={isPinned}
         >
             {isPinned ? (
@@ -151,6 +159,7 @@ function SidebarPinToggle() {
 }
 
 export function AppSidebar() {
+    const { t } = useTranslation();
     const { setOpenMobile } = useSidebar();
     const { props, url } = usePage<
         SharedData & { approvals_pending_count: number }
@@ -178,7 +187,7 @@ export function AppSidebar() {
                 </SidebarMenu>
                 <div className="flex items-center justify-between px-2 pt-2 group-data-[collapsible=icon]:justify-center">
                     <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
-                        Áreas
+                        {t('shell.sidebar.areas')}
                     </span>
                     <SidebarPinToggle />
                 </div>
@@ -194,7 +203,7 @@ export function AppSidebar() {
                                 <SidebarMenuItem key={area.key}>
                                     <SidebarMenuButton
                                         asChild
-                                        tooltip={area.title}
+                                        tooltip={t(area.titleKey)}
                                         isActive={isAreaActive}
                                         aria-current={
                                             isAreaActive ? 'page' : undefined
@@ -202,7 +211,7 @@ export function AppSidebar() {
                                     >
                                         <Link href={area.href} prefetch>
                                             <area.icon className="h-4 w-4" />
-                                            <span>{area.title}</span>
+                                            <span>{t(area.titleKey)}</span>
                                         </Link>
                                     </SidebarMenuButton>
 

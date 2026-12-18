@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { SharedData } from '@/types';
 import type { ShellProps } from '../types';
@@ -16,6 +17,7 @@ import { useConsoleMenu } from '../use-console-menu';
 import { MetroMenu } from './menu';
 
 export default function MetroShell({ children }: ShellProps) {
+    const { t } = useTranslation();
     const page = usePage<SharedData & { approvals_pending_count: number }>();
     const { auth } = page.props;
     const pathname = page.url.split('?')[0];
@@ -30,7 +32,7 @@ export default function MetroShell({ children }: ShellProps) {
                 href="#theme-content"
                 className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
             >
-                Saltar al contenido
+                {t('common.skipToContent')}
             </a>
 
             <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-xl">
@@ -39,7 +41,7 @@ export default function MetroShell({ children }: ShellProps) {
                         ref={homeRef}
                         type="button"
                         onClick={() => setMenuOpen(true)}
-                        aria-label="Abrir Start"
+                        aria-label={t('shell.metro.openMenu')}
                         aria-haspopup="dialog"
                         className="flex min-h-11 items-center gap-2.5 text-left"
                     >
@@ -65,7 +67,9 @@ export default function MetroShell({ children }: ShellProps) {
                             <DropdownMenuTrigger asChild>
                                 <button
                                     type="button"
-                                    aria-label={`Menú de ${auth.user.name}`}
+                                    aria-label={t('shell.user.menuOf', {
+                                        name: auth.user.name,
+                                    })}
                                     className="flex min-h-11 items-center gap-2 border border-border bg-card py-2 pr-1 pl-1 text-xs font-semibold text-foreground sm:py-1 sm:pr-3"
                                 >
                                     <span className="flex h-7 w-7 items-center justify-center bg-secondary text-[10px] font-black text-primary">
@@ -83,7 +87,7 @@ export default function MetroShell({ children }: ShellProps) {
 
                         <Link
                             href="/settings/appearance"
-                            aria-label="Ajustes de apariencia"
+                            aria-label={t('shell.settingsAppearance')}
                             className={cn(
                                 'flex h-11 w-11 items-center justify-center border transition-colors md:h-9 md:w-9',
                                 settingsActive

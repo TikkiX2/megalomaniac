@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { RefObject } from 'react';
 import { useRef } from 'react';
+import { useTranslation } from '@/lib/i18n';
 import {
     findActiveArea,
     findActiveItem,
@@ -9,7 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { ConsoleMenu } from '../console-menu';
-import { systemItems } from '../system-items';
+import { systemArea, systemItems } from '../system-items';
 import { useClock } from '../use-clock';
 
 /**
@@ -26,6 +27,7 @@ export function RackPatchbay({
     pathname: string;
     restoreFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
+    const { t } = useTranslation();
     const clock = useClock();
     const initialFocusRef = useRef<HTMLElement | null>(null);
     const activeArea = findActiveArea(pathname);
@@ -37,8 +39,8 @@ export function RackPatchbay({
             open={open}
             onOpenChange={onOpenChange}
             theme="rack"
-            label="Patchbay de Megalomaniac"
-            description="Canales por área y master de sistema"
+            label={t('shell.rack.label')}
+            description={t('shell.rack.description')}
             className="rack-patchbay"
             restoreFocusRef={restoreFocusRef}
             initialFocusRef={initialFocusRef}
@@ -46,12 +48,14 @@ export function RackPatchbay({
             <div className="rack-patchbay-frame">
                 <header className="rack-patchbay-head">
                     <span className="rack-led is-on" aria-hidden="true" />
-                    <span className="rack-patchbay-title">Patchbay</span>
+                    <span className="rack-patchbay-title">
+                        {t('shell.rack.patchbay')}
+                    </span>
                     <time className="rack-patchbay-clock">{clock}</time>
                     <button
                         type="button"
                         onClick={() => onOpenChange(false)}
-                        aria-label="Cerrar patchbay"
+                        aria-label={t('shell.rack.close')}
                         className="rack-patchbay-close"
                     >
                         <span aria-hidden="true">×</span>
@@ -79,7 +83,7 @@ export function RackPatchbay({
                                 <span className="rack-channel-number">
                                     CH {String(areaIndex + 1).padStart(2, '0')}
                                 </span>
-                                {area.title}
+                                {t(area.titleKey)}
                             </h2>
                             <ul className="rack-jack-list">
                                 {area.groups
@@ -122,7 +126,7 @@ export function RackPatchbay({
                                                         className="rack-jack-port"
                                                         aria-hidden="true"
                                                     />
-                                                    {item.title}
+                                                    {t(item.titleKey)}
                                                 </Link>
                                             </li>
                                         );
@@ -144,11 +148,11 @@ export function RackPatchbay({
                                 aria-hidden="true"
                             />
                             <span className="rack-channel-number">MASTER</span>
-                            Sistema
+                            {t(systemArea.titleKey)}
                         </h2>
                         <ul className="rack-jack-list">
                             {systemItems.map((item) => (
-                                <li key={item.title}>
+                                <li key={item.titleKey}>
                                     <Link
                                         href={
                                             item.logout
@@ -162,7 +166,7 @@ export function RackPatchbay({
                                             className="rack-jack-port"
                                             aria-hidden="true"
                                         />
-                                        {item.title}
+                                        {t(item.titleKey)}
                                     </Link>
                                 </li>
                             ))}
@@ -171,9 +175,9 @@ export function RackPatchbay({
                 </div>
 
                 <footer className="rack-patchbay-foot">
-                    <span>ESC cerrar</span>
+                    <span>{t('shell.rack.hintClose')}</span>
                     <span aria-hidden="true">·</span>
-                    <span>Un canal por área</span>
+                    <span>{t('shell.rack.hintChannels')}</span>
                 </footer>
             </div>
         </ConsoleMenu>

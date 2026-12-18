@@ -12,25 +12,26 @@ import {
     NotebookPen,
     Wallet,
 } from 'lucide-react';
+import type { TranslationKey } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import freelance from '@/routes/freelance';
 import inspiration from '@/routes/inspiration';
 
 export interface NavAreaItem {
-    title: string;
+    titleKey: TranslationKey;
     href: string;
     match?: string[];
     badge?: 'approvals';
 }
 
 export interface NavAreaGroup {
-    label?: string;
+    labelKey?: TranslationKey;
     items: NavAreaItem[];
 }
 
 export interface NavArea {
     key: string;
-    title: string;
+    titleKey: TranslationKey;
     icon: LucideIcon;
     href: string;
     match: string[];
@@ -40,7 +41,7 @@ export interface NavArea {
 export const navAreas: NavArea[] = [
     {
         key: 'today',
-        title: 'Hoy',
+        titleKey: 'shell.nav.area.today',
         icon: CheckSquare,
         href: dashboard().url,
         match: ['/dashboard', '/today'],
@@ -48,144 +49,216 @@ export const navAreas: NavArea[] = [
             {
                 items: [
                     {
-                        title: 'Hoy',
+                        titleKey: 'shell.nav.item.today',
                         href: dashboard().url,
                         match: [dashboard().url, '/today'],
                     },
-                    { title: 'Semana', href: '/today/week' },
-                    { title: 'Cola', href: '/today/queue' },
-                    { title: 'Archivadas', href: '/today/archived' },
+                    { titleKey: 'shell.nav.item.week', href: '/today/week' },
+                    { titleKey: 'shell.nav.item.queue', href: '/today/queue' },
+                    {
+                        titleKey: 'shell.nav.item.archived',
+                        href: '/today/archived',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'gym',
-        title: 'Gym',
+        titleKey: 'shell.nav.area.gym',
         icon: Dumbbell,
         href: '/fitness/gym',
         match: ['/fitness', '/gym'],
         groups: [
             {
                 items: [
-                    { title: 'Entrenamiento', href: '/fitness/gym' },
-                    { title: 'Rutinas', href: '/fitness/routines' },
-                    { title: 'Historial', href: '/fitness/history' },
-                    { title: 'Nutrición', href: '/fitness/nutrition' },
-                    { title: 'Suplementos', href: '/fitness/supplements' },
-                    { title: 'Compras', href: '/fitness/groceries' },
+                    {
+                        titleKey: 'shell.nav.item.training',
+                        href: '/fitness/gym',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.routines',
+                        href: '/fitness/routines',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.history',
+                        href: '/fitness/history',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.nutrition',
+                        href: '/fitness/nutrition',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.supplements',
+                        href: '/fitness/supplements',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.shopping',
+                        href: '/fitness/groceries',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'personal',
-        title: 'Proyectos',
+        titleKey: 'shell.nav.area.personal',
         icon: FolderKanban,
         href: '/personal/projects',
         match: ['/personal'],
         groups: [
             {
                 items: [
-                    { title: 'Proyectos', href: '/personal/projects' },
-                    { title: 'Tareas', href: '/personal/tasks' },
+                    {
+                        titleKey: 'shell.nav.item.projects',
+                        href: '/personal/projects',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.tasks',
+                        href: '/personal/tasks',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'diario',
-        title: 'Diario',
+        titleKey: 'shell.nav.area.diario',
         icon: NotebookPen,
         href: '/diario',
         match: ['/diario'],
         groups: [
             {
                 items: [
-                    { title: 'Hoy', href: '/diario' },
-                    { title: 'Calendario', href: '/diario/calendario' },
+                    { titleKey: 'shell.nav.item.today', href: '/diario' },
                     {
-                        title: 'Todas',
+                        titleKey: 'shell.nav.item.calendar',
+                        href: '/diario/calendario',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.all',
                         href: '/diario/todas',
                         match: ['/diario/todas', '/diario/buscar'],
                     },
-                    { title: 'Repaso', href: '/diario/repaso' },
+                    {
+                        titleKey: 'shell.nav.item.review',
+                        href: '/diario/repaso',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'media',
-        title: 'Multimedia',
+        titleKey: 'shell.nav.area.media',
         icon: Gamepad2,
         href: '/multimedia',
         match: ['/multimedia'],
-        groups: [{ items: [{ title: 'Biblioteca', href: '/multimedia' }] }],
+        groups: [
+            {
+                items: [
+                    { titleKey: 'shell.nav.item.library', href: '/multimedia' },
+                ],
+            },
+        ],
     },
     {
         key: 'ai',
-        title: 'IA',
+        titleKey: 'shell.nav.area.ai',
         icon: Brain,
         href: '/ai/chat',
         match: ['/ai'],
         groups: [
             {
-                items: [{ title: 'Chat', href: '/ai/chat' }],
+                items: [{ titleKey: 'shell.nav.item.chat', href: '/ai/chat' }],
             },
             {
-                label: 'Asistentes',
+                labelKey: 'shell.nav.group.assistants',
                 items: [
-                    { title: 'Gym', href: '/ai/gym' },
-                    { title: 'Nutrición', href: '/ai/nutrition' },
-                    { title: 'Compras', href: '/ai/grocery' },
-                    { title: 'Finanzas', href: '/ai/finance' },
-                    { title: 'Freelance', href: '/ai/freelance' },
-                    { title: 'Salud', href: '/ai/health' },
-                    { title: 'Personas', href: '/ai/people' },
+                    { titleKey: 'shell.nav.area.gym', href: '/ai/gym' },
+                    {
+                        titleKey: 'shell.nav.item.nutrition',
+                        href: '/ai/nutrition',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.shopping',
+                        href: '/ai/grocery',
+                    },
+                    {
+                        titleKey: 'shell.nav.area.finance',
+                        href: '/ai/finance',
+                    },
+                    {
+                        titleKey: 'shell.nav.area.freelance',
+                        href: '/ai/freelance',
+                    },
+                    {
+                        titleKey: 'shell.nav.area.health',
+                        href: '/ai/health',
+                    },
+                    {
+                        titleKey: 'shell.nav.area.people',
+                        href: '/ai/people',
+                    },
                 ],
             },
             {
-                label: 'Sistema',
+                labelKey: 'shell.nav.group.system',
                 items: [
-                    { title: 'Fuentes', href: '/ai/sources' },
-                    { title: 'Memoria', href: '/ai/memory' },
+                    { titleKey: 'shell.nav.item.sources', href: '/ai/sources' },
+                    { titleKey: 'shell.nav.item.memory', href: '/ai/memory' },
                 ],
             },
         ],
     },
     {
         key: 'finance',
-        title: 'Finanzas',
+        titleKey: 'shell.nav.area.finance',
         icon: Wallet,
         href: '/finance/dashboard',
         match: ['/finance'],
         groups: [
             {
                 items: [
-                    { title: 'Panel', href: '/finance/dashboard' },
-                    { title: 'Compras', href: '/finance/purchases' },
-                    { title: 'Ingresos', href: '/finance/incomes' },
+                    {
+                        titleKey: 'shell.nav.item.panel',
+                        href: '/finance/dashboard',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.shopping',
+                        href: '/finance/purchases',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.incomes',
+                        href: '/finance/incomes',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'freelance',
-        title: 'Freelance',
+        titleKey: 'shell.nav.area.freelance',
         icon: Briefcase,
         href: freelance.dashboard().url,
         match: ['/freelance'],
         groups: [
             {
                 items: [
-                    { title: 'Panel', href: freelance.dashboard().url },
-                    { title: 'Clientes', href: freelance.clients.index().url },
                     {
-                        title: 'Proyectos',
+                        titleKey: 'shell.nav.item.panel',
+                        href: freelance.dashboard().url,
+                    },
+                    {
+                        titleKey: 'shell.nav.item.clients',
+                        href: freelance.clients.index().url,
+                    },
+                    {
+                        titleKey: 'shell.nav.item.projects',
                         href: freelance.projects.index().url,
                     },
                     {
-                        title: 'Cotizaciones',
+                        titleKey: 'shell.nav.item.quotes',
                         href: freelance.quotes.index().url,
                     },
                 ],
@@ -194,45 +267,75 @@ export const navAreas: NavArea[] = [
     },
     {
         key: 'health',
-        title: 'Salud',
+        titleKey: 'shell.nav.area.health',
         icon: HeartPulse,
         href: '/health',
         match: ['/health'],
         groups: [
             {
                 items: [
-                    { title: 'Panel', href: '/health' },
-                    { title: 'Condiciones', href: '/health/conditions' },
-                    { title: 'Medicación', href: '/health/medications' },
-                    { title: 'Mediciones', href: '/health/measurements' },
-                    { title: 'Síntomas', href: '/health/symptoms' },
-                    { title: 'Estudios', href: '/health/studies' },
-                    { title: 'Citas', href: '/health/appointments' },
-                    { title: 'Profesionales', href: '/health/professionals' },
-                    { title: 'Chats', href: '/health/chats' },
+                    { titleKey: 'shell.nav.item.panel', href: '/health' },
+                    {
+                        titleKey: 'shell.nav.item.conditions',
+                        href: '/health/conditions',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.medications',
+                        href: '/health/medications',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.measurements',
+                        href: '/health/measurements',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.symptoms',
+                        href: '/health/symptoms',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.studies',
+                        href: '/health/studies',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.appointments',
+                        href: '/health/appointments',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.professionals',
+                        href: '/health/professionals',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.chats',
+                        href: '/health/chats',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'people',
-        title: 'Personas',
+        titleKey: 'shell.nav.area.people',
         icon: Contact,
         href: '/people',
         match: ['/people'],
         groups: [
             {
                 items: [
-                    { title: 'Personas', href: '/people' },
-                    { title: 'Historial', href: '/people/timeline' },
-                    { title: 'Calendario', href: '/people/calendar' },
+                    { titleKey: 'shell.nav.area.people', href: '/people' },
+                    {
+                        titleKey: 'shell.nav.item.history',
+                        href: '/people/timeline',
+                    },
+                    {
+                        titleKey: 'shell.nav.item.calendar',
+                        href: '/people/calendar',
+                    },
                 ],
             },
         ],
     },
     {
         key: 'more',
-        title: 'Más',
+        titleKey: 'shell.nav.area.more',
         icon: LayoutGrid,
         href: inspiration.explore().url,
         match: [
@@ -244,23 +347,26 @@ export const navAreas: NavArea[] = [
         ],
         groups: [
             {
-                label: 'Inspiración',
+                labelKey: 'shell.nav.group.inspiration',
                 items: [
-                    { title: 'Explorar', href: inspiration.explore().url },
                     {
-                        title: 'Ajustes de fuentes',
+                        titleKey: 'shell.nav.item.explore',
+                        href: inspiration.explore().url,
+                    },
+                    {
+                        titleKey: 'shell.nav.item.sourceSettings',
                         href: inspiration.settings.index().url,
                     },
                 ],
             },
             {
-                label: 'Sistema',
+                labelKey: 'shell.nav.group.system',
                 items: [
-                    { title: 'Agentes', href: '/agents' },
-                    { title: 'Feed', href: '/feed' },
-                    { title: 'Archivos', href: '/storage' },
+                    { titleKey: 'shell.nav.item.agents', href: '/agents' },
+                    { titleKey: 'shell.nav.item.feed', href: '/feed' },
+                    { titleKey: 'shell.nav.item.files', href: '/storage' },
                     {
-                        title: 'Aprobaciones',
+                        titleKey: 'shell.nav.item.approvals',
                         href: '/integrations/approvals',
                         badge: 'approvals',
                     },
