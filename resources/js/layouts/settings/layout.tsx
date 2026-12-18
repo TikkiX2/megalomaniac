@@ -4,59 +4,58 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
-import { edit as editAi } from '@/routes/settings/ai';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
+import { edit as editAi } from '@/routes/settings/ai';
 import { index as skillsIndex } from '@/routes/skills';
 import { show } from '@/routes/two-factor';
 import { edit as editPassword } from '@/routes/user-password';
-import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+type SettingsNavItem = {
+    titleKey: TranslationKey;
+    href: string;
+};
+
+const sidebarNavItems: SettingsNavItem[] = [
     {
-        title: 'Profile',
-        href: edit(),
-        icon: null,
+        titleKey: 'settings.nav.profile',
+        href: edit().url,
     },
     {
-        title: 'Password',
-        href: editPassword(),
-        icon: null,
+        titleKey: 'settings.nav.password',
+        href: editPassword().url,
     },
     {
-        title: 'Two-Factor Auth',
-        href: show(),
-        icon: null,
+        titleKey: 'settings.nav.twoFactor',
+        href: show.url(),
     },
     {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
+        titleKey: 'settings.nav.appearance',
+        href: editAppearance().url,
     },
     {
-        title: 'AI',
-        href: editAi(),
-        icon: null,
+        titleKey: 'settings.nav.ai',
+        href: editAi().url,
     },
     {
-        title: 'Skills',
-        href: skillsIndex(),
-        icon: null,
+        titleKey: 'settings.nav.skills',
+        href: skillsIndex().url,
     },
     {
-        title: 'Conexiones',
+        titleKey: 'settings.nav.connections',
         href: '/settings/connections',
-        icon: null,
     },
     {
-        title: 'API Keys',
+        titleKey: 'settings.nav.apiKeys',
         href: '/settings/api-keys',
-        icon: null,
     },
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
+    const { t } = useTranslation();
     const { isCurrentUrl } = useCurrentUrl();
 
     // When server-side rendering, we only render the layout on the client...
@@ -67,15 +66,15 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     return (
         <div className="px-4 py-6">
             <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
+                title={t('settings.layout.title')}
+                description={t('settings.layout.description')}
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">
                     <nav
                         className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Settings"
+                        aria-label={t('settings.layout.navLabel')}
                     >
                         {sidebarNavItems.map((item, index) => (
                             <Button
@@ -84,15 +83,11 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 variant="ghost"
                                 asChild
                                 className={cn('w-full justify-start', {
-                                    'bg-primary/10 text-primary border border-primary/20': isCurrentUrl(item.href),
+                                    'border border-primary/20 bg-primary/10 text-primary':
+                                        isCurrentUrl(item.href),
                                 })}
                             >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
-                                    {item.title}
-                                </Link>
+                                <Link href={item.href}>{t(item.titleKey)}</Link>
                             </Button>
                         ))}
                     </nav>

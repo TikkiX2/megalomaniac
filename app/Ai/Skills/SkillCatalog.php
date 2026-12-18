@@ -51,14 +51,14 @@ class SkillCatalog
     {
         if (Skill::query()->forUser($user)->count() >= self::MAX_SKILLS) {
             throw ValidationException::withMessages([
-                'name' => 'Límite de '.self::MAX_SKILLS.' skills alcanzado.',
+                'name' => __('settings.skills.limit_reached', ['max' => self::MAX_SKILLS]),
             ]);
         }
 
         $name = trim((string) ($data['name'] ?? ''));
 
         if ($name === '') {
-            throw ValidationException::withMessages(['name' => 'El nombre es obligatorio.']);
+            throw ValidationException::withMessages(['name' => __('settings.skills.name_required')]);
         }
 
         $base = Str::slug((string) ($data['key'] ?? $name));

@@ -3,10 +3,12 @@ import { useCallback } from 'react';
 import enAuth from '@/lang/en/auth.json';
 import enCommon from '@/lang/en/common.json';
 import enLanding from '@/lang/en/landing.json';
+import enSettings from '@/lang/en/settings.json';
 import enShell from '@/lang/en/shell.json';
 import esAuth from '@/lang/es/auth.json';
 import esCommon from '@/lang/es/common.json';
 import esLanding from '@/lang/es/landing.json';
+import esSettings from '@/lang/es/settings.json';
 import esShell from '@/lang/es/shell.json';
 import type { SharedData } from '@/types';
 
@@ -15,6 +17,7 @@ const es = {
     ...esCommon,
     ...esAuth,
     ...esShell,
+    ...esSettings,
 };
 
 const en = {
@@ -22,6 +25,7 @@ const en = {
     ...enCommon,
     ...enAuth,
     ...enShell,
+    ...enSettings,
 };
 
 const dictionaries = { es, en } as const;
@@ -49,9 +53,7 @@ export function useTranslation() {
                 for (const [name, replacement] of Object.entries(
                     replacements,
                 )) {
-                    value = value
-                        .split(`:${name}`)
-                        .join(String(replacement));
+                    value = value.split(`:${name}`).join(String(replacement));
                 }
             }
 

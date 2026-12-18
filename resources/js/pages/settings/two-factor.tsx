@@ -7,25 +7,19 @@ import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
-import { disable, enable, show } from '@/routes/two-factor';
-import type { BreadcrumbItem } from '@/types';
+import { useTranslation } from '@/lib/i18n';
+import { disable, enable } from '@/routes/two-factor';
 
 type Props = {
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Two-Factor Authentication',
-        href: show.url(),
-    },
-];
-
 export default function TwoFactor({
     requiresConfirmation = false,
     twoFactorEnabled = false,
 }: Props) {
+    const { t } = useTranslation();
     const {
         qrCodeSvg,
         hasSetupData,
@@ -40,100 +34,93 @@ export default function TwoFactor({
 
     return (
         <>
-            <Head title="Two-Factor Authentication" />
+            <Head title={t('settings.twoFactor.metaTitle')} />
 
-            <h1 className="sr-only">Two-Factor Authentication Settings</h1>
+            <h1 className="sr-only">{t('settings.twoFactor.srTitle')}</h1>
 
-            <>
-                <div className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title="Two-Factor Authentication"
-                        description="Manage your two-factor authentication settings"
-                    />
-                    {twoFactorEnabled ? (
-                        <div className="flex flex-col items-start justify-start space-y-4">
-                            <Badge variant="default">Enabled</Badge>
-                            <p className="text-muted-foreground">
-                                With two-factor authentication enabled, you will
-                                be prompted for a secure, random pin during
-                                login, which you can retrieve from the
-                                TOTP-supported application on your phone.
-                            </p>
+            <div className="space-y-6">
+                <Heading
+                    variant="small"
+                    title={t('settings.twoFactor.title')}
+                    description={t('settings.twoFactor.description')}
+                />
+                {twoFactorEnabled ? (
+                    <div className="flex flex-col items-start justify-start space-y-4">
+                        <Badge variant="default">
+                            {t('settings.twoFactor.enabled')}
+                        </Badge>
+                        <p className="text-muted-foreground">
+                            {t('settings.twoFactor.enabledText')}
+                        </p>
 
-                            <TwoFactorRecoveryCodes
-                                recoveryCodesList={recoveryCodesList}
-                                fetchRecoveryCodes={fetchRecoveryCodes}
-                                errors={errors}
-                            />
+                        <TwoFactorRecoveryCodes
+                            recoveryCodesList={recoveryCodesList}
+                            fetchRecoveryCodes={fetchRecoveryCodes}
+                            errors={errors}
+                        />
 
-                            <div className="relative inline">
-                                <Form {...disable.form()}>
+                        <div className="relative inline">
+                            <Form {...disable.form()}>
+                                {({ processing }) => (
+                                    <Button
+                                        variant="destructive"
+                                        type="submit"
+                                        disabled={processing}
+                                    >
+                                        <ShieldBan />{' '}
+                                        {t('settings.twoFactor.disable')}
+                                    </Button>
+                                )}
+                            </Form>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-start justify-start space-y-4">
+                        <Badge variant="destructive">
+                            {t('settings.twoFactor.disabled')}
+                        </Badge>
+                        <p className="text-muted-foreground">
+                            {t('settings.twoFactor.disabledText')}
+                        </p>
+
+                        <div>
+                            {hasSetupData ? (
+                                <Button onClick={() => setShowSetupModal(true)}>
+                                    <ShieldCheck />
+                                    {t('settings.twoFactor.continueSetup')}
+                                </Button>
+                            ) : (
+                                <Form
+                                    {...enable.form()}
+                                    onSuccess={() => setShowSetupModal(true)}
+                                >
                                     {({ processing }) => (
                                         <Button
-                                            variant="destructive"
                                             type="submit"
                                             disabled={processing}
                                         >
-                                            <ShieldBan /> Disable 2FA
+                                            <ShieldCheck />
+                                            {t('settings.twoFactor.enable')}
                                         </Button>
                                     )}
                                 </Form>
-                            </div>
+                            )}
                         </div>
-                    ) : (
-                        <div className="flex flex-col items-start justify-start space-y-4">
-                            <Badge variant="destructive">Disabled</Badge>
-                            <p className="text-muted-foreground">
-                                When you enable two-factor authentication, you
-                                will be prompted for a secure pin during login.
-                                This pin can be retrieved from a TOTP-supported
-                                application on your phone.
-                            </p>
+                    </div>
+                )}
 
-                            <div>
-                                {hasSetupData ? (
-                                    <Button
-                                        onClick={() => setShowSetupModal(true)}
-                                    >
-                                        <ShieldCheck />
-                                        Continue Setup
-                                    </Button>
-                                ) : (
-                                    <Form
-                                        {...enable.form()}
-                                        onSuccess={() =>
-                                            setShowSetupModal(true)
-                                        }
-                                    >
-                                        {({ processing }) => (
-                                            <Button
-                                                type="submit"
-                                                disabled={processing}
-                                            >
-                                                <ShieldCheck />
-                                                Enable 2FA
-                                            </Button>
-                                        )}
-                                    </Form>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    <TwoFactorSetupModal
-                        isOpen={showSetupModal}
-                        onClose={() => setShowSetupModal(false)}
-                        requiresConfirmation={requiresConfirmation}
-                        twoFactorEnabled={twoFactorEnabled}
-                        qrCodeSvg={qrCodeSvg}
-                        manualSetupKey={manualSetupKey}
-                        clearSetupData={clearSetupData}
-                        fetchSetupData={fetchSetupData}
-                        errors={errors}
-                    />
-                </div>
-            </>
+                <TwoFactorSetupModal
+                    isOpen={showSetupModal}
+                    onClose={() => setShowSetupModal(false)}
+                    requiresConfirmation={requiresConfirmation}
+                    twoFactorEnabled={twoFactorEnabled}
+                    qrCodeSvg={qrCodeSvg}
+                    manualSetupKey={manualSetupKey}
+                    clearSetupData={clearSetupData}
+                    fetchSetupData={fetchSetupData}
+                    errors={errors}
+                />
+            </div>
         </>
     );
 }

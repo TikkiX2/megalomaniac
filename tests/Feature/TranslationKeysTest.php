@@ -95,7 +95,7 @@ it('contains the required landing keys', function () {
 });
 
 it('keeps backend php translation groups in sync between spanish and english', function () {
-    foreach (['auth', 'passwords', 'validation', 'pagination'] as $group) {
+    foreach (['auth', 'passwords', 'validation', 'pagination', 'settings'] as $group) {
         $es = flattenTranslationArray(backendPhpTranslations('es', $group));
         $en = flattenTranslationArray(backendPhpTranslations('en', $group));
 
@@ -135,7 +135,7 @@ it('keeps backend json translations in sync between spanish and english', functi
 });
 
 it('keeps every frontend dictionary in sync between spanish and english', function () {
-    foreach (['landing', 'auth', 'shell', 'common'] as $file) {
+    foreach (['landing', 'auth', 'shell', 'common', 'settings'] as $file) {
         $es = json_decode(file_get_contents(base_path("resources/js/lang/es/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
         $en = json_decode(file_get_contents(base_path("resources/js/lang/en/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
 
@@ -159,7 +159,7 @@ it('has no duplicate frontend dictionary keys when merged', function () {
     foreach (['es', 'en'] as $locale) {
         $keys = [];
 
-        foreach (['landing', 'auth', 'shell', 'common'] as $file) {
+        foreach (['landing', 'auth', 'shell', 'common', 'settings'] as $file) {
             $dictionary = json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
             $keys = [...$keys, ...array_keys($dictionary)];
         }
@@ -191,7 +191,7 @@ it('defines every literal translation key used in frontend source', function () 
     foreach (['es', 'en'] as $locale) {
         $dictionary = [];
 
-        foreach (['landing', 'auth', 'shell', 'common'] as $file) {
+        foreach (['landing', 'auth', 'shell', 'common', 'settings'] as $file) {
             $dictionary += json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
         }
 
@@ -222,6 +222,13 @@ it('contains the required auth, shell and common keys', function () {
             'shell.mobileNav.label', 'shell.user.menu', 'shell.user.menuOf',
             'shell.ps3.description', 'shell.wii.description', 'shell.metro.description',
             'shell.editorial.description', 'shell.w98.startMenu', 'shell.rack.description',
+        ],
+        'settings' => [
+            'settings.layout.title', 'settings.nav.profile', 'settings.nav.appearance',
+            'settings.appearance.title', 'settings.themes.ember.description',
+            'settings.password.title', 'settings.profile.title', 'settings.delete.title',
+            'settings.twoFactor.title', 'settings.recovery.title', 'settings.setup.enableTitle',
+            'settings.apiKeys.title', 'settings.skills.title',
         ],
     ];
 

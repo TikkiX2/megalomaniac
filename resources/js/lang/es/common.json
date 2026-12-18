@@ -4,5 +4,16 @@
     "common.locale.english": "English",
     "common.settings": "Ajustes",
     "common.logout": "Cerrar sesión",
-    "common.skipToContent": "Saltar al contenido"
+    "common.skipToContent": "Saltar al contenido",
+    "common.save": "Guardar",
+    "common.saveChanges": "Guardar cambios",
+    "common.saved": "Guardado",
+    "common.cancel": "Cancelar",
+    "common.delete": "Eliminar",
+    "common.edit": "Editar",
+    "common.back": "Volver",
+    "common.confirm": "Confirmar",
+    "common.close": "Cerrar",
+    "common.continue": "Continuar",
+    "common.somethingWentWrong": "Algo salió mal."
 }

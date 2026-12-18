@@ -1,10 +1,13 @@
 import { Check } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { THEMES } from '@/themes/registry';
 import { useTheme } from '@/themes/theme-provider';
 import type { ThemeDefinition } from '@/themes/types';
 
 function ThemePreview({ entry }: { entry: ThemeDefinition }) {
+    const { t } = useTranslation();
+
     if (entry.previewStyle === 'editorial') {
         return (
             <span
@@ -15,7 +18,7 @@ function ThemePreview({ entry }: { entry: ThemeDefinition }) {
                     className="font-serif text-2xl leading-none font-semibold tracking-tight"
                     style={{ color: '#1a1614' }}
                 >
-                    Revista
+                    {t('settings.themes.preview.magazine')}
                 </span>
                 <span
                     className="block h-px w-full"
@@ -151,6 +154,7 @@ function ThemePreview({ entry }: { entry: ThemeDefinition }) {
 }
 
 export default function ThemePicker() {
+    const { t } = useTranslation();
     const { theme, setTheme } = useTheme();
 
     return (
@@ -183,14 +187,14 @@ export default function ThemePicker() {
 
                         <span className="mt-3 flex items-center justify-between gap-2">
                             <span className="text-sm font-bold text-foreground">
-                                {entry.label}
+                                {t(entry.labelKey)}
                             </span>
                             {selected && (
                                 <Check className="h-4 w-4 text-primary" />
                             )}
                         </span>
                         <span className="mt-1 block text-xs text-muted-foreground">
-                            {entry.description}
+                            {t(entry.descriptionKey)}
                         </span>
                     </button>
                 );
