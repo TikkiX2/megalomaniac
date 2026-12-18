@@ -42,8 +42,15 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { csrfHeaders } from '@/lib/csrf';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { preview as previewPrompt } from '@/routes/settings/ai/prompts';
-import { destroy, store, test as testRoute, update } from '@/routes/settings/ai/providers';
+import {
+    destroy,
+    store,
+    test as testRoute,
+    update,
+} from '@/routes/settings/ai/providers';
 import { update as updateScope } from '@/routes/settings/ai/scopes';
 import type { SharedData } from '@/types';
 
@@ -105,11 +112,17 @@ interface TestResult {
  * hasta ese horario, aunque el contador de fallas siga ahí. Sin salud o con
  * cero fallas consecutivas la fila está `OK`.
  */
-function providerStatus(provider: ProviderRow): { label: string; className: string } {
+function providerStatus(
+    provider: ProviderRow,
+    t: (key: TranslationKey, replacements?: TranslationReplacements) => string,
+): { label: string; className: string } {
     const failures = provider.health?.consecutive_failures ?? 0;
 
     if (failures === 0) {
-        return { label: 'OK', className: 'border-border text-muted-foreground' };
+        return {
+            label: 'OK',
+            className: 'border-border text-muted-foreground',
+        };
     }
 
     const brokenUntil = provider.health?.broken_until
@@ -118,13 +131,21 @@ function providerStatus(provider: ProviderRow): { label: string; className: stri
 
     if (brokenUntil && brokenUntil.getTime() > Date.now()) {
         return {
-            label: `caído hasta ${brokenUntil.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            label: t('settings.ai.status.downUntil', {
+                time: brokenUntil.toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                }),
+            }),
             className: 'border-primary/40 bg-primary/10 text-primary',
         };
     }
 
     return {
-        label: `${failures} ${failures === 1 ? 'falla' : 'fallas'}`,
+        label:
+            failures === 1
+                ? t('settings.ai.status.failOne')
+                : t('settings.ai.status.failMany', { count: failures }),
         className: 'border-destructive/40 text-destructive',
     };
 }
@@ -144,6 +165,7 @@ function ProviderSheetForm({
     provider: ProviderRow | null;
     onDone: () => void;
 }) {
+    const { t } = useTranslation();
     const form = useForm({
         name: provider?.name ?? '',
         protocol: provider?.protocol ?? 'openai_compatible',
@@ -169,62 +191,83 @@ function ProviderSheetForm({
     return (
         <form onSubmit={submit} className="space-y-4 px-4 pb-4">
             <div className="grid gap-2">
-                <Label htmlFor="provider-name">Nombre</Label>
+                <Label htmlFor="provider-name">
+                    {t('settings.ai.provider.name')}
+                </Label>
                 <Input
                     id="provider-name"
                     value={form.data.name}
-                    onChange={(event) => form.setData('name', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('name', event.target.value)
+                    }
                     className="bg-background"
-                    placeholder="Principal"
+                    placeholder={t('settings.ai.provider.namePlaceholder')}
                     required
                 />
                 <InputError message={form.errors.name} />
             </div>
 
             <div className="grid gap-2">
-                <Label htmlFor="provider-url">URL base</Label>
+                <Label htmlFor="provider-url">
+                    {t('settings.ai.provider.url')}
+                </Label>
                 <Input
                     id="provider-url"
                     type="url"
                     value={form.data.url}
-                    onChange={(event) => form.setData('url', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('url', event.target.value)
+                    }
                     className="bg-background"
                     placeholder="https://api.openai.com/v1"
                     required
                 />
                 <InputError message={form.errors.url} />
                 <p className="text-xs text-muted-foreground">
-                    Base OpenAI-compatible, sin <code>/chat/completions</code>. Para OpenCode Go usá
-                    https://opencode.ai/zen/go/v1.
+                    {t('settings.ai.provider.urlHelpPrefix')}{' '}
+                    <code>/chat/completions</code>
+                    {t('settings.ai.provider.urlHelpSuffix')}
                 </p>
             </div>
 
             <div className="grid gap-2">
-                <Label htmlFor="provider-key">API Key</Label>
+                <Label htmlFor="provider-key">
+                    {t('settings.ai.provider.apiKey')}
+                </Label>
                 <Input
                     id="provider-key"
                     type="password"
                     value={form.data.key}
-                    onChange={(event) => form.setData('key', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('key', event.target.value)
+                    }
                     className="bg-background"
-                    placeholder={provider?.has_key ? '•••••••• (guardada)' : 'sk-...'}
+                    placeholder={
+                        provider?.has_key
+                            ? t('settings.ai.provider.savedKeyPlaceholder')
+                            : 'sk-...'
+                    }
                     autoComplete="off"
                     required={!provider}
                 />
                 <InputError message={form.errors.key} />
                 {provider?.has_key && (
                     <p className="text-xs text-muted-foreground">
-                        Dejalo vacío para conservar la key guardada.
+                        {t('settings.ai.provider.keyKeepHelp')}
                     </p>
                 )}
             </div>
 
             <div className="grid gap-2">
-                <Label htmlFor="provider-model">Modelo</Label>
+                <Label htmlFor="provider-model">
+                    {t('settings.ai.provider.model')}
+                </Label>
                 <Input
                     id="provider-model"
                     value={form.data.model}
-                    onChange={(event) => form.setData('model', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('model', event.target.value)
+                    }
                     className="bg-background"
                     placeholder="gpt-4o"
                     required
@@ -233,33 +276,47 @@ function ProviderSheetForm({
             </div>
 
             <div className="grid gap-2">
-                <Label htmlFor="provider-embeddings-model">Modelo de embeddings (opcional)</Label>
+                <Label htmlFor="provider-embeddings-model">
+                    {t('settings.ai.provider.embeddingsModel')}
+                </Label>
                 <Input
                     id="provider-embeddings-model"
                     value={form.data.embeddings_model}
-                    onChange={(event) => form.setData('embeddings_model', event.target.value)}
+                    onChange={(event) =>
+                        form.setData('embeddings_model', event.target.value)
+                    }
                     className="bg-background"
                     placeholder="text-embedding-3-small"
                 />
                 <InputError message={form.errors.embeddings_model} />
                 <p className="text-xs text-muted-foreground">
-                    Se usa para el ranking semántico del feed. Vacío = sin embeddings.
+                    {t('settings.ai.provider.embeddingsHelp')}
                 </p>
             </div>
 
             <label className="flex items-center gap-2 text-sm text-foreground">
                 <Checkbox
                     checked={form.data.enabled}
-                    onCheckedChange={(checked) => form.setData('enabled', checked === true)}
+                    onCheckedChange={(checked) =>
+                        form.setData('enabled', checked === true)
+                    }
                 />
-                Activo
+                {t('settings.ai.provider.active')}
             </label>
 
-            <p className="text-xs text-muted-foreground">Protocolo: OpenAI-compatible.</p>
+            <p className="text-xs text-muted-foreground">
+                {t('settings.ai.provider.protocol')}
+            </p>
 
             <div className="flex items-center gap-2">
-                <Button type="submit" disabled={form.processing} className="bg-primary font-bold">
-                    {provider ? 'Guardar cambios' : 'Agregar proveedor'}
+                <Button
+                    type="submit"
+                    disabled={form.processing}
+                    className="bg-primary font-bold"
+                >
+                    {provider
+                        ? t('common.saveChanges')
+                        : t('settings.ai.provider.add')}
                 </Button>
                 <Button
                     type="button"
@@ -267,7 +324,7 @@ function ProviderSheetForm({
                     onClick={onDone}
                     disabled={form.processing}
                 >
-                    Cancelar
+                    {t('common.cancel')}
                 </Button>
             </div>
         </form>
@@ -298,12 +355,18 @@ function providerLabel(providers: ProviderRow[], id: number): string {
  * fila, con el filtro de salud ya aplicado. Los ids que ya no existen (proveedor
  * borrado en otra pestaña) se omiten en vez de romper la celda.
  */
-function effectiveLabel(row: ScopeRow, providers: ProviderRow[]): string {
+function effectiveLabel(
+    row: ScopeRow,
+    providers: ProviderRow[],
+    t: (key: TranslationKey, replacements?: TranslationReplacements) => string,
+): string {
     const names = row.effective
         .map((id) => providers.find((provider) => provider.id === id)?.name)
         .filter((name): name is string => Boolean(name));
 
-    return names.length > 0 ? `Activo: ${names.join(' → ')}` : 'Sin proveedor';
+    return names.length > 0
+        ? t('settings.ai.assignments.effective', { names: names.join(' → ') })
+        : t('settings.ai.assignments.noProvider');
 }
 
 /**
@@ -330,6 +393,7 @@ function ScopeChainEditor({
     error?: string;
     onChange: (chain: number[]) => void;
 }) {
+    const { t } = useTranslation();
     const primary = chain[0];
     const backups = chain.slice(1);
     const isGlobal = row.section === 'global';
@@ -377,32 +441,48 @@ function ScopeChainEditor({
     };
 
     const removeBackup = (index: number) => {
-        onChange([primary, ...backups.filter((_, current) => current !== index)]);
+        onChange([
+            primary,
+            ...backups.filter((_, current) => current !== index),
+        ]);
     };
 
     return (
         <div className="flex flex-col items-start gap-2">
             <div className="flex flex-wrap items-center gap-2">
                 <Select
-                    value={primary === undefined ? INHERIT_OPTION : String(primary)}
+                    value={
+                        primary === undefined ? INHERIT_OPTION : String(primary)
+                    }
                     onValueChange={setPrimary}
                     disabled={saving}
                 >
                     <SelectTrigger
                         className="h-8 w-[220px] border-border bg-background text-xs"
-                        aria-label={`Proveedor principal de ${row.label}`}
+                        aria-label={t('settings.ai.assignments.primaryAria', {
+                            scope: row.label,
+                        })}
                         data-test={`scope-primary-${row.scope}`}
                     >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value={INHERIT_OPTION}>
-                            {isGlobal ? 'Todos los habilitados (sort_order)' : 'Hereda de ↑'}
+                            {isGlobal
+                                ? t('settings.ai.assignments.allEnabled')
+                                : t('settings.ai.assignments.inherits')}
                         </SelectItem>
                         {primaryOptions.map((provider) => (
-                            <SelectItem key={provider.id} value={String(provider.id)}>
+                            <SelectItem
+                                key={provider.id}
+                                value={String(provider.id)}
+                            >
                                 {provider.name}
-                                {provider.enabled ? '' : ' (desactivado)'}
+                                {provider.enabled
+                                    ? ''
+                                    : t(
+                                          'settings.ai.assignments.disabledSuffix',
+                                      )}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -412,18 +492,34 @@ function ScopeChainEditor({
                     <Select
                         value={ADD_BACKUP_OPTION}
                         onValueChange={addBackup}
-                        disabled={saving || chain.length >= MAX_CHAIN || backupCandidates.length === 0}
+                        disabled={
+                            saving ||
+                            chain.length >= MAX_CHAIN ||
+                            backupCandidates.length === 0
+                        }
                     >
                         <SelectTrigger
                             className="h-8 w-[150px] border-border bg-background text-xs text-muted-foreground"
-                            aria-label={`Agregar respaldo a ${row.label}`}
+                            aria-label={t(
+                                'settings.ai.assignments.addBackupAria',
+                                {
+                                    scope: row.label,
+                                },
+                            )}
                             data-test={`scope-add-backup-${row.scope}`}
                         >
-                            <SelectValue placeholder="…respaldo" />
+                            <SelectValue
+                                placeholder={t(
+                                    'settings.ai.assignments.backupPlaceholder',
+                                )}
+                            />
                         </SelectTrigger>
                         <SelectContent>
                             {backupCandidates.map((provider) => (
-                                <SelectItem key={provider.id} value={String(provider.id)}>
+                                <SelectItem
+                                    key={provider.id}
+                                    value={String(provider.id)}
+                                >
                                     {provider.name}
                                 </SelectItem>
                             ))}
@@ -431,7 +527,9 @@ function ScopeChainEditor({
                     </Select>
                 )}
 
-                {saving && <Spinner className="size-3.5 text-muted-foreground" />}
+                {saving && (
+                    <Spinner className="size-3.5 text-muted-foreground" />
+                )}
             </div>
 
             {backups.length > 0 && (
@@ -452,7 +550,10 @@ function ScopeChainEditor({
                                     className="h-5 w-5 p-0 text-muted-foreground hover:text-foreground"
                                     disabled={saving || index === 0}
                                     onClick={() => moveBackup(index, -1)}
-                                    aria-label={`Subir ${name}`}
+                                    aria-label={t(
+                                        'settings.ai.assignments.moveUp',
+                                        { name },
+                                    )}
                                 >
                                     <span className="material-symbols-outlined text-[13px]">
                                         arrow_upward
@@ -463,9 +564,14 @@ function ScopeChainEditor({
                                     variant="ghost"
                                     size="sm"
                                     className="h-5 w-5 p-0 text-muted-foreground hover:text-foreground"
-                                    disabled={saving || index === backups.length - 1}
+                                    disabled={
+                                        saving || index === backups.length - 1
+                                    }
                                     onClick={() => moveBackup(index, 1)}
-                                    aria-label={`Bajar ${name}`}
+                                    aria-label={t(
+                                        'settings.ai.assignments.moveDown',
+                                        { name },
+                                    )}
                                 >
                                     <span className="material-symbols-outlined text-[13px]">
                                         arrow_downward
@@ -478,7 +584,10 @@ function ScopeChainEditor({
                                     className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
                                     disabled={saving}
                                     onClick={() => removeBackup(index)}
-                                    aria-label={`Quitar ${name}`}
+                                    aria-label={t(
+                                        'settings.ai.assignments.remove',
+                                        { name },
+                                    )}
                                     data-test={`scope-remove-backup-${row.scope}-${id}`}
                                 >
                                     <span className="material-symbols-outlined text-[13px]">
@@ -513,11 +622,14 @@ function AssignmentsTab({
     providers: ProviderRow[];
     scopes: ScopeRow[];
 }) {
+    const { t } = useTranslation();
     const chainsFrom = (rows: ScopeRow[]) =>
         Object.fromEntries(rows.map((row) => [row.scope, row.chain]));
 
     const [synced, setSynced] = useState<ScopeRow[]>(scopes);
-    const [chains, setChains] = useState<Record<string, number[]>>(() => chainsFrom(scopes));
+    const [chains, setChains] = useState<Record<string, number[]>>(() =>
+        chainsFrom(scopes),
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [savingScope, setSavingScope] = useState<string | null>(null);
 
@@ -551,17 +663,21 @@ function AssignmentsTab({
                         ...current,
                         [scope]:
                             validationErrors.provider_chain ??
-                            'No se pudo guardar la cadena de este scope.',
+                            t('settings.ai.assignments.saveError'),
                     }));
                 },
             },
         );
     };
 
-    const groups: { key: ScopeRow['section']; title: string; rows: ScopeRow[] }[] = [
-        { key: 'global', title: 'Global', rows: [] },
-        { key: 'surface', title: 'Superficies', rows: [] },
-        { key: 'module', title: 'Módulos', rows: [] },
+    const groups: {
+        key: ScopeRow['section'];
+        title: string;
+        rows: ScopeRow[];
+    }[] = [
+        { key: 'global', title: t('settings.ai.sections.global'), rows: [] },
+        { key: 'surface', title: t('settings.ai.sections.surface'), rows: [] },
+        { key: 'module', title: t('settings.ai.sections.module'), rows: [] },
     ];
 
     for (const row of scopes) {
@@ -569,37 +685,41 @@ function AssignmentsTab({
     }
 
     return (
-        <div className="rounded-xl bg-card border border-border p-4 space-y-4">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-4">
             <div>
-                <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[18px]">
+                <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-foreground uppercase">
+                    <span className="material-symbols-outlined text-[18px] text-primary">
                         account_tree
                     </span>
-                    Asignaciones
+                    {t('settings.ai.tabs.assignments')}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                    Cada fila define la cadena completa de su contexto: gana la primera
-                    fila con cadena (superficie → módulo → global) y nunca se mezclan.
-                    Sin cadena, la fila hereda la de arriba.
+                    {t('settings.ai.assignments.description')}
                 </p>
             </div>
 
             {providers.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-10 text-center">
-                    <span className="material-symbols-outlined text-primary text-[40px]">
+                    <span className="material-symbols-outlined text-[40px] text-primary">
                         account_tree
                     </span>
                     <p className="text-sm text-muted-foreground">
-                        Agregá un proveedor en «Proveedores» para poder asignarlo.
+                        {t('settings.ai.assignments.empty')}
                     </p>
                 </div>
             ) : (
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Scope</TableHead>
-                            <TableHead>Cadena</TableHead>
-                            <TableHead>Estado</TableHead>
+                            <TableHead>
+                                {t('settings.ai.assignments.colScope')}
+                            </TableHead>
+                            <TableHead>
+                                {t('settings.ai.assignments.colChain')}
+                            </TableHead>
+                            <TableHead>
+                                {t('settings.ai.assignments.colStatus')}
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -607,8 +727,11 @@ function AssignmentsTab({
                             group.rows.length === 0 ? null : (
                                 <Fragment key={group.key}>
                                     <TableRow className="hover:bg-transparent">
-                                        <TableCell colSpan={3} className="bg-background/60 py-1.5">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                        <TableCell
+                                            colSpan={3}
+                                            className="bg-background/60 py-1.5"
+                                        >
+                                            <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                                                 {group.title}
                                             </span>
                                         </TableCell>
@@ -627,15 +750,27 @@ function AssignmentsTab({
                                                 <ScopeChainEditor
                                                     row={row}
                                                     providers={providers}
-                                                    chain={chains[row.scope] ?? row.chain}
-                                                    saving={savingScope === row.scope}
+                                                    chain={
+                                                        chains[row.scope] ??
+                                                        row.chain
+                                                    }
+                                                    saving={
+                                                        savingScope ===
+                                                        row.scope
+                                                    }
                                                     error={errors[row.scope]}
-                                                    onChange={(next) => persist(row.scope, next)}
+                                                    onChange={(next) =>
+                                                        persist(row.scope, next)
+                                                    }
                                                 />
                                             </TableCell>
                                             <TableCell className="align-top">
                                                 <span className="text-xs text-muted-foreground">
-                                                    {effectiveLabel(row, providers)}
+                                                    {effectiveLabel(
+                                                        row,
+                                                        providers,
+                                                        t,
+                                                    )}
                                                 </span>
                                             </TableCell>
                                         </TableRow>
@@ -681,10 +816,13 @@ const DEFAULT_PROMPT_SCOPE = 'global';
  * `AiScope::cases()` y trae `label` del enum), así que la lista de módulos y
  * superficies nunca se duplica en el frontend.
  */
-const PROMPT_SECTIONS: { key: ScopeRow['section']; title: string }[] = [
-    { key: 'global', title: 'Global' },
-    { key: 'surface', title: 'Superficies' },
-    { key: 'module', title: 'Módulos' },
+const PROMPT_SECTIONS: {
+    key: ScopeRow['section'];
+    titleKey: TranslationKey;
+}[] = [
+    { key: 'global', titleKey: 'settings.ai.sections.global' },
+    { key: 'surface', titleKey: 'settings.ai.sections.surface' },
+    { key: 'module', titleKey: 'settings.ai.sections.module' },
 ];
 
 /**
@@ -701,6 +839,7 @@ const PROMPT_SECTIONS: { key: ScopeRow['section']; title: string }[] = [
  * por pulsación.
  */
 function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
+    const { t } = useTranslation();
     const promptsFrom = (rows: ScopeRow[]) =>
         Object.fromEntries(
             rows
@@ -716,11 +855,16 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
             ? DEFAULT_PROMPT_SCOPE
             : (editable[0]?.scope ?? DEFAULT_PROMPT_SCOPE),
     );
-    const [drafts, setDrafts] = useState<Record<string, string>>(() => promptsFrom(scopes));
+    const [drafts, setDrafts] = useState<Record<string, string>>(() =>
+        promptsFrom(scopes),
+    );
     const [error, setError] = useState<string | undefined>(undefined);
     const [saving, setSaving] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
-    const [preview, setPreview] = useState<{ text: string; error: string | null } | null>(null);
+    const [preview, setPreview] = useState<{
+        text: string;
+        error: string | null;
+    } | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
 
     // Las props cambiaron (respuesta del PATCH o recarga): la capa vuelve al
@@ -766,7 +910,9 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                     text: '',
                     error:
                         payload?.message ??
-                        `No se pudo componer la vista previa (error ${response.status}).`,
+                        t('settings.ai.prompts.previewError', {
+                            status: response.status,
+                        }),
                 });
 
                 return;
@@ -776,7 +922,10 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
 
             setPreview({ text: payload.preview ?? '', error: null });
         } catch {
-            setPreview({ text: '', error: 'No se pudo contactar al servidor.' });
+            setPreview({
+                text: '',
+                error: t('settings.ai.prompts.serverError'),
+            });
         } finally {
             setPreviewLoading(false);
         }
@@ -810,7 +959,7 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                     setSaving(false);
                     setError(
                         validationErrors.prompt ??
-                            'No se pudo guardar la capa de este scope.',
+                            t('settings.ai.prompts.saveError'),
                     );
                 },
             },
@@ -818,53 +967,64 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
     };
 
     return (
-        <div className="rounded-xl bg-card border border-border p-4 space-y-4">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-4">
             <div>
-                <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-[18px]">
+                <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-foreground uppercase">
+                    <span className="material-symbols-outlined text-[18px] text-primary">
                         edit_note
                     </span>
-                    Prompts
+                    {t('settings.ai.tabs.prompts')}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                    Cada scope aporta una capa al prompt: se suman en orden global →
-                    módulo → superficie y sólo se incluyen las que tienen texto. El
-                    contexto de runtime (skills, memoria, documentos del hilo) se
-                    agrega después y no se editá acá.
+                    {t('settings.ai.prompts.description')}
                 </p>
             </div>
 
             {editable.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-10 text-center">
-                    <span className="material-symbols-outlined text-primary text-[40px]">
+                    <span className="material-symbols-outlined text-[40px] text-primary">
                         edit_note
                     </span>
                     <p className="text-sm text-muted-foreground">
-                        No hay scopes disponibles para personalizar.
+                        {t('settings.ai.prompts.empty')}
                     </p>
                 </div>
             ) : (
                 <>
                     <div className="grid gap-2">
-                        <Label htmlFor="prompt-scope">Scope</Label>
-                        <Select value={scope} onValueChange={selectScope} disabled={saving}>
+                        <Label htmlFor="prompt-scope">
+                            {t('settings.ai.prompts.scope')}
+                        </Label>
+                        <Select
+                            value={scope}
+                            onValueChange={selectScope}
+                            disabled={saving}
+                        >
                             <SelectTrigger
                                 id="prompt-scope"
                                 className="h-9 w-full border-border bg-background text-sm sm:w-[320px]"
-                                aria-label="Scope del prompt"
+                                aria-label={t('settings.ai.prompts.scopeAria')}
                                 data-test="prompt-scope"
                             >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                                 {PROMPT_SECTIONS.map((section) => {
-                                    const rows = editable.filter((candidate) => candidate.section === section.key);
+                                    const rows = editable.filter(
+                                        (candidate) =>
+                                            candidate.section === section.key,
+                                    );
 
                                     return rows.length === 0 ? null : (
                                         <SelectGroup key={section.key}>
-                                            <SelectLabel>{section.title}</SelectLabel>
+                                            <SelectLabel>
+                                                {t(section.titleKey)}
+                                            </SelectLabel>
                                             {rows.map((candidate) => (
-                                                <SelectItem key={candidate.scope} value={candidate.scope}>
+                                                <SelectItem
+                                                    key={candidate.scope}
+                                                    value={candidate.scope}
+                                                >
                                                     {candidate.label}
                                                 </SelectItem>
                                             ))}
@@ -874,13 +1034,16 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                             </SelectContent>
                         </Select>
                         <p className="text-xs text-muted-foreground">
-                            {row?.label} · <span className="font-mono">{row?.scope}</span>
+                            {row?.label} ·{' '}
+                            <span className="font-mono">{row?.scope}</span>
                         </p>
                     </div>
 
                     <div className="grid gap-2">
                         <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor="prompt-layer">Capa de personalización</Label>
+                            <Label htmlFor="prompt-layer">
+                                {t('settings.ai.prompts.layer')}
+                            </Label>
                             <span
                                 className={`font-mono text-xs ${
                                     over
@@ -898,9 +1061,14 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                         <Textarea
                             id="prompt-layer"
                             value={draft}
-                            onChange={(event) => setDrafts((current) => ({ ...current, [scope]: event.target.value }))}
+                            onChange={(event) =>
+                                setDrafts((current) => ({
+                                    ...current,
+                                    [scope]: event.target.value,
+                                }))
+                            }
                             rows={8}
-                            placeholder="Instrucciones extra para este scope: tono, formato de respuesta, atajos…"
+                            placeholder={t('settings.ai.prompts.placeholder')}
                             aria-invalid={over}
                             className={`bg-background text-sm ${over ? 'border-destructive' : warning ? 'border-primary' : ''}`}
                             disabled={saving}
@@ -911,8 +1079,9 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
 
                         {over && (
                             <p className="text-xs text-destructive">
-                                Pasás el límite de {MAX_PROMPT_CHARS} caracteres: recortá la capa para
-                                poder guardarla.
+                                {t('settings.ai.prompts.overLimit', {
+                                    max: MAX_PROMPT_CHARS,
+                                })}
                             </p>
                         )}
 
@@ -925,7 +1094,7 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                                 data-test="prompt-save"
                             >
                                 {saving && <Spinner className="size-3.5" />}
-                                Guardar capa
+                                {t('settings.ai.prompts.save')}
                             </Button>
 
                             <Button
@@ -939,19 +1108,18 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                                 <span className="material-symbols-outlined text-[16px]">
                                     delete_sweep
                                 </span>
-                                Vaciar capa
+                                {t('settings.ai.prompts.clear')}
                             </Button>
 
                             {!dirty && !saving && (
                                 <span className="text-xs text-muted-foreground">
-                                    Sin cambios para guardar.
+                                    {t('settings.ai.prompts.noChanges')}
                                 </span>
                             )}
                         </div>
 
                         <p className="text-xs text-muted-foreground">
-                            «Vaciar capa» borra la capa de este scope y la deja sin
-                            texto: el scope sigue heredando las capas de arriba.
+                            {t('settings.ai.prompts.clearHelp')}
                         </p>
                     </div>
 
@@ -967,52 +1135,65 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
                         className="rounded-lg border border-border bg-background"
                     >
                         <CollapsibleTrigger
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-black uppercase tracking-widest text-foreground hover:text-primary"
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-black tracking-widest text-foreground uppercase hover:text-primary"
                             data-test="prompt-preview-toggle"
                         >
-                            <span className="material-symbols-outlined text-primary text-[16px]">
+                            <span className="material-symbols-outlined text-[16px] text-primary">
                                 visibility
                             </span>
-                            Vista previa del prompt final
-                            {previewLoading && <Spinner className="size-3.5 text-muted-foreground" />}
+                            {t('settings.ai.prompts.previewTitle')}
+                            {previewLoading && (
+                                <Spinner className="size-3.5 text-muted-foreground" />
+                            )}
                         </CollapsibleTrigger>
 
                         <CollapsibleContent className="border-t border-border">
                             <div className="space-y-2 p-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="text-xs text-muted-foreground">
-                                        Instrucciones base + capas de {row?.label}. Se recompone
-                                        al cambiar de scope y tras cada guardado.
+                                        {t(
+                                            'settings.ai.prompts.previewDescription',
+                                            {
+                                                scope: row?.label ?? '',
+                                            },
+                                        )}
                                     </p>
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
                                         className="text-xs"
-                                        onClick={() => void loadPreviewFor(scope)}
+                                        onClick={() =>
+                                            void loadPreviewFor(scope)
+                                        }
                                         disabled={previewLoading}
                                         data-test="prompt-preview-refresh"
                                     >
                                         <span className="material-symbols-outlined text-[16px]">
                                             refresh
                                         </span>
-                                        Actualizar vista previa
+                                        {t(
+                                            'settings.ai.prompts.refreshPreview',
+                                        )}
                                     </Button>
                                 </div>
 
                                 {previewLoading && preview === null ? (
                                     <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
                                         <Spinner className="size-3.5" />
-                                        Componiendo el prompt…
+                                        {t('settings.ai.prompts.composing')}
                                     </div>
                                 ) : preview?.error ? (
-                                    <p className="text-xs text-destructive">{preview.error}</p>
+                                    <p className="text-xs text-destructive">
+                                        {preview.error}
+                                    </p>
                                 ) : (
                                     <pre
-                                        className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-3 font-mono text-xs text-foreground"
+                                        className="max-h-[320px] overflow-auto rounded-md border border-border bg-card p-3 font-mono text-xs break-words whitespace-pre-wrap text-foreground"
                                         data-test="prompt-preview"
                                     >
-                                        {preview?.text || 'Sin prompt para este scope.'}
+                                        {preview?.text ||
+                                            t('settings.ai.prompts.noPreview')}
                                     </pre>
                                 )}
                             </div>
@@ -1024,16 +1205,26 @@ function PromptsTab({ scopes }: { scopes: ScopeRow[] }) {
     );
 }
 
-export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProps) {
+export default function AiSettings({
+    ai,
+    providers,
+    scopes,
+}: AiSettingsPageProps) {
+    const { t } = useTranslation();
     const { flash } = usePage<SharedData & AiSettingsPageProps>().props;
 
     // `provider: null` + `open: true` = modo create.
-    const [sheet, setSheet] = useState<{ open: boolean; provider: ProviderRow | null }>({
+    const [sheet, setSheet] = useState<{
+        open: boolean;
+        provider: ProviderRow | null;
+    }>({
         open: false,
         provider: null,
     });
     const [testingId, setTestingId] = useState<number | null>(null);
-    const [testResults, setTestResults] = useState<Record<number, TestResult>>({});
+    const [testResults, setTestResults] = useState<Record<number, TestResult>>(
+        {},
+    );
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
     const closeSheet = () => setSheet({ open: false, provider: null });
@@ -1054,17 +1245,23 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
         });
 
         const record = (result: TestResult) =>
-            setTestResults((previous) => ({ ...previous, [provider.id]: result }));
+            setTestResults((previous) => ({
+                ...previous,
+                [provider.id]: result,
+            }));
 
         try {
-            const response = await fetch(testRoute.url({ provider: provider.id }), {
-                method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    Accept: 'application/json',
-                    ...csrfHeaders(),
+            const response = await fetch(
+                testRoute.url({ provider: provider.id }),
+                {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        Accept: 'application/json',
+                        ...csrfHeaders(),
+                    },
                 },
-            });
+            );
 
             if (!response.ok) {
                 const payload = await response.json().catch(() => null);
@@ -1075,7 +1272,7 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                     error:
                         payload?.message ??
                         (response.status === 429
-                            ? 'Demasiadas pruebas seguidas, esperá un minuto.'
+                            ? t('settings.ai.test.tooMany')
                             : `Error ${response.status}`),
                 });
 
@@ -1084,9 +1281,17 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
 
             const payload: TestResult = await response.json();
 
-            record({ ok: payload.ok === true, ms: payload.ms, error: payload.error ?? null });
+            record({
+                ok: payload.ok === true,
+                ms: payload.ms,
+                error: payload.error ?? null,
+            });
         } catch {
-            record({ ok: false, ms: 0, error: 'No se pudo contactar al servidor.' });
+            record({
+                ok: false,
+                ms: 0,
+                error: t('settings.ai.prompts.serverError'),
+            });
         } finally {
             setTestingId(null);
             // La sonda movió el circuit breaker: los badges de estado y las
@@ -1104,22 +1309,24 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
     };
 
     const remove = (provider: ProviderRow) => {
-        router.delete(destroy.url({ provider: provider.id }), { preserveScroll: true });
+        router.delete(destroy.url({ provider: provider.id }), {
+            preserveScroll: true,
+        });
         setConfirmDeleteId(null);
     };
 
     return (
         <>
-            <Head title="AI settings" />
+            <Head title={t('settings.ai.metaTitle')} />
 
-            <h1 className="sr-only">AI Settings</h1>
+            <h1 className="sr-only">{t('settings.ai.srTitle')}</h1>
 
             <>
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="AI Settings"
-                        description="Configure your AI provider connection and preferences"
+                        title={t('settings.ai.title')}
+                        description={t('settings.ai.description')}
                     />
 
                     {flash?.success && (
@@ -1135,16 +1342,20 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                         }}
                         transform={(data) => ({
                             ...data,
-                            ai_enabled: data.ai_enabled === 'on' || data.ai_enabled === true,
+                            ai_enabled:
+                                data.ai_enabled === 'on' ||
+                                data.ai_enabled === true,
                         })}
                         className="space-y-6"
                     >
                         {({ processing, recentlySuccessful, errors }) => (
                             <>
-                                <div className="rounded-xl bg-card border border-border p-4 space-y-4">
-                                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-primary text-[18px]">power_settings_new</span>
-                                        Enable AI Features
+                                <div className="space-y-4 rounded-xl border border-border bg-card p-4">
+                                    <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-foreground uppercase">
+                                        <span className="material-symbols-outlined text-[18px] text-primary">
+                                            power_settings_new
+                                        </span>
+                                        {t('settings.ai.enable.title')}
                                     </h3>
 
                                     <div className="flex items-center gap-3">
@@ -1153,24 +1364,34 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                             name="ai_enabled"
                                             defaultChecked={ai.ai_enabled}
                                         />
-                                        <Label htmlFor="ai_enabled" className="cursor-pointer">
-                                            Enable AI-powered features
+                                        <Label
+                                            htmlFor="ai_enabled"
+                                            className="cursor-pointer"
+                                        >
+                                            {t('settings.ai.enable.label')}
                                         </Label>
                                     </div>
-                                    <InputError className="mt-2" message={errors.ai_enabled} />
+                                    <InputError
+                                        className="mt-2"
+                                        message={errors.ai_enabled}
+                                    />
                                     <p className="text-xs text-muted-foreground">
-                                        When enabled, AI features will be available across the application
+                                        {t('settings.ai.enable.description')}
                                     </p>
                                 </div>
 
-                                <div className="rounded-xl bg-card border border-border p-4 space-y-4">
-                                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-primary text-[18px]">travel_explore</span>
-                                        Búsqueda web (Tavily)
+                                <div className="space-y-4 rounded-xl border border-border bg-card p-4">
+                                    <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-foreground uppercase">
+                                        <span className="material-symbols-outlined text-[18px] text-primary">
+                                            travel_explore
+                                        </span>
+                                        {t('settings.ai.tavily.title')}
                                     </h3>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="tavily_api_key">Tavily API Key</Label>
+                                        <Label htmlFor="tavily_api_key">
+                                            {t('settings.ai.tavily.key')}
+                                        </Label>
                                         <Input
                                             id="tavily_api_key"
                                             name="tavily_api_key"
@@ -1180,10 +1401,12 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                             placeholder={ai.tavily_placeholder}
                                             autoComplete="off"
                                         />
-                                        <InputError className="mt-2" message={errors.tavily_api_key} />
+                                        <InputError
+                                            className="mt-2"
+                                            message={errors.tavily_api_key}
+                                        />
                                         <p className="text-xs text-muted-foreground">
-                                            Habilita la búsqueda web y la lectura de páginas en el chat. Déjalo vacío
-                                            para conservar la key actual. Consigue una en{' '}
+                                            {t('settings.ai.tavily.helpPrefix')}{' '}
                                             <a
                                                 href="https://tavily.com"
                                                 target="_blank"
@@ -1192,8 +1415,7 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                             >
                                                 tavily.com
                                             </a>
-                                            : el free tier incluye ~1.000 créditos/mes (1 crédito por búsqueda
-                                            básica).
+                                            {t('settings.ai.tavily.helpSuffix')}
                                         </p>
                                     </div>
                                 </div>
@@ -1203,7 +1425,7 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                         disabled={processing}
                                         data-test="update-ai-settings-button"
                                     >
-                                        Save AI Settings
+                                        {t('settings.ai.save')}
                                     </Button>
 
                                     <Transition
@@ -1214,7 +1436,7 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                         leaveTo="opacity-0"
                                     >
                                         <p className="text-sm text-neutral-600">
-                                            Saved
+                                            {t('common.saved')}
                                         </p>
                                     </Transition>
                                 </div>
@@ -1223,67 +1445,117 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                     </Form>
 
                     <Tabs defaultValue="providers" className="space-y-4">
-                        <TabsList className="bg-card border border-border">
-                            <TabsTrigger value="providers">Proveedores</TabsTrigger>
-                            <TabsTrigger value="assignments">Asignaciones</TabsTrigger>
-                            <TabsTrigger value="prompts">Prompts</TabsTrigger>
+                        <TabsList className="border border-border bg-card">
+                            <TabsTrigger value="providers">
+                                {t('settings.ai.tabs.providers')}
+                            </TabsTrigger>
+                            <TabsTrigger value="assignments">
+                                {t('settings.ai.tabs.assignments')}
+                            </TabsTrigger>
+                            <TabsTrigger value="prompts">
+                                {t('settings.ai.tabs.prompts')}
+                            </TabsTrigger>
                         </TabsList>
 
                         <TabsContent value="providers" className="space-y-3">
-                            <div className="rounded-xl bg-card border border-border p-4 space-y-4">
+                            <div className="space-y-4 rounded-xl border border-border bg-card p-4">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-2">
-                                            <span className="material-symbols-outlined text-primary text-[18px]">dns</span>
-                                            Proveedores
+                                        <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-foreground uppercase">
+                                            <span className="material-symbols-outlined text-[18px] text-primary">
+                                                dns
+                                            </span>
+                                            {t('settings.ai.tabs.providers')}
                                         </h3>
                                         <p className="text-xs text-muted-foreground">
-                                            El primero de la lista es el principal; el resto entra como backup
-                                            cuando el anterior falla.
+                                            {t(
+                                                'settings.ai.providers.description',
+                                            )}
                                         </p>
                                     </div>
 
                                     {providers.length > 0 && (
                                         <Button
-                                            onClick={() => setSheet({ open: true, provider: null })}
+                                            onClick={() =>
+                                                setSheet({
+                                                    open: true,
+                                                    provider: null,
+                                                })
+                                            }
                                             className="bg-primary font-bold"
                                         >
-                                            <span className="material-symbols-outlined text-[18px]">add</span>
-                                            Agregar proveedor
+                                            <span className="material-symbols-outlined text-[18px]">
+                                                add
+                                            </span>
+                                            {t('settings.ai.provider.add')}
                                         </Button>
                                     )}
                                 </div>
 
                                 {providers.length === 0 ? (
                                     <div className="flex flex-col items-center gap-3 py-10 text-center">
-                                        <span className="material-symbols-outlined text-primary text-[40px]">dns</span>
+                                        <span className="material-symbols-outlined text-[40px] text-primary">
+                                            dns
+                                        </span>
                                         <p className="text-sm text-muted-foreground">
-                                            Todavía no tenés proveedores
+                                            {t('settings.ai.providers.empty')}
                                         </p>
                                         <Button
-                                            onClick={() => setSheet({ open: true, provider: null })}
+                                            onClick={() =>
+                                                setSheet({
+                                                    open: true,
+                                                    provider: null,
+                                                })
+                                            }
                                             className="bg-primary font-bold"
                                         >
-                                            <span className="material-symbols-outlined text-[18px]">add</span>
-                                            Agregar proveedor
+                                            <span className="material-symbols-outlined text-[18px]">
+                                                add
+                                            </span>
+                                            {t('settings.ai.provider.add')}
                                         </Button>
                                     </div>
                                 ) : (
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
-                                                <TableHead>Nombre</TableHead>
-                                                <TableHead>Modelo</TableHead>
-                                                <TableHead>URL</TableHead>
-                                                <TableHead>Estado</TableHead>
-                                                <TableHead className="text-right">Acciones</TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'settings.ai.providers.colName',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'settings.ai.providers.colModel',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'settings.ai.providers.colUrl',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead>
+                                                    {t(
+                                                        'settings.ai.providers.colStatus',
+                                                    )}
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    {t(
+                                                        'settings.ai.providers.colActions',
+                                                    )}
+                                                </TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
                                             {providers.map((provider) => {
-                                                const status = providerStatus(provider);
-                                                const result = testResults[provider.id];
-                                                const testing = testingId === provider.id;
+                                                const status = providerStatus(
+                                                    provider,
+                                                    t,
+                                                );
+                                                const result =
+                                                    testResults[provider.id];
+                                                const testing =
+                                                    testingId === provider.id;
 
                                                 return (
                                                     <TableRow key={provider.id}>
@@ -1296,7 +1568,9 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                         <TableCell>
                                                             <span
                                                                 className="block max-w-[180px] truncate text-muted-foreground"
-                                                                title={provider.url}
+                                                                title={
+                                                                    provider.url
+                                                                }
                                                             >
                                                                 {provider.url}
                                                             </span>
@@ -1305,10 +1579,19 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                             <div className="flex flex-col items-start gap-1">
                                                                 <Badge
                                                                     variant="outline"
-                                                                    className={status.className}
-                                                                    title={provider.health?.last_error ?? undefined}
+                                                                    className={
+                                                                        status.className
+                                                                    }
+                                                                    title={
+                                                                        provider
+                                                                            .health
+                                                                            ?.last_error ??
+                                                                        undefined
+                                                                    }
                                                                 >
-                                                                    {status.label}
+                                                                    {
+                                                                        status.label
+                                                                    }
                                                                 </Badge>
 
                                                                 {result && (
@@ -1319,13 +1602,21 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                                                 ? 'border-border text-foreground'
                                                                                 : 'border-destructive/40 text-destructive'
                                                                         }`}
-                                                                        title={result.error ?? undefined}
+                                                                        title={
+                                                                            result.error ??
+                                                                            undefined
+                                                                        }
                                                                     >
-                                                                        {result.ok ? '✓' : '✗'}{' '}
+                                                                        {result.ok
+                                                                            ? '✓'
+                                                                            : '✗'}{' '}
                                                                         <span className="truncate">
                                                                             {result.ok
                                                                                 ? `${result.ms}ms`
-                                                                                : (result.error ?? 'Falló la prueba')}
+                                                                                : (result.error ??
+                                                                                  t(
+                                                                                      'settings.ai.providers.testFailed',
+                                                                                  ))}
                                                                         </span>
                                                                     </Badge>
                                                                 )}
@@ -1334,11 +1625,24 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                         <TableCell>
                                                             <div className="flex items-center justify-end gap-1">
                                                                 <Checkbox
-                                                                    checked={provider.enabled}
-                                                                    onCheckedChange={(checked) =>
-                                                                        toggleEnabled(provider, checked === true)
+                                                                    checked={
+                                                                        provider.enabled
                                                                     }
-                                                                    aria-label={`Activar ${provider.name}`}
+                                                                    onCheckedChange={(
+                                                                        checked,
+                                                                    ) =>
+                                                                        toggleEnabled(
+                                                                            provider,
+                                                                            checked ===
+                                                                                true,
+                                                                        )
+                                                                    }
+                                                                    aria-label={t(
+                                                                        'settings.ai.providers.toggleAria',
+                                                                        {
+                                                                            name: provider.name,
+                                                                        },
+                                                                    )}
                                                                 />
 
                                                                 <Button
@@ -1346,16 +1650,26 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                                     variant="outline"
                                                                     size="sm"
                                                                     className="border-border bg-transparent"
-                                                                    onClick={() => void runTest(provider)}
-                                                                    disabled={testing}
+                                                                    onClick={() =>
+                                                                        void runTest(
+                                                                            provider,
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        testing
+                                                                    }
                                                                     data-test={`test-provider-${provider.id}`}
                                                                 >
                                                                     {testing ? (
                                                                         <Spinner />
                                                                     ) : (
-                                                                        <span className="material-symbols-outlined text-[16px]">network_check</span>
+                                                                        <span className="material-symbols-outlined text-[16px]">
+                                                                            network_check
+                                                                        </span>
                                                                     )}
-                                                                    Probar
+                                                                    {t(
+                                                                        'settings.ai.providers.test',
+                                                                    )}
                                                                 </Button>
 
                                                                 <Button
@@ -1363,31 +1677,53 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                                     variant="ghost"
                                                                     size="sm"
                                                                     onClick={() =>
-                                                                        setSheet({ open: true, provider })
+                                                                        setSheet(
+                                                                            {
+                                                                                open: true,
+                                                                                provider,
+                                                                            },
+                                                                        )
                                                                     }
                                                                     data-test={`edit-provider-${provider.id}`}
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                                                                    Editar
+                                                                    <span className="material-symbols-outlined text-[16px]">
+                                                                        edit
+                                                                    </span>
+                                                                    {t(
+                                                                        'common.edit',
+                                                                    )}
                                                                 </Button>
 
-                                                                {confirmDeleteId === provider.id ? (
+                                                                {confirmDeleteId ===
+                                                                provider.id ? (
                                                                     <>
                                                                         <Button
                                                                             type="button"
                                                                             size="sm"
                                                                             variant="destructive"
-                                                                            onClick={() => remove(provider)}
+                                                                            onClick={() =>
+                                                                                remove(
+                                                                                    provider,
+                                                                                )
+                                                                            }
                                                                         >
-                                                                            Confirmar
+                                                                            {t(
+                                                                                'common.confirm',
+                                                                            )}
                                                                         </Button>
                                                                         <Button
                                                                             type="button"
                                                                             size="sm"
                                                                             variant="ghost"
-                                                                            onClick={() => setConfirmDeleteId(null)}
+                                                                            onClick={() =>
+                                                                                setConfirmDeleteId(
+                                                                                    null,
+                                                                                )
+                                                                            }
                                                                         >
-                                                                            Cancelar
+                                                                            {t(
+                                                                                'common.cancel',
+                                                                            )}
                                                                         </Button>
                                                                     </>
                                                                 ) : (
@@ -1396,10 +1732,22 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                                                                         variant="ghost"
                                                                         size="sm"
                                                                         className="text-destructive hover:text-destructive"
-                                                                        onClick={() => setConfirmDeleteId(provider.id)}
+                                                                        onClick={() =>
+                                                                            setConfirmDeleteId(
+                                                                                provider.id,
+                                                                            )
+                                                                        }
+                                                                        aria-label={t(
+                                                                            'settings.ai.providers.deleteAria',
+                                                                            {
+                                                                                name: provider.name,
+                                                                            },
+                                                                        )}
                                                                         data-test={`delete-provider-${provider.id}`}
                                                                     >
-                                                                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                                                                        <span className="material-symbols-outlined text-[16px]">
+                                                                            delete
+                                                                        </span>
                                                                     </Button>
                                                                 )}
                                                             </div>
@@ -1414,7 +1762,10 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                         </TabsContent>
 
                         <TabsContent value="assignments" className="space-y-3">
-                            <AssignmentsTab providers={providers} scopes={scopes} />
+                            <AssignmentsTab
+                                providers={providers}
+                                scopes={scopes}
+                            />
                         </TabsContent>
 
                         <TabsContent value="prompts" className="space-y-3">
@@ -1432,20 +1783,26 @@ export default function AiSettings({ ai, providers, scopes }: AiSettingsPageProp
                     }
                 }}
             >
-                <SheetContent className="bg-background border-border overflow-y-auto">
+                <SheetContent className="overflow-y-auto border-border bg-background">
                     <SheetHeader>
                         <SheetTitle className="text-base font-bold">
-                            {sheet.provider ? 'Editar proveedor' : 'Agregar proveedor'}
+                            {sheet.provider
+                                ? t('settings.ai.sheet.editTitle')
+                                : t('settings.ai.sheet.createTitle')}
                         </SheetTitle>
                         <SheetDescription>
                             {sheet.provider
-                                ? 'Dejá la key vacía para conservar la guardada.'
-                                : 'Base OpenAI-compatible + key: la clave se guarda cifrada.'}
+                                ? t('settings.ai.sheet.editDescription')
+                                : t('settings.ai.sheet.createDescription')}
                         </SheetDescription>
                     </SheetHeader>
 
                     <ProviderSheetForm
-                        key={sheet.provider ? `edit-${sheet.provider.id}` : 'create'}
+                        key={
+                            sheet.provider
+                                ? `edit-${sheet.provider.id}`
+                                : 'create'
+                        }
                         provider={sheet.provider}
                         onDone={closeSheet}
                     />

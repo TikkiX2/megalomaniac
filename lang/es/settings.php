@@ -14,4 +14,23 @@ return [
         'limit_reached' => 'Límite de :max skills alcanzado.',
         'name_required' => 'El nombre es obligatorio.',
     ],
+    'ai' => [
+        'scopes' => [
+            'global' => 'Global',
+            'surface_chat' => 'Chat',
+            'surface_agents' => 'Agentes',
+            'surface_insights' => 'Insights',
+            'surface_feed' => 'Feed',
+            'surface_embeddings' => 'Embeddings',
+            'surface_files' => 'Archivos (visión/OCR)',
+            'module_gym' => 'Gimnasio',
+            'module_nutrition' => 'Nutrición',
+            'module_grocery' => 'Grocery',
+            'module_finance' => 'Finanzas',
+            'module_freelance' => 'Freelance',
+            'module_health' => 'Salud',
+            'module_people' => 'Personas',
+            'module_journal' => 'Diario',
+        ],
+    ],
 ];

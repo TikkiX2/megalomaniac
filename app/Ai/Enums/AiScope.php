@@ -24,23 +24,25 @@ enum AiScope: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Global => 'Global',
-            self::SurfaceChat => 'Chat',
-            self::SurfaceAgents => 'Agentes',
-            self::SurfaceInsights => 'Insights',
-            self::SurfaceFeed => 'Feed',
-            self::SurfaceEmbeddings => 'Embeddings',
-            self::SurfaceFiles => 'Archivos (visión/OCR)',
-            self::ModuleGym => 'Gimnasio',
-            self::ModuleNutrition => 'Nutrición',
-            self::ModuleGrocery => 'Grocery',
-            self::ModuleFinance => 'Finanzas',
-            self::ModuleFreelance => 'Freelance',
-            self::ModuleHealth => 'Salud',
-            self::ModulePeople => 'Personas',
-            self::ModuleJournal => 'Diario',
+        $key = match ($this) {
+            self::Global => 'global',
+            self::SurfaceChat => 'surface_chat',
+            self::SurfaceAgents => 'surface_agents',
+            self::SurfaceInsights => 'surface_insights',
+            self::SurfaceFeed => 'surface_feed',
+            self::SurfaceEmbeddings => 'surface_embeddings',
+            self::SurfaceFiles => 'surface_files',
+            self::ModuleGym => 'module_gym',
+            self::ModuleNutrition => 'module_nutrition',
+            self::ModuleGrocery => 'module_grocery',
+            self::ModuleFinance => 'module_finance',
+            self::ModuleFreelance => 'module_freelance',
+            self::ModuleHealth => 'module_health',
+            self::ModulePeople => 'module_people',
+            self::ModuleJournal => 'module_journal',
         };
+
+        return __('settings.ai.scopes.'.$key);
     }
 
     /** @return 'global'|'surface'|'module' */

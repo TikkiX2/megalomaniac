@@ -8,31 +8,43 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import type { ConnectionCatalogItem, ConnectionRow } from '@/types/integrations';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
+import type {
+    ConnectionCatalogItem,
+    ConnectionRow,
+} from '@/types/integrations';
 
-function relative(value: string | null): string {
+function relative(
+    value: string | null,
+    t: (key: TranslationKey, replacements?: TranslationReplacements) => string,
+): string {
     if (!value) {
-        return 'nunca';
+        return t('settings.connections.relative.never');
     }
 
     const date = new Date(value);
     const diffMinutes = Math.round((Date.now() - date.getTime()) / 60000);
 
     if (diffMinutes < 1) {
-        return 'hace instantes';
+        return t('settings.connections.relative.justNow');
     }
 
     if (diffMinutes < 60) {
-        return `hace ${diffMinutes} min`;
+        return t('settings.connections.relative.minutes', {
+            count: diffMinutes,
+        });
     }
 
     const diffHours = Math.round(diffMinutes / 60);
 
     if (diffHours < 24) {
-        return `hace ${diffHours} h`;
+        return t('settings.connections.relative.hours', { count: diffHours });
     }
 
-    return `hace ${Math.round(diffHours / 24)} días`;
+    return t('settings.connections.relative.days', {
+        count: Math.round(diffHours / 24),
+    });
 }
 
 export default function ConnectionCard({
@@ -44,6 +56,8 @@ export default function ConnectionCard({
     catalogItem?: ConnectionCatalogItem;
     onEdit: (connection: ConnectionRow) => void;
 }) {
+    const { t } = useTranslation();
+
     const toggle = () => {
         router.patch(
             `/settings/connections/${connection.id}`,
@@ -61,11 +75,19 @@ export default function ConnectionCard({
     };
 
     const remove = () => {
-        if (!window.confirm(`¿Eliminar la conexión "${connection.name}"?`)) {
+        if (
+            !window.confirm(
+                t('settings.connections.card.confirmDelete', {
+                    name: connection.name,
+                }),
+            )
+        ) {
             return;
         }
 
-        router.delete(`/settings/connections/${connection.id}`, { preserveScroll: true });
+        router.delete(`/settings/connections/${connection.id}`, {
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -89,20 +111,21 @@ export default function ConnectionCard({
             </CardHeader>
             <CardContent className="space-y-3">
                 <dl className="grid grid-cols-2 gap-1 text-[11px] text-muted-foreground">
-                    <dt>Última prueba</dt>
-                    <dd>{relative(connection.last_tested_at)}</dd>
-                    <dt>Último uso</dt>
-                    <dd>{relative(connection.last_used_at)}</dd>
+                    <dt>{t('settings.connections.card.lastTested')}</dt>
+                    <dd>{relative(connection.last_tested_at, t)}</dd>
+                    <dt>{t('settings.connections.card.lastUsed')}</dt>
+                    <dd>{relative(connection.last_used_at, t)}</dd>
                 </dl>
 
                 {!connection.enabled && (
                     <p className="text-xs text-amber-500">
-                        Deshabilitada: el agente no puede usarla.
+                        {t('settings.connections.card.disabled')}
                     </p>
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                    {(connection.auth_type === 'oauth2' || connection.kind === 'mcp') && (
+                    {(connection.auth_type === 'oauth2' ||
+                        connection.kind === 'mcp') && (
                         <Button
                             size="sm"
                             variant="outline"
@@ -116,18 +139,24 @@ export default function ConnectionCard({
                                         : `/integrations/oauth/${connection.id}/redirect`
                                 }
                             >
-                                Conectar
+                                {t('settings.connections.card.connect')}
                             </a>
                         </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={test}>
-                        Probar
+                        {t('settings.connections.card.test')}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={toggle}>
-                        {connection.enabled ? 'Deshabilitar' : 'Habilitar'}
+                        {connection.enabled
+                            ? t('settings.connections.card.disable')
+                            : t('settings.connections.card.enable')}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => onEdit(connection)}>
-                        Editar
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => onEdit(connection)}
+                    >
+                        {t('settings.connections.card.edit')}
                     </Button>
                     <Button
                         size="sm"
@@ -135,7 +164,7 @@ export default function ConnectionCard({
                         className="text-destructive"
                         onClick={remove}
                     >
-                        Eliminar
+                        {t('settings.connections.card.delete')}
                     </Button>
                 </div>
             </CardContent>

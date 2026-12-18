@@ -95,7 +95,7 @@ it('contains the required landing keys', function () {
 });
 
 it('keeps backend php translation groups in sync between spanish and english', function () {
-    foreach (['auth', 'passwords', 'validation', 'pagination', 'settings'] as $group) {
+    foreach (['auth', 'passwords', 'validation', 'pagination', 'settings', 'integrations'] as $group) {
         $es = flattenTranslationArray(backendPhpTranslations('es', $group));
         $en = flattenTranslationArray(backendPhpTranslations('en', $group));
 

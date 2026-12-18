@@ -113,7 +113,7 @@ class AiSettingsController extends Controller
 
         AiProvider::query()->create($data);
 
-        return to_route('settings.ai.edit')->with('success', 'Proveedor creado.');
+        return to_route('settings.ai.edit')->with('success', __('settings.flash.provider_created'));
     }
 
     /**
@@ -137,14 +137,14 @@ class AiSettingsController extends Controller
 
         $model->update($data);
 
-        return to_route('settings.ai.edit')->with('success', 'Proveedor actualizado.');
+        return to_route('settings.ai.edit')->with('success', __('settings.flash.provider_updated'));
     }
 
     public function destroyProvider(Request $request, int $provider): RedirectResponse
     {
         $this->ownedProvider($request, $provider)->delete();
 
-        return to_route('settings.ai.edit')->with('success', 'Proveedor eliminado.');
+        return to_route('settings.ai.edit')->with('success', __('settings.flash.provider_deleted'));
     }
 
     /**
@@ -205,7 +205,7 @@ class AiSettingsController extends Controller
             $validated,
         );
 
-        return to_route('settings.ai.edit')->with('success', 'Asignación actualizada.');
+        return to_route('settings.ai.edit')->with('success', __('settings.flash.assignment_updated'));
     }
 
     /**

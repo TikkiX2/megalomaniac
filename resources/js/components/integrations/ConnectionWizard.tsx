@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect, useMemo } from 'react';
+import McpToolsPanel from '@/components/integrations/McpToolsPanel';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -8,7 +9,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import McpToolsPanel from '@/components/integrations/McpToolsPanel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -18,6 +18,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     ConnectionCatalogItem,
@@ -25,11 +27,11 @@ import type {
     ConnectionRow,
 } from '@/types/integrations';
 
-const transportLabels: Record<string, string> = {
-    direct: 'Directa (URL)',
-    local_socket: 'Socket local (Docker)',
-    ssh_tunnel: 'Túnel SSH',
-    ssh_exec: 'SSH (comandos)',
+const transportLabelKeys: Record<string, TranslationKey> = {
+    direct: 'settings.connections.transport.direct',
+    local_socket: 'settings.connections.transport.localSocket',
+    ssh_tunnel: 'settings.connections.transport.sshTunnel',
+    ssh_exec: 'settings.connections.transport.sshExec',
 };
 
 function blankForm(kind = ''): ConnectionFormState {
@@ -56,7 +58,14 @@ export default function ConnectionWizard({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t } = useTranslation();
     const form = useForm<ConnectionFormState>(blankForm());
+
+    const transportLabel = (value: string): string => {
+        const key = transportLabelKeys[value];
+
+        return key ? t(key) : value;
+    };
 
     useEffect(() => {
         if (!open) {
@@ -137,10 +146,12 @@ export default function ConnectionWizard({
             <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-card sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>
-                        {connection ? 'Editar conexión' : 'Nueva conexión'}
+                        {connection
+                            ? t('settings.connections.wizard.editTitle')
+                            : t('settings.connections.wizard.newTitle')}
                     </DialogTitle>
                     <DialogDescription>
-                        Elegí un servicio, cargá sus credenciales y configurá cómo llegar a él.
+                        {t('settings.connections.wizard.description')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -153,7 +164,9 @@ export default function ConnectionWizard({
                 >
                     {!connection && (
                         <div className="space-y-2">
-                            <Label>Servicio</Label>
+                            <Label>
+                                {t('settings.connections.wizard.service')}
+                            </Label>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {catalog.map((item) => (
                                     <button
@@ -179,35 +192,47 @@ export default function ConnectionWizard({
                                         <p className="text-xs text-muted-foreground">
                                             {item.description}
                                         </p>
-                                        <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                                        <p className="mt-1 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
                                             {item.group}
                                         </p>
                                     </button>
                                 ))}
                             </div>
                             {form.errors.kind && (
-                                <p className="text-xs text-destructive">{form.errors.kind}</p>
+                                <p className="text-xs text-destructive">
+                                    {form.errors.kind}
+                                </p>
                             )}
                         </div>
                     )}
 
                     <div className="space-y-2">
-                        <Label htmlFor="connection-name">Nombre</Label>
+                        <Label htmlFor="connection-name">
+                            {t('settings.connections.wizard.name')}
+                        </Label>
                         <Input
                             id="connection-name"
                             value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
-                            placeholder="GitHub personal"
-                            className="bg-background border-border"
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
+                            placeholder={t(
+                                'settings.connections.wizard.namePlaceholder',
+                            )}
+                            className="border-border bg-background"
                         />
                         {form.errors.name && (
-                            <p className="text-xs text-destructive">{form.errors.name}</p>
+                            <p className="text-xs text-destructive">
+                                {form.errors.name}
+                            </p>
                         )}
                     </div>
 
                     {selected && selected.auth_fields.length > 0 && (
                         <div className="space-y-3">
-                            <Label>Credenciales</Label>
+                            <Label>
+                                {t('settings.connections.wizard.credentials')}
+                            </Label>
                             {selected.auth_fields.map((field) =>
                                 field.type === 'oauth' ? (
                                     <div
@@ -215,7 +240,9 @@ export default function ConnectionWizard({
                                         className="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground"
                                     >
                                         {field.help ??
-                                            'Guardá la conexión y usá el botón Conectar para autorizar con OAuth.'}
+                                            t(
+                                                'settings.connections.wizard.oauthHelp',
+                                            )}
                                     </div>
                                 ) : (
                                     <div key={field.name} className="space-y-1">
@@ -233,15 +260,18 @@ export default function ConnectionWizard({
                                                     : 'text'
                                             }
                                             value={
-                                                form.data.credentials[field.name] ?? ''
+                                                form.data.credentials[
+                                                    field.name
+                                                ] ?? ''
                                             }
                                             onChange={(e) =>
                                                 form.setData('credentials', {
                                                     ...form.data.credentials,
-                                                    [field.name]: e.target.value,
+                                                    [field.name]:
+                                                        e.target.value,
                                                 })
                                             }
-                                            className="bg-background border-border"
+                                            className="border-border bg-background"
                                         />
                                         {field.help && (
                                             <p className="text-[11px] text-muted-foreground">
@@ -256,36 +286,45 @@ export default function ConnectionWizard({
 
                     <div className="space-y-2">
                         <Label htmlFor="connection-url">
-                            Base URL (opcional)
+                            {t('settings.connections.wizard.baseUrl')}
                         </Label>
                         <Input
                             id="connection-url"
                             value={form.data.base_url}
-                            onChange={(e) => form.setData('base_url', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('base_url', e.target.value)
+                            }
                             placeholder="https://api.github.com"
-                            className="bg-background border-border"
+                            className="border-border bg-background"
                         />
                         {form.errors.base_url && (
-                            <p className="text-xs text-destructive">{form.errors.base_url}</p>
+                            <p className="text-xs text-destructive">
+                                {form.errors.base_url}
+                            </p>
                         )}
                     </div>
 
                     {selected && selected.transports.length > 1 && (
                         <div className="space-y-2">
-                            <Label>Transporte</Label>
+                            <Label>
+                                {t('settings.connections.wizard.transport')}
+                            </Label>
                             <Select
                                 value={form.data.transport}
                                 onValueChange={(value) =>
                                     form.setData('transport', value)
                                 }
                             >
-                                <SelectTrigger className="bg-background border-border">
+                                <SelectTrigger className="border-border bg-background">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {selected.transports.map((transport) => (
-                                        <SelectItem key={transport} value={transport}>
-                                            {transportLabels[transport] ?? transport}
+                                        <SelectItem
+                                            key={transport}
+                                            value={transport}
+                                        >
+                                            {transportLabel(transport)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -306,8 +345,10 @@ export default function ConnectionWizard({
 
                     {selected && (selected.option_fields?.length ?? 0) > 0 && (
                         <div className="space-y-3 rounded-lg border border-border bg-background/50 p-3">
-                            <Label className="text-xs uppercase tracking-widest text-muted-foreground">
-                                Opciones del servicio
+                            <Label className="text-xs tracking-widest text-muted-foreground uppercase">
+                                {t(
+                                    'settings.connections.wizard.serviceOptions',
+                                )}
                             </Label>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {selected.option_fields?.map((field) => (
@@ -320,15 +361,19 @@ export default function ConnectionWizard({
                                         </Label>
                                         <Input
                                             id={`option-${field.name}`}
-                                            value={form.data.options[field.name] ?? ''}
+                                            value={
+                                                form.data.options[field.name] ??
+                                                ''
+                                            }
                                             placeholder={field.placeholder}
                                             onChange={(e) =>
                                                 form.setData('options', {
                                                     ...form.data.options,
-                                                    [field.name]: e.target.value,
+                                                    [field.name]:
+                                                        e.target.value,
                                                 })
                                             }
-                                            className="bg-background border-border"
+                                            className="border-border bg-background"
                                         />
                                     </div>
                                 ))}
@@ -337,10 +382,14 @@ export default function ConnectionWizard({
                     )}
 
                     {form.errors.credentials && (
-                        <p className="text-xs text-destructive">{form.errors.credentials}</p>
+                        <p className="text-xs text-destructive">
+                            {form.errors.credentials}
+                        </p>
                     )}
                     {form.errors.transport && (
-                        <p className="text-xs text-destructive">{form.errors.transport}</p>
+                        <p className="text-xs text-destructive">
+                            {form.errors.transport}
+                        </p>
                     )}
 
                     {Object.entries(form.errors)
@@ -360,7 +409,9 @@ export default function ConnectionWizard({
                             </p>
                         ))}
 
-                    {connection?.kind === 'mcp' && <McpToolsPanel connectionId={connection.id} />}
+                    {connection?.kind === 'mcp' && (
+                        <McpToolsPanel connectionId={connection.id} />
+                    )}
 
                     <div className="flex flex-wrap justify-end gap-2 pt-2">
                         <Button
@@ -369,14 +420,16 @@ export default function ConnectionWizard({
                             onClick={testDraft}
                             disabled={form.processing || !form.data.kind}
                         >
-                            Probar
+                            {t('settings.connections.wizard.test')}
                         </Button>
                         <Button
                             type="submit"
                             disabled={form.processing || !form.data.kind}
                             className="bg-primary font-bold"
                         >
-                            {connection ? 'Guardar cambios' : 'Crear conexión'}
+                            {connection
+                                ? t('settings.connections.wizard.save')
+                                : t('settings.connections.wizard.create')}
                         </Button>
                     </div>
                 </form>
@@ -394,25 +447,51 @@ function TransportFields({
     values: Record<string, string>;
     onChange: (key: string, value: string) => void;
 }) {
-    const fields: { key: string; label: string; placeholder?: string; type?: string }[] =
+    const { t } = useTranslation();
+    const fields: {
+        key: string;
+        label: string;
+        placeholder?: string;
+        type?: string;
+    }[] =
         transport === 'ssh_tunnel' || transport === 'ssh_exec'
             ? [
-                  { key: 'ssh_host', label: 'Host SSH', placeholder: '10.0.0.5' },
-                  { key: 'ssh_port', label: 'Puerto SSH', placeholder: '22' },
-                  { key: 'ssh_user', label: 'Usuario SSH', placeholder: 'root' },
+                  {
+                      key: 'ssh_host',
+                      label: t('settings.connections.transportFields.sshHost'),
+                      placeholder: '10.0.0.5',
+                  },
+                  {
+                      key: 'ssh_port',
+                      label: t('settings.connections.transportFields.sshPort'),
+                      placeholder: '22',
+                  },
+                  {
+                      key: 'ssh_user',
+                      label: t('settings.connections.transportFields.sshUser'),
+                      placeholder: 'root',
+                  },
                   {
                       key: 'key_path',
-                      label: 'Ruta de la llave privada',
+                      label: t('settings.connections.transportFields.keyPath'),
                       placeholder: '/root/.ssh/id_ed25519',
                   },
                   ...(transport === 'ssh_tunnel'
                       ? [
                             {
                                 key: 'remote_host',
-                                label: 'Host remoto',
+                                label: t(
+                                    'settings.connections.transportFields.remoteHost',
+                                ),
                                 placeholder: '127.0.0.1',
                             },
-                            { key: 'remote_port', label: 'Puerto remoto', placeholder: '2375' },
+                            {
+                                key: 'remote_port',
+                                label: t(
+                                    'settings.connections.transportFields.remotePort',
+                                ),
+                                placeholder: '2375',
+                            },
                         ]
                       : []),
               ]
@@ -420,7 +499,9 @@ function TransportFields({
               ? [
                     {
                         key: 'socket_path',
-                        label: 'Socket',
+                        label: t(
+                            'settings.connections.transportFields.socketPath',
+                        ),
                         placeholder: '/var/run/docker.sock',
                     },
                 ]
@@ -432,8 +513,8 @@ function TransportFields({
 
     return (
         <div className="space-y-3 rounded-lg border border-border bg-background/50 p-3">
-            <Label className="text-xs uppercase tracking-widest text-muted-foreground">
-                Configuración del transporte
+            <Label className="text-xs tracking-widest text-muted-foreground uppercase">
+                {t('settings.connections.wizard.transportConfig')}
             </Label>
             <div className="grid gap-3 sm:grid-cols-2">
                 {fields.map((field) => (
@@ -448,8 +529,10 @@ function TransportFields({
                             id={`transport-${field.key}`}
                             value={values[field.key] ?? ''}
                             placeholder={field.placeholder}
-                            onChange={(e) => onChange(field.key, e.target.value)}
-                            className="bg-background border-border"
+                            onChange={(e) =>
+                                onChange(field.key, e.target.value)
+                            }
+                            className="border-border bg-background"
                         />
                     </div>
                 ))}
@@ -460,6 +543,8 @@ function TransportFields({
 
 function pruneEmpty(values: Record<string, string>): Record<string, string> {
     return Object.fromEntries(
-        Object.entries(values).filter(([, value]) => value !== '' && value !== undefined),
+        Object.entries(values).filter(
+            ([, value]) => value !== '' && value !== undefined,
+        ),
     );
 }

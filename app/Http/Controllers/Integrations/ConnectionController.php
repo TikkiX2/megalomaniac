@@ -19,6 +19,7 @@ use App\Models\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -53,15 +54,27 @@ class ConnectionController extends Controller
             ->map(fn (Connector $connector): array => [
                 'kind' => $connector->kind(),
                 'label' => $connector->label(),
-                'group' => $connector->group(),
-                'description' => $connector->description(),
+                'group' => $this->translatedGroup($connector->group()),
+                'description' => $this->translatedConnector(
+                    $connector->kind(),
+                    'description',
+                    $connector->description(),
+                ),
                 'auth_type' => $this->inferAuthType($connector)->value,
                 'auth_fields' => array_map(fn (AuthField $field): array => [
                     'name' => $field->name,
                     'type' => $field->type,
-                    'label' => $field->label,
+                    'label' => $this->translatedConnector(
+                        $connector->kind(),
+                        "auth_fields.{$field->name}.label",
+                        $field->label,
+                    ),
                     'required' => $field->required,
-                    'help' => $field->help,
+                    'help' => $field->help === null ? null : $this->translatedConnector(
+                        $connector->kind(),
+                        "auth_fields.{$field->name}.help",
+                        $field->help,
+                    ),
                     'options' => $field->options,
                 ], $connector->authFields()),
                 'transports' => $connector->transports(),
@@ -79,7 +92,7 @@ class ConnectionController extends Controller
     {
         Connection::create($request->validated() + ['user_id' => $request->user()->id]);
 
-        return to_route('connections.index')->with('success', 'Conexión creada.');
+        return to_route('connections.index')->with('success', __('settings.flash.connection_created'));
     }
 
     public function update(UpdateConnectionRequest $request, int $connection): RedirectResponse
@@ -93,14 +106,14 @@ class ConnectionController extends Controller
 
         $model->update($data);
 
-        return back()->with('success', 'Conexión actualizada.');
+        return back()->with('success', __('settings.flash.connection_updated'));
     }
 
     public function destroy(Request $request, int $connection): RedirectResponse
     {
         $this->owned($request, $connection)->delete();
 
-        return to_route('connections.index')->with('success', 'Conexión eliminada.');
+        return to_route('connections.index')->with('success', __('settings.flash.connection_deleted'));
     }
 
     public function test(Request $request, IntegrationExecutor $executor): RedirectResponse
@@ -232,5 +245,37 @@ class ConnectionController extends Controller
         }
 
         return $fields[0]->type === 'oauth' ? AuthType::OAuth2 : AuthType::ApiToken;
+    }
+
+    protected function translatedGroup(string $group): string
+    {
+        $key = match ($group) {
+            'Contenido' => 'content',
+            'Infra' => 'infra',
+            'Dev' => 'dev',
+            'Google' => 'google',
+            'Hogar' => 'home',
+            'Media' => 'media',
+            'Música' => 'music',
+            'MCP' => 'mcp',
+            'Comunicación' => 'communication',
+            'Otros' => 'other',
+            default => null,
+        };
+
+        if ($key === null) {
+            return $group;
+        }
+
+        $translationKey = "integrations.groups.{$key}";
+
+        return Lang::has($translationKey) ? __($translationKey) : $group;
+    }
+
+    protected function translatedConnector(string $kind, string $attribute, string $fallback): string
+    {
+        $key = "integrations.connectors.{$kind}.{$attribute}";
+
+        return Lang::has($key) ? __($key) : $fallback;
     }
 }

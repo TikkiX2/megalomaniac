@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { csrfHeaders } from '@/lib/csrf';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 
 interface McpTool {
     name: string;
@@ -25,28 +27,62 @@ const accessStyles: Record<McpTool['access'], string> = {
     destructive: 'border-destructive/40 text-destructive',
 };
 
-export default function McpToolsPanel({ connectionId }: { connectionId: number }) {
+const accessLabels: Record<McpTool['access'], TranslationKey> = {
+    read: 'settings.connections.access.read',
+    write: 'settings.connections.access.write',
+    destructive: 'settings.connections.access.destructive',
+};
+
+export default function McpToolsPanel({
+    connectionId,
+}: {
+    connectionId: number;
+}) {
+    const { t } = useTranslation();
     const [data, setData] = useState<DiscoverResponse | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
 
-    const load = useCallback(async () => {
-        setLoading(true);
-
+    const fetchData = useCallback(async (): Promise<DiscoverResponse> => {
         try {
-            const response = await fetch(`/settings/connections/${connectionId}/discover`, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-            });
-            setData(await response.json());
+            const response = await fetch(
+                `/settings/connections/${connectionId}/discover`,
+                {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        Accept: 'application/json',
+                    },
+                },
+            );
+
+            return (await response.json()) as DiscoverResponse;
         } catch {
-            setData({ ok: false, error: 'No se pudo descubrir el servidor MCP.' });
-        } finally {
-            setLoading(false);
+            return {
+                ok: false,
+                error: t('settings.connections.mcp.error'),
+            };
         }
-    }, [connectionId]);
+    }, [connectionId, t]);
 
     useEffect(() => {
-        void load();
-    }, [load]);
+        let cancelled = false;
+
+        void fetchData().then((result) => {
+            if (!cancelled) {
+                setData(result);
+                setLoading(false);
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [fetchData]);
+
+    const refresh = async () => {
+        setLoading(true);
+        setData(await fetchData());
+        setLoading(false);
+    };
 
     const toggle = async (name: string) => {
         if (!data?.tools) {
@@ -54,12 +90,16 @@ export default function McpToolsPanel({ connectionId }: { connectionId: number }
         }
 
         const enabled = data.tools
-            .filter((tool) => (tool.name === name ? !tool.enabled : tool.enabled))
+            .filter((tool) =>
+                tool.name === name ? !tool.enabled : tool.enabled,
+            )
             .map((tool) => tool.name);
 
         setData({
             ...data,
-            tools: data.tools.map((tool) => (tool.name === name ? { ...tool, enabled: !tool.enabled } : tool)),
+            tools: data.tools.map((tool) =>
+                tool.name === name ? { ...tool, enabled: !tool.enabled } : tool,
+            ),
         });
 
         await fetch(`/settings/connections/${connectionId}/tools`, {
@@ -76,34 +116,44 @@ export default function McpToolsPanel({ connectionId }: { connectionId: number }
     return (
         <div className="space-y-3 rounded-lg border border-border bg-background/50 p-3">
             <div className="flex items-center justify-between">
-                <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                    Herramientas del MCP
+                <p className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                    {t('settings.connections.mcp.title')}
                 </p>
                 <button
                     type="button"
-                    onClick={() => void load()}
+                    onClick={() => void refresh()}
                     className="text-xs text-primary hover:underline"
                     disabled={loading}
                 >
-                    {loading ? 'Descubriendo…' : 'Redescubrir'}
+                    {loading
+                        ? t('settings.connections.mcp.discovering')
+                        : t('settings.connections.mcp.rediscover')}
                 </button>
             </div>
 
-            {!data && loading && <p className="text-xs text-muted-foreground">Conectando con el servidor…</p>}
+            {!data && loading && (
+                <p className="text-xs text-muted-foreground">
+                    {t('settings.connections.mcp.connecting')}
+                </p>
+            )}
 
             {data?.authorization_required && (
                 <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs text-primary">
-                    <p>Este servidor requiere autorización OAuth.</p>
+                    <p>{t('settings.connections.mcp.authRequired')}</p>
                     <a href={data.connect_url} className="font-bold underline">
-                        Conectar ahora
+                        {t('settings.connections.mcp.connectNow')}
                     </a>
                 </div>
             )}
 
-            {data?.error && <p className="text-xs text-destructive">{data.error}</p>}
+            {data?.error && (
+                <p className="text-xs text-destructive">{data.error}</p>
+            )}
 
             {data?.ok && (data.tools?.length ?? 0) === 0 && (
-                <p className="text-xs text-muted-foreground">El servidor no expone herramientas.</p>
+                <p className="text-xs text-muted-foreground">
+                    {t('settings.connections.mcp.noTools')}
+                </p>
             )}
 
             {data?.ok &&
@@ -120,15 +170,19 @@ export default function McpToolsPanel({ connectionId }: { connectionId: number }
                         />
                         <span className="flex-1">
                             <span className="flex items-center gap-2">
-                                <span className="font-bold text-foreground">{tool.title ?? tool.name}</span>
+                                <span className="font-bold text-foreground">
+                                    {tool.title ?? tool.name}
+                                </span>
                                 <span
                                     className={`rounded-full border px-1.5 text-[10px] font-bold uppercase ${accessStyles[tool.access]}`}
                                 >
-                                    {tool.access}
+                                    {t(accessLabels[tool.access])}
                                 </span>
                             </span>
                             {tool.description && (
-                                <span className="mt-0.5 block text-muted-foreground">{tool.description}</span>
+                                <span className="mt-0.5 block text-muted-foreground">
+                                    {tool.description}
+                                </span>
                             )}
                         </span>
                     </label>
@@ -136,10 +190,13 @@ export default function McpToolsPanel({ connectionId }: { connectionId: number }
 
             {data?.ok && (data.resources?.length ?? 0) > 0 && (
                 <div className="space-y-1 text-xs text-muted-foreground">
-                    <p className="font-bold uppercase tracking-widest">Recursos</p>
+                    <p className="font-bold tracking-widest uppercase">
+                        {t('settings.connections.mcp.resources')}
+                    </p>
                     {data.resources?.map((resource) => (
                         <p key={resource.uri}>
-                            {resource.name} · <span className="font-mono">{resource.uri}</span>
+                            {resource.name} ·{' '}
+                            <span className="font-mono">{resource.uri}</span>
                         </p>
                     ))}
                 </div>
@@ -147,11 +204,15 @@ export default function McpToolsPanel({ connectionId }: { connectionId: number }
 
             {data?.ok && (data.prompts?.length ?? 0) > 0 && (
                 <div className="space-y-1 text-xs text-muted-foreground">
-                    <p className="font-bold uppercase tracking-widest">Prompts</p>
+                    <p className="font-bold tracking-widest uppercase">
+                        {t('settings.connections.mcp.prompts')}
+                    </p>
                     {data.prompts?.map((prompt) => (
                         <p key={prompt.name}>
                             {prompt.name}
-                            {prompt.description ? ` · ${prompt.description}` : ''}
+                            {prompt.description
+                                ? ` · ${prompt.description}`
+                                : ''}
                         </p>
                     ))}
                 </div>
