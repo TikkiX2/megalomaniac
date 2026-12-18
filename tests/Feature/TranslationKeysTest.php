@@ -7,6 +7,28 @@ function landingTranslations(string $locale): array
     return json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 }
 
+function backendPhpTranslations(string $locale, string $group): array
+{
+    return require base_path("lang/{$locale}/{$group}.php");
+}
+
+function flattenTranslationArray(array $translations, string $prefix = ''): array
+{
+    $flat = [];
+
+    foreach ($translations as $key => $value) {
+        $dotKey = $prefix === '' ? (string) $key : "{$prefix}.{$key}";
+
+        if (is_array($value)) {
+            $flat += flattenTranslationArray($value, $dotKey);
+        } else {
+            $flat[$dotKey] = $value;
+        }
+    }
+
+    return $flat;
+}
+
 it('has the same keys in spanish and english', function () {
     $es = array_keys(landingTranslations('es'));
     $en = array_keys(landingTranslations('en'));
@@ -68,6 +90,46 @@ it('contains the required landing keys', function () {
         foreach ($required as $key) {
             expect(array_key_exists($key, $dictionary))
                 ->toBeTrue("{$locale} is missing {$key}");
+        }
+    }
+});
+
+it('keeps backend php translation groups in sync between spanish and english', function () {
+    foreach (['auth', 'passwords', 'validation', 'pagination'] as $group) {
+        $es = flattenTranslationArray(backendPhpTranslations('es', $group));
+        $en = flattenTranslationArray(backendPhpTranslations('en', $group));
+
+        $esKeys = array_keys($es);
+        $enKeys = array_keys($en);
+        sort($esKeys);
+        sort($enKeys);
+
+        expect($esKeys)->toBe($enKeys, "lang/{$group} keys differ between es and en");
+
+        foreach (['es' => $es, 'en' => $en] as $locale => $values) {
+            foreach ($values as $key => $value) {
+                expect($value)->toBeString("{$locale}.{$group}.{$key} must be a string")
+                    ->not->toBe('', "{$locale}.{$group}.{$key} must not be empty");
+            }
+        }
+    }
+});
+
+it('keeps backend json translations in sync between spanish and english', function () {
+    $es = json_decode(file_get_contents(base_path('lang/es.json')), true, 512, JSON_THROW_ON_ERROR);
+    $en = json_decode(file_get_contents(base_path('lang/en.json')), true, 512, JSON_THROW_ON_ERROR);
+
+    $esKeys = array_keys($es);
+    $enKeys = array_keys($en);
+    sort($esKeys);
+    sort($enKeys);
+
+    expect($esKeys)->toBe($enKeys);
+
+    foreach (['es' => $es, 'en' => $en] as $locale => $values) {
+        foreach ($values as $key => $value) {
+            expect($value)->toBeString("{$locale}.json {$key} must be a string")
+                ->not->toBe('', "{$locale}.json {$key} must not be empty");
         }
     }
 });
