@@ -26,7 +26,7 @@ export default function LiveFeed() {
     return (
         <section
             ref={sectionRef}
-            className={`live${paused ? ' is-paused' : ''}`}
+            className={`live${paused ? 'is-paused' : ''}`}
             id="senal"
         >
             <div className="wrap live__grid">
@@ -42,27 +42,34 @@ export default function LiveFeed() {
 
                 <div className="terminal">
                     <div className="terminal__bar">
-                        <span>LIVE FEED</span>
+                        <span>{t('live.terminal')}</span>
                         <span>SITE-07</span>
                     </div>
                     <div className="terminal__body">
                         <p className="terminal__line">
-                            <b>USER:</b> <span>{t('live.chat1')}</span>
+                            <b>{t('live.user')}:</b>{' '}
+                            <span>{t('live.chat1')}</span>
                         </p>
                         <p className="terminal__line terminal__line--answer">
-                            <b>SYS:</b> <span>{t('live.chat2')}</span>
+                            <b>{t('live.sys')}:</b>{' '}
+                            <span>{t('live.chat2')}</span>
                         </p>
                         <p className="terminal__line">
-                            <b>USER:</b> <span>{t('live.chat3')}</span>
+                            <b>{t('live.user')}:</b>{' '}
+                            <span>{t('live.chat3')}</span>
                         </p>
                         <p className="terminal__line terminal__line--answer">
-                            <b>SYS:</b> <span>{t('live.chat4')}</span>
+                            <b>{t('live.sys')}:</b>{' '}
+                            <span>{t('live.chat4')}</span>
                         </p>
                         <span className="terminal__cursor" aria-hidden="true" />
                     </div>
                     <div className="terminal__foot">
                         <span>{t('live.foot')}</span>
-                        <span className="barcode barcode--cream" aria-hidden="true" />
+                        <span
+                            className="barcode barcode--cream"
+                            aria-hidden="true"
+                        />
                     </div>
                 </div>
             </div>

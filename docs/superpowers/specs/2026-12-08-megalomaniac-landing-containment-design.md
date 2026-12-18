@@ -156,7 +156,7 @@ Sin `--acid`, `--cyan`, `--noise` ni gradientes neón.
 
 ### Backend
 
-- `config/app.php`: `supported_locales => ['es','en']`; `locale`/`fallback_locale` por defecto **es** (`APP_LOCALE=es` en `.env.example`).
+- `config/app.php`: `supported_locales => ['es','en']`; `locale` por defecto **es** (`APP_LOCALE=es` en `.env.example`); `fallback_locale` **en** hasta que exista `lang/es` (Fase 2), para no devolver keys crudas.
 - `app/Http/Middleware/SetLocale.php`:
   1. `?lang=` válido;
   2. sesión (`locale`);
@@ -237,3 +237,17 @@ Sin `--acid`, `--cyan`, `--noise` ni gradientes neón.
 - Subrayado: **rojo, debajo de la línea base**, sin fondo que tape letras.
 - Default ES; EN opcional; sesión.
 - Sin dependencias nuevas.
+
+## 13. Correcciones post-review (2026-12-09)
+
+El review final del branch encontró un Critical real: con `locale=es` y `fallback_locale=es` sin `lang/es`, Laravel devolvía keys crudas (`auth.failed`, `validation.required`, etc.) en toda la app. Correcciones aplicadas:
+
+- **Fallback `en`** hasta que exista `lang/es` (Fase 2); `locale` sigue siendo `es`. Test `LocaleTest` verifica que las keys de framework no salgan crudas.
+- **`overflow-x: clip`** en `.landing` (no `hidden`) para que el header y las notas sticky funcionen.
+- **Anchors same-page** (`#top`, `#registro`) con `<a>` nativo, no Inertia `Link`, para no resetear el scroll.
+- **`FigureOne`** aplica `className="fig-labels"` al grupo de labels; las reglas mobile de tamaño/ocultamiento ahora sí aplican.
+- **`footer.mock` eliminado** de ambos JSON, del componente y del CSS; test que rechaza `MOCKUP`.
+- **i18n**: `nav.label`, `a11y.skip`, `live.terminal/user/sys` pasan a JSON; `<html lang>` se actualiza al cambiar idioma.
+- **Chrome de la landing**: `color-scheme: light`, `theme-color` de la landing y `public/favicon.svg` con el sello (no Laravel).
+- **Gates**: se agregan `npm run format` y `npm run lint` al cierre.
+- **Deferred minors**: parsing del prefill del register con hash (bajo impacto), duplicación de markup en `LandingForm`, contraste de sellos pequeños rojos sobre papel. Quedan para una pasada de polish.

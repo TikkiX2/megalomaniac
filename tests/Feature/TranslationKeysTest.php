@@ -34,11 +34,19 @@ it('does not use the old prime term', function () {
     }
 });
 
+it('does not expose developer mock notes', function () {
+    foreach (['es', 'en'] as $locale) {
+        foreach (landingTranslations($locale) as $key => $value) {
+            expect($value)->not->toMatch('/\bMOCKUP\b/i', "{$locale}.{$key} contains a mock note");
+        }
+    }
+});
+
 it('contains the required landing keys', function () {
     $required = [
         'meta.title', 'meta.description',
         'seal.label', 'seal.top', 'seal.bottom',
-        'nav.directives', 'nav.procedure', 'nav.form', 'nav.login', 'nav.enlist',
+        'nav.directives', 'nav.procedure', 'nav.form', 'nav.login', 'nav.enlist', 'nav.label',
         'hero.titleLead', 'hero.titleEm', 'hero.titleTail', 'hero.lede',
         'hero.form.title', 'hero.form.button', 'hero.form.note',
         'hero.figure.title', 'hero.figure.sub', 'hero.figure.stamp', 'hero.figure.note',
@@ -47,11 +55,11 @@ it('contains the required landing keys', function () {
         'ticker.label', 'ticker.1', 'ticker.2', 'ticker.3', 'ticker.4', 'ticker.5', 'ticker.6',
         'directives.kicker', 'directives.title', 'directives.lede',
         'directives.note', 'directives.warning', 'directives.signature',
-        'live.kicker', 'live.title', 'live.body', 'live.status',
+        'live.kicker', 'live.title', 'live.body', 'live.status', 'live.terminal', 'live.user', 'live.sys',
         'procedure.kicker', 'procedure.title', 'procedure.lede',
         'procedure.s1t', 'procedure.s2t', 'procedure.s3t',
         'coupon.kicker', 'coupon.title', 'coupon.button', 'coupon.note',
-        'footer.tagline', 'footer.legal', 'sticky.cta',
+        'footer.tagline', 'footer.legal', 'sticky.cta', 'a11y.skip',
     ];
 
     foreach (['es', 'en'] as $locale) {

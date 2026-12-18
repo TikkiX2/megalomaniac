@@ -24,11 +24,7 @@ export default function LandingForm({
 
     if (isCoupon) {
         return (
-            <form
-                className="coupon__form"
-                method="get"
-                action={register.url()}
-            >
+            <form className="coupon__form" method="get" action={register.url()}>
                 <label>
                     <span>{t('coupon.field1')}</span>
                     <input type="text" name="name" autoComplete="name" />

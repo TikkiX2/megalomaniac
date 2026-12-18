@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\App;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -33,4 +34,14 @@ it('ignores unsupported locales', function () {
 it('uses the locale stored in session', function () {
     $this->withSession(['locale' => 'en'])->get(route('home'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'en'));
+});
+
+it('never exposes raw framework translation keys', function () {
+    foreach (['es', 'en'] as $locale) {
+        App::setLocale($locale);
+
+        foreach (['auth.failed', 'validation.required', 'passwords.reset', 'pagination.previous'] as $key) {
+            expect(__($key))->not->toBe($key, "{$locale}: {$key}");
+        }
+    }
 });

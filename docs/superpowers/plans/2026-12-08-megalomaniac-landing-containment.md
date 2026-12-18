@@ -101,7 +101,7 @@ In `config/app.php`, set:
 
 ```php
 'locale' => env('APP_LOCALE', 'es'),
-'fallback_locale' => env('APP_FALLBACK_LOCALE', 'es'),
+'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 'supported_locales' => ['es', 'en'],
 ```
 
@@ -415,7 +415,7 @@ Copy the approved CSS from `public/mockup/styles.css` to `resources/css/landing.
 - Prefix every selector with `.landing `; replace `body` with `.landing`.
 - Keep the final v3 tokens: `--paper #F2E4C8`, `--manila #E6D2AE`, `--ink #0B0806`, `--red #C62828`, `--red-deep #8E1B1B`, `--ochre #A85A1F`, `--ash #6B5A48`.
 - Remove `.grain`, `.svg-defs`, `.misreg`, `filter`, `mix-blend-mode`, `background-blend-mode`, `var(--noise)`.
-- Ensure `.landing { min-height: 100vh; background-color: var(--paper); color: var(--ink); font-family: var(--font-body); overflow-x: hidden; }`.
+- Ensure `.landing { min-height: 100vh; background-color: var(--paper); color: var(--ink); font-family: var(--font-body); overflow-x: clip; color-scheme: light; }`.
 - Scope `::selection` and `:focus-visible` under `.landing`.
 - Keep the ticker pause rules and the mobile label hiding.
 
@@ -667,3 +667,14 @@ git commit -m "chore: remove approved landing mockup"
 - **Tipos:** `SharedData.locale`/`locales` (Task 1) → `useTranslation()` (Task 2) → componentes (Tasks 3–5). `register.url()`/`login.url()` se usan consistentemente.
 - **Review Focus:** 1 → `TranslationKeysTest`; 2 → `LocaleTest`; 3 → `LandingForm` + Playwright; 4 → Playwright 360; 5 → `Ticker` + Playwright 2 ciclos.
 - **Proporción:** el plan no transcribe el CSS/SVG; referencia el mockup aprobado y fija interfaces y tests.
+
+---
+
+## Addendum post-review (2026-12-09)
+
+El review final encontró:
+
+- **Critical:** `locale=es` + `fallback_locale=es` sin `lang/es` → keys crudas en toda la app. Se cambió el fallback a `en` (hasta Fase 2 backend lang) y se agregó test en `LocaleTest`.
+- **Important:** `.landing { overflow-x: clip }` (sticky header/notes); anchors same-page con `<a>` (no Inertia `Link`); `FigureOne` con `className="fig-labels"`; `footer.mock` eliminado + test anti-`MOCKUP`.
+- **Re-gradados por efecto:** strings hardcodeados de terminal/nav a JSON; `<html lang>` en el switch; `color-scheme: light`, `theme-color` y `favicon.svg` del sello; contraste de footer/subject/CTAs; `npm run format`/`lint` como gates.
+- **Deferred minors:** parsing del prefill con hash, duplicación de markup en `LandingForm`, contraste de sellos pequeños.

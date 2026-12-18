@@ -11,7 +11,13 @@ export default function LocaleSwitcher() {
         router.get(
             url.pathname + url.search,
             {},
-            { preserveScroll: true, preserveState: false },
+            {
+                preserveScroll: true,
+                preserveState: false,
+                onSuccess: () => {
+                    document.documentElement.lang = next;
+                },
+            },
         );
     };
 

@@ -50,7 +50,7 @@ export default function Ticker() {
     return (
         <div
             ref={tickerRef}
-            className={`ticker${paused ? ' is-paused' : ''}`}
+            className={`ticker${paused ? 'is-paused' : ''}`}
             aria-hidden="true"
         >
             <div className="ticker__label">

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from '@/lib/i18n';
 
 type MinistrySealProps = {
@@ -16,7 +17,7 @@ export default function MinistrySeal({
     return (
         <svg
             className={`seal ${className}`.trim()}
-            style={{ width: size, height: size }}
+            style={{ '--seal-size': `${size}px` } as CSSProperties}
             viewBox="0 0 200 200"
             role="img"
             aria-label={t('seal.label')}

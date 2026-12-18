@@ -17,10 +17,7 @@ export default function Coupon({ canRegister }: { canRegister: boolean }) {
                         <p>{t('coupon.body')}</p>
                     </div>
 
-                    <LandingForm
-                        variant="coupon"
-                        canRegister={canRegister}
-                    />
+                    <LandingForm variant="coupon" canRegister={canRegister} />
 
                     <div className="coupon__foot">
                         <span>{t('coupon.signature')}</span>
