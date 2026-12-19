@@ -1,6 +1,7 @@
 import { Loader2, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import YooptaEditor from '@/components/freelance/YooptaEditor';
+import { PRIORITY_OPTIONS } from '@/components/personal/labels';
 import { yooptaToText } from '@/components/tasks/yoopta';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { csrfHeaders } from '@/lib/csrf';
+import { useTranslation } from '@/lib/i18n';
 import type { BoardColumn, YooptaValue } from '@/types/personal';
 
 export interface DetailTask {
@@ -50,13 +52,6 @@ interface Props {
     extraFields?: React.ReactNode;
 }
 
-const PRIORITIES = [
-    { value: 'Low', label: 'Baja' },
-    { value: 'Normal', label: 'Normal' },
-    { value: 'High', label: 'Alta' },
-    { value: 'Urgent', label: 'Urgente' },
-];
-
 function hasContent(description: YooptaValue): boolean {
     return yooptaToText(description).trim() !== '';
 }
@@ -83,13 +78,17 @@ export default function TaskDetailDialog({
     onDeleted,
     extraFields,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="bg-card border-border text-foreground sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-card text-foreground sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle className="text-foreground">Detalle de tarea</DialogTitle>
+                    <DialogTitle className="text-foreground">
+                        {t('personal.detail.title')}
+                    </DialogTitle>
                     <DialogDescription className="sr-only">
-                        Edita la tarea y guarda los cambios.
+                        {t('personal.detail.description')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -136,6 +135,7 @@ function TaskDetailForm({
     onCancel: () => void;
     extraFields?: React.ReactNode;
 }) {
+    const { t } = useTranslation();
     const isPersonal = variant === 'personal';
 
     const [title, setTitle] = useState(task.title);
@@ -144,13 +144,17 @@ function TaskDetailForm({
     const [dueDate, setDueDate] = useState(toDateInput(task.due_date));
     const [startDate, setStartDate] = useState(toDateInput(task.start_date));
     const [estimatedTime, setEstimatedTime] = useState(
-        task.estimated_time === null || task.estimated_time === undefined ? '' : String(task.estimated_time),
+        task.estimated_time === null || task.estimated_time === undefined
+            ? ''
+            : String(task.estimated_time),
     );
     const [tags, setTags] = useState((task.tags ?? []).join(', '));
     const [responsible, setResponsible] = useState(task.responsible ?? '');
     const [area, setArea] = useState(task.area ?? '');
 
-    const [description, setDescription] = useState<YooptaValue>(task.description ?? null);
+    const [description, setDescription] = useState<YooptaValue>(
+        task.description ?? null,
+    );
     const [editorKey, setEditorKey] = useState(0);
 
     const [saving, setSaving] = useState(false);
@@ -163,14 +167,29 @@ function TaskDetailForm({
 
     const columnOptions = columns.some((column) => column.key === status)
         ? columns
-        : [...columns, { id: -1, user_id: 0, project_id: null, key: status, label: status, color: 'slate', sort_order: 999, is_done: false }];
+        : [
+              ...columns,
+              {
+                  id: -1,
+                  user_id: 0,
+                  project_id: null,
+                  key: status,
+                  label: status,
+                  color: 'slate',
+                  sort_order: 999,
+                  is_done: false,
+              },
+          ];
 
     const handleGenerate = async () => {
         if (!aiPrompt.trim()) {
             return;
         }
 
-        if (hasContent(description) && !confirm('¿Reemplazar la descripción actual con la generada por IA?')) {
+        if (
+            hasContent(description) &&
+            !confirm(t('personal.detail.aiReplaceConfirm'))
+        ) {
             return;
         }
 
@@ -191,21 +210,25 @@ function TaskDetailForm({
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'No se pudo generar la descripción.');
+                throw new Error(
+                    data.message || t('personal.detail.aiGenerateError'),
+                );
             }
 
             if (!data.description) {
                 if (data.message === 'AI not configured.') {
                     setAiConfigured(false);
                 }
-                setAiError(data.message || 'No se pudo generar la descripción.');
+                setAiError(
+                    data.message || t('personal.detail.aiGenerateError'),
+                );
                 return;
             }
 
             setDescription(data.description);
             setEditorKey((key) => key + 1);
         } catch {
-            setAiError('No se pudo generar la descripción. Intentá de nuevo.');
+            setAiError(t('personal.detail.aiGenerateRetry'));
         } finally {
             setAiLoading(false);
         }
@@ -228,7 +251,8 @@ function TaskDetailForm({
 
         if (isPersonal) {
             payload.start_date = startDate || null;
-            payload.estimated_time = estimatedTime === '' ? null : Number(estimatedTime);
+            payload.estimated_time =
+                estimatedTime === '' ? null : Number(estimatedTime);
             payload.tags = tags
                 .split(',')
                 .map((tag) => tag.trim())
@@ -252,12 +276,18 @@ function TaskDetailForm({
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'No se pudo guardar la tarea.');
+                throw new Error(
+                    data.message || t('personal.detail.saveErrorShort'),
+                );
             }
 
-            onSaved({ ...task, ...payload, ...(data.task ?? {}) } as unknown as DetailTask);
+            onSaved({
+                ...task,
+                ...payload,
+                ...(data.task ?? {}),
+            } as unknown as DetailTask);
         } catch {
-            setSaveError('No se pudo guardar la tarea. Revisá los datos e intentá de nuevo.');
+            setSaveError(t('personal.detail.saveError'));
         } finally {
             setSaving(false);
         }
@@ -268,7 +298,7 @@ function TaskDetailForm({
             return;
         }
 
-        if (!confirm('¿Eliminar esta tarea?')) {
+        if (!confirm(t('personal.detail.deleteConfirm'))) {
             return;
         }
 
@@ -291,7 +321,7 @@ function TaskDetailForm({
             onDeleted(task.id);
             onCancel();
         } catch {
-            setSaveError('No se pudo eliminar la tarea.');
+            setSaveError(t('personal.detail.deleteError'));
         } finally {
             setSaving(false);
         }
@@ -300,20 +330,24 @@ function TaskDetailForm({
     return (
         <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
-                <Label htmlFor="detail-title" className="text-muted-foreground">Título</Label>
+                <Label htmlFor="detail-title" className="text-muted-foreground">
+                    {t('personal.fields.title')}
+                </Label>
                 <Input
                     id="detail-title"
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
-                    className="bg-background border-border"
+                    className="border-border bg-background"
                 />
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="flex flex-col gap-2">
-                    <Label className="text-muted-foreground">Columna</Label>
+                    <Label className="text-muted-foreground">
+                        {t('personal.fields.column')}
+                    </Label>
                     <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger className="bg-background border-border">
+                        <SelectTrigger className="border-border bg-background">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -327,15 +361,20 @@ function TaskDetailForm({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <Label className="text-muted-foreground">Prioridad</Label>
+                    <Label className="text-muted-foreground">
+                        {t('personal.fields.priority')}
+                    </Label>
                     <Select value={priority} onValueChange={setPriority}>
-                        <SelectTrigger className="bg-background border-border">
+                        <SelectTrigger className="border-border bg-background">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {PRIORITIES.map((option) => (
-                                <SelectItem key={option.value} value={option.value}>
-                                    {option.label}
+                            {PRIORITY_OPTIONS.map((option) => (
+                                <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                >
+                                    {t(option.labelKey)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -343,13 +382,18 @@ function TaskDetailForm({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="detail-due-date" className="text-muted-foreground">Vencimiento</Label>
+                    <Label
+                        htmlFor="detail-due-date"
+                        className="text-muted-foreground"
+                    >
+                        {t('personal.fields.dueDate')}
+                    </Label>
                     <Input
                         id="detail-due-date"
                         type="date"
                         value={dueDate}
                         onChange={(event) => setDueDate(event.target.value)}
-                        className="bg-background border-border"
+                        className="border-border bg-background"
                     />
                 </div>
             </div>
@@ -357,78 +401,121 @@ function TaskDetailForm({
             {isPersonal ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="flex flex-col gap-2">
-                        <Label htmlFor="detail-start-date" className="text-muted-foreground">Inicio</Label>
+                        <Label
+                            htmlFor="detail-start-date"
+                            className="text-muted-foreground"
+                        >
+                            {t('personal.fields.startDate')}
+                        </Label>
                         <Input
                             id="detail-start-date"
                             type="date"
                             value={startDate}
-                            onChange={(event) => setStartDate(event.target.value)}
-                            className="bg-background border-border"
+                            onChange={(event) =>
+                                setStartDate(event.target.value)
+                            }
+                            className="border-border bg-background"
                         />
                     </div>
                     <div className="flex flex-col gap-2">
-                        <Label htmlFor="detail-estimated" className="text-muted-foreground">Tiempo est. (min)</Label>
+                        <Label
+                            htmlFor="detail-estimated"
+                            className="text-muted-foreground"
+                        >
+                            {t('personal.fields.estimatedTime')}
+                        </Label>
                         <Input
                             id="detail-estimated"
                             type="number"
                             min={0}
                             value={estimatedTime}
-                            onChange={(event) => setEstimatedTime(event.target.value)}
-                            className="bg-background border-border"
+                            onChange={(event) =>
+                                setEstimatedTime(event.target.value)
+                            }
+                            className="border-border bg-background"
                         />
                     </div>
                     <div className="flex flex-col gap-2">
-                        <Label htmlFor="detail-tags" className="text-muted-foreground">Tags</Label>
+                        <Label
+                            htmlFor="detail-tags"
+                            className="text-muted-foreground"
+                        >
+                            {t('personal.fields.tags')}
+                        </Label>
                         <Input
                             id="detail-tags"
                             value={tags}
                             onChange={(event) => setTags(event.target.value)}
-                            placeholder="casa, trabajo"
-                            className="bg-background border-border"
+                            placeholder={t('personal.tasks.tagsPlaceholder')}
+                            className="border-border bg-background"
                         />
                     </div>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">
-                        <Label htmlFor="detail-responsible" className="text-muted-foreground">Responsable</Label>
+                        <Label
+                            htmlFor="detail-responsible"
+                            className="text-muted-foreground"
+                        >
+                            {t('personal.fields.responsible')}
+                        </Label>
                         <Input
                             id="detail-responsible"
                             value={responsible}
-                            onChange={(event) => setResponsible(event.target.value)}
-                            className="bg-background border-border"
+                            onChange={(event) =>
+                                setResponsible(event.target.value)
+                            }
+                            className="border-border bg-background"
                         />
                     </div>
                     <div className="flex flex-col gap-2">
-                        <Label htmlFor="detail-area" className="text-muted-foreground">Área</Label>
+                        <Label
+                            htmlFor="detail-area"
+                            className="text-muted-foreground"
+                        >
+                            {t('personal.fields.area')}
+                        </Label>
                         <Input
                             id="detail-area"
                             value={area}
                             onChange={(event) => setArea(event.target.value)}
-                            className="bg-background border-border"
+                            className="border-border bg-background"
                         />
                     </div>
                 </div>
             )}
 
             <div className="flex flex-col gap-2">
-                <Label className="text-muted-foreground">Descripción</Label>
-                <YooptaEditor key={editorKey} value={description} onChange={setDescription} className="min-h-[160px]" />
+                <Label className="text-muted-foreground">
+                    {t('personal.fields.description')}
+                </Label>
+                <YooptaEditor
+                    key={editorKey}
+                    value={description}
+                    onChange={setDescription}
+                    className="min-h-[160px]"
+                />
             </div>
 
             <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <Sparkles className="h-4 w-4 text-primary" /> Descripción con IA
+                    <Sparkles className="h-4 w-4 text-primary" />{' '}
+                    {t('personal.detail.aiTitle')}
                 </div>
 
                 {aiConfigured ? (
                     <>
                         <Textarea
                             value={aiPrompt}
-                            onChange={(event) => setAiPrompt(event.target.value)}
-                            placeholder="Ej. Detallá alcance, dependencias y criterios de aceptación"
+                            onChange={(event) =>
+                                setAiPrompt(event.target.value)
+                            }
+                            placeholder={t(
+                                'personal.detail.aiPromptPlaceholder',
+                            )}
                             rows={2}
-                            className="bg-background border-border"
+                            className="border-border bg-background"
                         />
                         <div className="flex items-center gap-3">
                             <Button
@@ -436,28 +523,43 @@ function TaskDetailForm({
                                 size="sm"
                                 onClick={handleGenerate}
                                 disabled={aiLoading || !aiPrompt.trim()}
-                                className="bg-primary text-primary-foreground font-bold"
+                                className="bg-primary font-bold text-primary-foreground"
                             >
-                                {aiLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                                {aiLoading ? 'Generando…' : 'Generar'}
+                                {aiLoading ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Sparkles className="mr-2 h-4 w-4" />
+                                )}
+                                {aiLoading
+                                    ? t('personal.detail.aiGenerating')
+                                    : t('personal.detail.aiGenerate')}
                             </Button>
-                            {aiError && <p className="text-xs text-destructive">{aiError}</p>}
+                            {aiError && (
+                                <p className="text-xs text-destructive">
+                                    {aiError}
+                                </p>
+                            )}
                         </div>
                     </>
                 ) : (
                     <p className="text-xs text-muted-foreground">
-                        La IA no está configurada.{' '}
-                        <a href="/settings/ai" className="text-primary underline">
-                            Configurá tu provider
+                        {t('personal.detail.aiNotConfigured')}{' '}
+                        <a
+                            href="/settings/ai"
+                            className="text-primary underline"
+                        >
+                            {t('personal.detail.aiConfigureProvider')}
                         </a>{' '}
-                        para usar esta función.
+                        {t('personal.detail.aiUseFeature')}
                     </p>
                 )}
             </div>
 
             {extraFields}
 
-            {saveError && <p className="text-sm text-destructive">{saveError}</p>}
+            {saveError && (
+                <p className="text-sm text-destructive">{saveError}</p>
+            )}
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
                 {deleteUrl && onDeleted ? (
@@ -466,26 +568,36 @@ function TaskDetailForm({
                         variant="ghost"
                         onClick={handleDelete}
                         disabled={saving}
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10 font-bold"
+                        className="font-bold text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
-                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                        <Trash2 className="mr-2 h-4 w-4" /> {t('common.delete')}
                     </Button>
                 ) : (
                     <span />
                 )}
 
                 <div className="flex gap-2">
-                    <Button type="button" variant="outline" onClick={onCancel} disabled={saving} className="border-border">
-                        Cancelar
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onCancel}
+                        disabled={saving}
+                        className="border-border"
+                    >
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         type="button"
                         onClick={handleSave}
                         disabled={saving || !title.trim()}
-                        className="bg-primary text-primary-foreground font-black"
+                        className="bg-primary font-black text-primary-foreground"
                     >
-                        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        {saving ? 'Guardando…' : 'Guardar'}
+                        {saving ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : null}
+                        {saving
+                            ? t('personal.detail.saving')
+                            : t('common.save')}
                     </Button>
                 </div>
             </div>

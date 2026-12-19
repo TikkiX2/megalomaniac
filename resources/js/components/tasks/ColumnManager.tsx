@@ -1,4 +1,12 @@
-import { ArrowLeft, ArrowRight, Check, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,9 +35,18 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { csrfHeaders } from '@/lib/csrf';
+import { useTranslation } from '@/lib/i18n';
 import type { BoardColumn } from '@/types/personal';
 
-export const COLUMN_COLORS = ['amber', 'primary', 'emerald', 'sky', 'violet', 'rose', 'slate'] as const;
+export const COLUMN_COLORS = [
+    'amber',
+    'primary',
+    'emerald',
+    'sky',
+    'violet',
+    'rose',
+    'slate',
+] as const;
 
 const DOT_CLASSES: Record<string, string> = {
     amber: 'bg-amber-500',
@@ -59,7 +76,11 @@ export function columnAccentClass(color: string): string {
     return ACCENT_CLASSES[color] ?? ACCENT_CLASSES.slate;
 }
 
-async function send(url: string, method: string, body?: unknown): Promise<Response> {
+async function send(
+    url: string,
+    method: string,
+    body?: unknown,
+): Promise<Response> {
     return fetch(url, {
         method,
         headers: {
@@ -78,6 +99,7 @@ export function AddColumnButton({
     projectId: number | null;
     onCreated: (column: BoardColumn) => void;
 }) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [label, setLabel] = useState('');
     const [color, setColor] = useState<string>('slate');
@@ -100,7 +122,9 @@ export function AddColumnButton({
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'No se pudo crear la columna.');
+                throw new Error(
+                    data.message || t('personal.columns.createError'),
+                );
             }
 
             onCreated(data.column);
@@ -109,7 +133,7 @@ export function AddColumnButton({
             setColor('slate');
             setIsDone(false);
         } catch {
-            setError('No se pudo crear la columna.');
+            setError(t('personal.columns.createError'));
         } finally {
             setSaving(false);
         }
@@ -123,41 +147,61 @@ export function AddColumnButton({
                 className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-card/40 text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
             >
                 <Plus className="h-5 w-5" />
-                <span className="text-xs font-bold uppercase tracking-widest">Añadir columna</span>
+                <span className="text-xs font-bold tracking-widest uppercase">
+                    {t('personal.columns.add')}
+                </span>
             </button>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-card border-border text-foreground sm:max-w-md">
+                <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Nueva columna</DialogTitle>
+                        <DialogTitle>
+                            {t('personal.columns.newTitle')}
+                        </DialogTitle>
                         <DialogDescription className="text-muted-foreground">
-                            Se agrega al final del tablero.
+                            {t('personal.columns.newDescription')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-col gap-2">
-                            <Label htmlFor="new-column-label" className="text-muted-foreground">Nombre</Label>
+                            <Label
+                                htmlFor="new-column-label"
+                                className="text-muted-foreground"
+                            >
+                                {t('personal.fields.name')}
+                            </Label>
                             <Input
                                 id="new-column-label"
                                 value={label}
-                                onChange={(event) => setLabel(event.target.value)}
-                                placeholder="Ej. En Revisión"
-                                className="bg-background border-border"
+                                onChange={(event) =>
+                                    setLabel(event.target.value)
+                                }
+                                placeholder={t(
+                                    'personal.columns.namePlaceholder',
+                                )}
+                                className="border-border bg-background"
                             />
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <Label className="text-muted-foreground">Color</Label>
+                            <Label className="text-muted-foreground">
+                                {t('personal.fields.color')}
+                            </Label>
                             <div className="flex gap-2">
                                 {COLUMN_COLORS.map((option) => (
                                     <button
                                         key={option}
                                         type="button"
-                                        aria-label={`Color ${option}`}
+                                        aria-label={t(
+                                            'personal.columns.colorAria',
+                                            { color: option },
+                                        )}
                                         onClick={() => setColor(option)}
                                         className={`h-7 w-7 rounded-full ${columnDotClass(option)} ring-offset-2 ring-offset-card ${
-                                            color === option ? 'ring-2 ring-primary' : ''
+                                            color === option
+                                                ? 'ring-2 ring-primary'
+                                                : ''
                                         }`}
                                     />
                                 ))}
@@ -168,26 +212,37 @@ export function AddColumnButton({
                             <input
                                 type="checkbox"
                                 checked={isDone}
-                                onChange={(event) => setIsDone(event.target.checked)}
+                                onChange={(event) =>
+                                    setIsDone(event.target.checked)
+                                }
                                 className="h-4 w-4 accent-primary"
                             />
-                            Cuenta como completada
+                            {t('personal.columns.countsAsDone')}
                         </label>
 
-                        {error && <p className="text-sm text-destructive">{error}</p>}
+                        {error && (
+                            <p className="text-sm text-destructive">{error}</p>
+                        )}
                     </div>
 
                     <DialogFooter className="gap-2">
-                        <Button type="button" variant="outline" onClick={() => setOpen(false)} className="border-border">
-                            Cancelar
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setOpen(false)}
+                            className="border-border"
+                        >
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             type="button"
                             onClick={handleCreate}
                             disabled={saving || !label.trim()}
-                            className="bg-primary text-primary-foreground font-bold"
+                            className="bg-primary font-bold text-primary-foreground"
                         >
-                            {saving ? 'Creando…' : 'Crear columna'}
+                            {saving
+                                ? t('personal.columns.creating')
+                                : t('personal.columns.create')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -211,6 +266,7 @@ export function ColumnMenu({
     onDeleted: (columnId: number, destinationKey: string | null) => void;
     onReordered: (orderedIds: number[]) => void;
 }) {
+    const { t } = useTranslation();
     const [renameOpen, setRenameOpen] = useState(false);
     const [label, setLabel] = useState(column.label);
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -227,16 +283,22 @@ export function ColumnMenu({
         setError(null);
 
         try {
-            const response = await send(`/task-board-columns/${column.id}`, 'PATCH', payload);
+            const response = await send(
+                `/task-board-columns/${column.id}`,
+                'PATCH',
+                payload,
+            );
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'No se pudo actualizar la columna.');
+                throw new Error(
+                    data.message || t('personal.columns.updateError'),
+                );
             }
 
             onUpdated(data.column);
         } catch {
-            setError('No se pudo actualizar la columna.');
+            setError(t('personal.columns.updateError'));
         } finally {
             setBusy(false);
         }
@@ -254,7 +316,11 @@ export function ColumnMenu({
         setBusy(true);
 
         try {
-            const response = await send('/task-board-columns/reorder', 'PATCH', { ordered_ids: ordered });
+            const response = await send(
+                '/task-board-columns/reorder',
+                'PATCH',
+                { ordered_ids: ordered },
+            );
 
             if (!response.ok) {
                 throw new Error('reorder failed');
@@ -262,7 +328,7 @@ export function ColumnMenu({
 
             onReordered(ordered);
         } catch {
-            setError('No se pudo reordenar.');
+            setError(t('personal.columns.reorderError'));
         } finally {
             setBusy(false);
         }
@@ -282,13 +348,15 @@ export function ColumnMenu({
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                throw new Error(data.message || 'No se pudo eliminar la columna.');
+                throw new Error(
+                    data.message || t('personal.columns.deleteError'),
+                );
             }
 
             onDeleted(column.id, destination || null);
             setDeleteOpen(false);
         } catch {
-            setError('No se pudo eliminar la columna. Elegí una columna destino.');
+            setError(t('personal.columns.deleteError'));
         } finally {
             setBusy(false);
         }
@@ -301,7 +369,9 @@ export function ColumnMenu({
                     <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Opciones de ${column.label}`}
+                        aria-label={t('personal.columns.menuAria', {
+                            column: column.label,
+                        })}
                         disabled={busy}
                         className="h-6 w-6 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                     >
@@ -309,45 +379,78 @@ export function ColumnMenu({
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">{column.label}</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">
+                        {column.label}
+                    </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => { setLabel(column.label); setRenameOpen(true); }}>
-                        <Pencil className="mr-2 h-3.5 w-3.5" /> Renombrar
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setLabel(column.label);
+                            setRenameOpen(true);
+                        }}
+                    >
+                        <Pencil className="mr-2 h-3.5 w-3.5" />{' '}
+                        {t('personal.columns.rename')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => patch({ is_done: !column.is_done })}>
+                    <DropdownMenuItem
+                        onClick={() => patch({ is_done: !column.is_done })}
+                    >
                         <Check className="mr-2 h-3.5 w-3.5" />
-                        {column.is_done ? 'No cuenta como completada' : 'Cuenta como completada'}
+                        {column.is_done
+                            ? t('personal.columns.notCountsAsDone')
+                            : t('personal.columns.countsAsDone')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={!canMoveLeft} onClick={() => move(-1)}>
-                        <ArrowLeft className="mr-2 h-3.5 w-3.5" /> Mover a la izquierda
+                    <DropdownMenuItem
+                        disabled={!canMoveLeft}
+                        onClick={() => move(-1)}
+                    >
+                        <ArrowLeft className="mr-2 h-3.5 w-3.5" />{' '}
+                        {t('personal.columns.moveLeft')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={!canMoveRight} onClick={() => move(1)}>
-                        <ArrowRight className="mr-2 h-3.5 w-3.5" /> Mover a la derecha
+                    <DropdownMenuItem
+                        disabled={!canMoveRight}
+                        onClick={() => move(1)}
+                    >
+                        <ArrowRight className="mr-2 h-3.5 w-3.5" />{' '}
+                        {t('personal.columns.moveRight')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
-                        onClick={() => { setDestination(''); setDeleteOpen(true); }}
+                        onClick={() => {
+                            setDestination('');
+                            setDeleteOpen(true);
+                        }}
                     >
-                        <Trash2 className="mr-2 h-3.5 w-3.5" /> Eliminar
+                        <Trash2 className="mr-2 h-3.5 w-3.5" />{' '}
+                        {t('common.delete')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
 
             <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-                <DialogContent className="bg-card border-border text-foreground sm:max-w-md">
+                <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Renombrar columna</DialogTitle>
+                        <DialogTitle>
+                            {t('personal.columns.renameTitle')}
+                        </DialogTitle>
                     </DialogHeader>
                     <Input
                         value={label}
                         onChange={(event) => setLabel(event.target.value)}
-                        className="bg-background border-border"
+                        className="border-border bg-background"
                     />
-                    {error && <p className="text-sm text-destructive">{error}</p>}
+                    {error && (
+                        <p className="text-sm text-destructive">{error}</p>
+                    )}
                     <DialogFooter className="gap-2">
-                        <Button type="button" variant="outline" onClick={() => setRenameOpen(false)} className="border-border">
-                            Cancelar
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setRenameOpen(false)}
+                            className="border-border"
+                        >
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             type="button"
@@ -356,37 +459,55 @@ export function ColumnMenu({
                                 await patch({ label: label.trim() });
                                 setRenameOpen(false);
                             }}
-                            className="bg-primary text-primary-foreground font-bold"
+                            className="bg-primary font-bold text-primary-foreground"
                         >
-                            Guardar
+                            {t('common.save')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
             <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-                <DialogContent className="bg-card border-border text-foreground sm:max-w-md">
+                <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Eliminar «{column.label}»</DialogTitle>
+                        <DialogTitle>
+                            {t('personal.columns.deleteTitle', {
+                                column: column.label,
+                            })}
+                        </DialogTitle>
                         <DialogDescription className="text-muted-foreground">
                             {taskCount > 0
-                                ? `Las ${taskCount} tarea(s) de esta columna se moverán a la columna que elijas.`
-                                : 'Esta columna no tiene tareas.'}
+                                ? t('personal.columns.deleteWithTasks', {
+                                      count: taskCount,
+                                  })
+                                : t('personal.columns.deleteNoTasks')}
                         </DialogDescription>
                     </DialogHeader>
 
                     {taskCount > 0 && (
                         <div className="flex flex-col gap-2">
-                            <Label className="text-muted-foreground">Columna destino</Label>
-                            <Select value={destination} onValueChange={setDestination}>
-                                <SelectTrigger className="bg-background border-border">
-                                    <SelectValue placeholder="Elegir columna" />
+                            <Label className="text-muted-foreground">
+                                {t('personal.columns.destinationLabel')}
+                            </Label>
+                            <Select
+                                value={destination}
+                                onValueChange={setDestination}
+                            >
+                                <SelectTrigger className="border-border bg-background">
+                                    <SelectValue
+                                        placeholder={t(
+                                            'personal.columns.destinationPlaceholder',
+                                        )}
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {columns
                                         .filter((item) => item.id !== column.id)
                                         .map((item) => (
-                                            <SelectItem key={item.id} value={item.key}>
+                                            <SelectItem
+                                                key={item.id}
+                                                value={item.key}
+                                            >
                                                 {item.label}
                                             </SelectItem>
                                         ))}
@@ -395,20 +516,27 @@ export function ColumnMenu({
                         </div>
                     )}
 
-                    {error && <p className="text-sm text-destructive">{error}</p>}
+                    {error && (
+                        <p className="text-sm text-destructive">{error}</p>
+                    )}
 
                     <DialogFooter className="gap-2">
-                        <Button type="button" variant="outline" onClick={() => setDeleteOpen(false)} className="border-border">
-                            Cancelar
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setDeleteOpen(false)}
+                            className="border-border"
+                        >
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             type="button"
                             variant="destructive"
                             disabled={busy}
                             onClick={handleDelete}
-                            className="bg-destructive text-destructive-foreground font-bold"
+                            className="bg-destructive font-bold text-destructive-foreground"
                         >
-                            Eliminar columna
+                            {t('personal.columns.deleteButton')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
