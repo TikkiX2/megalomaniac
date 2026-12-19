@@ -1,5 +1,15 @@
 <?php
 
+function frontendDictionaryNames(): array
+{
+    return [
+        'landing', 'auth', 'shell', 'common', 'settings',
+        'today', 'fitness', 'personal', 'journal', 'finance', 'freelance',
+        'health', 'people', 'media', 'ai', 'inspiration', 'agents', 'feed',
+        'storage', 'integrations',
+    ];
+}
+
 function landingTranslations(string $locale): array
 {
     $path = base_path("resources/js/lang/{$locale}/landing.json");
@@ -135,7 +145,7 @@ it('keeps backend json translations in sync between spanish and english', functi
 });
 
 it('keeps every frontend dictionary in sync between spanish and english', function () {
-    foreach (['landing', 'auth', 'shell', 'common', 'settings'] as $file) {
+    foreach (frontendDictionaryNames() as $file) {
         $es = json_decode(file_get_contents(base_path("resources/js/lang/es/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
         $en = json_decode(file_get_contents(base_path("resources/js/lang/en/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
 
@@ -159,7 +169,7 @@ it('has no duplicate frontend dictionary keys when merged', function () {
     foreach (['es', 'en'] as $locale) {
         $keys = [];
 
-        foreach (['landing', 'auth', 'shell', 'common', 'settings'] as $file) {
+        foreach (frontendDictionaryNames() as $file) {
             $dictionary = json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
             $keys = [...$keys, ...array_keys($dictionary)];
         }
@@ -191,7 +201,7 @@ it('defines every literal translation key used in frontend source', function () 
     foreach (['es', 'en'] as $locale) {
         $dictionary = [];
 
-        foreach (['landing', 'auth', 'shell', 'common', 'settings'] as $file) {
+        foreach (frontendDictionaryNames() as $file) {
             $dictionary += json_decode(file_get_contents(base_path("resources/js/lang/{$locale}/{$file}.json")), true, 512, JSON_THROW_ON_ERROR);
         }
 
