@@ -1,11 +1,26 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 
 interface AiEnabled {
@@ -86,22 +101,40 @@ function calcVolume(w: Workout): number {
 }
 
 function calcSets(w: Workout): number {
-    return (w.exercises ?? []).reduce((acc, ex) => acc + (ex.sets?.length ?? 0), 0);
+    return (w.exercises ?? []).reduce(
+        (acc, ex) => acc + (ex.sets?.length ?? 0),
+        0,
+    );
 }
 
-function formatDate(dt: string): string {
+const PR_TYPE_KEYS: Record<string, TranslationKey> = {
+    one_rm: 'fitness.history.prType.oneRm',
+    reps: 'fitness.history.prType.reps',
+    weight: 'fitness.history.prType.weight',
+};
+
+type Translate = (
+    key: TranslationKey,
+    replacements?: Record<string, string | number>,
+) => string;
+
+function formatDate(dt: string, dateLocale: string): string {
     if (!dt) return '—';
     try {
-        return new Date(dt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return new Date(dt).toLocaleDateString(dateLocale, {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
     } catch {
         return dt.slice(0, 10);
     }
 }
 
-function prLabel(type: string): string {
-    if (type === 'one_rm') return '1RM';
-    if (type === 'reps') return 'Reps';
-    return 'Peso';
+function prLabel(type: string, t: Translate): string {
+    return t(PR_TYPE_KEYS[type] ?? PR_TYPE_KEYS.weight);
 }
 
 /** Valor local `YYYY-MM-DDTHH:mm` para un `<input type="datetime-local">`. */
@@ -121,7 +154,9 @@ function fmtNumber(v: string | number | null | undefined): string {
 /** Etiqueta de una fila de set expandida: `N · weight kg × reps · rpe`. */
 function setLabel(s: WorkoutSet, idx: number): string {
     const weight = fmtNumber(s.weight);
-    const parts = [`${s.set_number ?? idx + 1} · ${weight === '—' ? '—' : `${weight} kg`} × ${fmtNumber(s.reps)}`];
+    const parts = [
+        `${s.set_number ?? idx + 1} · ${weight === '—' ? '—' : `${weight} kg`} × ${fmtNumber(s.reps)}`,
+    ];
     const rpe = fmtNumber(s.rpe);
     if (rpe !== '—') {
         parts.push(`· ${rpe}`);
@@ -129,7 +164,13 @@ function setLabel(s: WorkoutSet, idx: number): string {
     return parts.join(' ');
 }
 
-export default function History({ workouts, personalRecords, routines = [] }: Props) {
+export default function History({
+    workouts,
+    personalRecords,
+    routines = [],
+}: Props) {
+    const { t, locale } = useTranslation();
+    const dateLocale = locale === 'en' ? 'en-US' : 'es-ES';
     const { auth } = usePage<SharedData>().props;
     const user = auth.user as unknown as AiEnabled;
     const aiEnabled = user?.ai_enabled ?? false;
@@ -157,7 +198,15 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
 
     // Modal «Agregar entrenamiento anterior»
     const [logPastOpen, setLogPastOpen] = useState(false);
-    const { data: logForm, setData: setLogForm, post, transform, processing, errors, clearErrors } = useForm({
+    const {
+        data: logForm,
+        setData: setLogForm,
+        post,
+        transform,
+        processing,
+        errors,
+        clearErrors,
+    } = useForm({
         routine_id: QUICK_SESSION,
         started_at: toLocalInputValue(new Date()),
         notes: '',
@@ -174,7 +223,10 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
     const submitLogPast = (e: React.FormEvent) => {
         e.preventDefault();
         transform((data) => ({
-            routine_id: data.routine_id === QUICK_SESSION ? null : Number(data.routine_id),
+            routine_id:
+                data.routine_id === QUICK_SESSION
+                    ? null
+                    : Number(data.routine_id),
             started_at: data.started_at,
             notes: data.notes,
         }));
@@ -187,18 +239,23 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
     };
 
     const handleRepeat = (w: Workout) => {
-        if (confirm('¿Repetir este entrenamiento? Se creará una nueva sesión activa con los mismos ejercicios.')) {
+        if (confirm(t('fitness.history.repeatConfirm'))) {
             setRepeatError('');
-            router.post(`/gym/workouts/${w.id}/repeat`, {}, {
-                onSuccess: () => router.visit('/fitness/gym'),
-                onError: (errors) => {
-                    const workoutErr = errors?.workout;
-                    const message = typeof workoutErr === 'string' && workoutErr
-                        ? workoutErr
-                        : 'No se pudo repetir el entrenamiento. Ya tenés un entrenamiento activo.';
-                    setRepeatError(message);
+            router.post(
+                `/gym/workouts/${w.id}/repeat`,
+                {},
+                {
+                    onSuccess: () => router.visit('/fitness/gym'),
+                    onError: (errors) => {
+                        const workoutErr = errors?.workout;
+                        const message =
+                            typeof workoutErr === 'string' && workoutErr
+                                ? workoutErr
+                                : t('fitness.history.repeatError');
+                        setRepeatError(message);
+                    },
                 },
-            });
+            );
         }
     };
 
@@ -219,13 +276,15 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                 if (result.insight) {
                     setAiInsight(result.insight);
                 } else {
-                    setAiInsightError(result.message || 'No insights available.');
+                    setAiInsightError(
+                        result.message || t('fitness.history.noInsights'),
+                    );
                 }
             } else {
-                setAiInsightError('Failed to fetch insights.');
+                setAiInsightError(t('fitness.history.failedFetch'));
             }
         } catch {
-            setAiInsightError('Network error. Please try again.');
+            setAiInsightError(t('fitness.history.networkError'));
         } finally {
             setLoadingAiInsight(false);
         }
@@ -233,18 +292,22 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
 
     return (
         <>
-            <Head title="Historial — Entrenamientos" />
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 lg:p-8 animate-in fade-in duration-500">
+            <Head title={t('fitness.history.metaTitle')} />
+            <div className="mx-auto flex w-full max-w-6xl animate-in flex-col gap-6 p-6 duration-500 fade-in lg:p-8">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h1 className="text-3xl font-black tracking-tight text-foreground flex items-center gap-3">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 border border-primary/30 text-primary">
-                                <span className="material-symbols-outlined">history</span>
+                        <h1 className="flex items-center gap-3 text-3xl font-black tracking-tight text-foreground">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-primary">
+                                <span className="material-symbols-outlined">
+                                    history
+                                </span>
                             </span>
-                            Historial
+                            {t('fitness.history.title')}
                         </h1>
                         <p className="mt-2 text-sm font-medium text-muted-foreground">
-                            {workouts.total} entrenamientos completados · paginado 10 por página
+                            {t('fitness.history.subtitle', {
+                                count: workouts.total,
+                            })}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -253,67 +316,93 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                             onClick={openLogPast}
                             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-black text-foreground transition hover:bg-muted"
                         >
-                            <span className="material-symbols-outlined text-lg">history_edu</span>
-                            Agregar entrenamiento anterior
+                            <span className="material-symbols-outlined text-lg">
+                                history_edu
+                            </span>
+                            {t('fitness.history.addPast')}
                         </button>
-                        <Link href="/fitness/gym" className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-black text-primary-foreground glow-primary hover:bg-primary/90 transition">
-                            <span className="material-symbols-outlined text-lg">arrow_back</span>
-                            Volver a Entrenamiento
+                        <Link
+                            href="/fitness/gym"
+                            className="glow-primary inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-black text-primary-foreground transition hover:bg-primary/90"
+                        >
+                            <span className="material-symbols-outlined text-lg">
+                                arrow_back
+                            </span>
+                            {t('fitness.history.backToTraining')}
                         </Link>
                     </div>
                 </div>
 
                 {/* AI Analysis Section */}
                 {aiEnabled && data.length > 0 && (
-                    <div className="bg-card border border-border rounded-2xl p-6 mb-6">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                                <span className="material-symbols-outlined">auto_awesome</span>
+                    <div className="mb-6 rounded-2xl border border-border bg-card p-6">
+                        <div className="mb-4 flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                                <span className="material-symbols-outlined">
+                                    auto_awesome
+                                </span>
                             </div>
                             <div>
-                                <h3 className="text-lg font-black text-foreground">AI Analysis</h3>
-                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Insights from your workout history</p>
+                                <h3 className="text-lg font-black text-foreground">
+                                    {t('fitness.history.aiTitle')}
+                                </h3>
+                                <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                    {t('fitness.history.aiSubtitle')}
+                                </p>
                             </div>
                         </div>
 
                         {loadingAiInsight && (
-                            <div className="text-center py-6">
-                                <span className="material-symbols-outlined animate-spin text-primary text-3xl">progress_activity</span>
-                                <p className="text-sm text-muted-foreground mt-2">Analyzing your workouts...</p>
+                            <div className="py-6 text-center">
+                                <span className="material-symbols-outlined animate-spin text-3xl text-primary">
+                                    progress_activity
+                                </span>
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                    {t('fitness.history.aiLoading')}
+                                </p>
                             </div>
                         )}
 
                         {aiInsightError && (
-                            <div className="bg-background rounded-xl border border-border p-4 text-center">
-                                <p className="text-sm text-muted-foreground">{aiInsightError}</p>
+                            <div className="rounded-xl border border-border bg-background p-4 text-center">
+                                <p className="text-sm text-muted-foreground">
+                                    {aiInsightError}
+                                </p>
                                 <button
                                     type="button"
                                     onClick={fetchAiInsight}
                                     className="mt-2 text-xs font-bold text-primary hover:underline"
                                 >
-                                    Try Again
+                                    {t('fitness.history.tryAgain')}
                                 </button>
                             </div>
                         )}
 
                         {!loadingAiInsight && !aiInsightError && !aiInsight && (
-                            <div className="bg-background rounded-xl border border-dashed border-border p-5 text-center">
-                                <p className="text-sm text-muted-foreground">Todavía no pediste el análisis de tus entrenamientos.</p>
+                            <div className="rounded-xl border border-dashed border-border bg-background p-5 text-center">
+                                <p className="text-sm text-muted-foreground">
+                                    {t('fitness.history.aiNoRequest')}
+                                </p>
                                 <button
                                     type="button"
                                     onClick={fetchAiInsight}
-                                    className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-black uppercase tracking-widest text-primary-foreground glow-primary transition hover:bg-primary/90"
+                                    className="glow-primary mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2 text-xs font-black tracking-widest text-primary-foreground uppercase transition hover:bg-primary/90"
                                 >
-                                    Analizar con IA
+                                    {t('fitness.history.analyzeAi')}
                                 </button>
                             </div>
                         )}
 
                         {aiInsight && (
-                            <div className="bg-background rounded-xl border border-primary/20 p-5">
+                            <div className="rounded-xl border border-primary/20 bg-background p-5">
                                 <div className="prose prose-invert prose-sm max-w-none">
                                     {aiInsight.split('\n').map((line, idx) => (
-                                        <p key={idx} className="text-sm text-muted-foreground leading-relaxed">{line}</p>
+                                        <p
+                                            key={idx}
+                                            className="text-sm leading-relaxed text-muted-foreground"
+                                        >
+                                            {line}
+                                        </p>
                                     ))}
                                 </div>
                                 <button
@@ -321,7 +410,7 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                                     onClick={fetchAiInsight}
                                     className="mt-4 text-xs font-bold text-primary hover:underline"
                                 >
-                                    Refresh Analysis
+                                    {t('fitness.history.refresh')}
                                 </button>
                             </div>
                         )}
@@ -329,28 +418,55 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                 )}
 
                 {(personalRecords ?? []).length > 0 && (
-                    <div className="bg-card border border-border rounded-2xl p-6 mb-6">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                                <span className="material-symbols-outlined">emoji_events</span>
+                    <div className="mb-6 rounded-2xl border border-border bg-card p-6">
+                        <div className="mb-4 flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                                <span className="material-symbols-outlined">
+                                    emoji_events
+                                </span>
                             </div>
                             <div>
-                                <h3 className="text-lg font-black text-foreground">PR Timeline</h3>
-                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Récords personales</p>
+                                <h3 className="text-lg font-black text-foreground">
+                                    {t('fitness.history.prTitle')}
+                                </h3>
+                                <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                    {t('fitness.history.prSubtitle')}
+                                </p>
                             </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {(personalRecords ?? []).map((record) => (
-                                <div key={record.id} className="rounded-xl border border-border bg-background p-4">
+                                <div
+                                    key={record.id}
+                                    className="rounded-xl border border-border bg-background p-4"
+                                >
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-sm font-bold text-foreground truncate">{record.exercise?.name ?? 'Ejercicio'}</span>
-                                        <span className="rounded-full bg-primary/15 border border-primary/30 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-primary">{prLabel(record.type)}</span>
+                                        <span className="truncate text-sm font-bold text-foreground">
+                                            {record.exercise?.name ??
+                                                t(
+                                                    'fitness.history.exerciseFallback',
+                                                )}
+                                        </span>
+                                        <span className="rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-black tracking-widest text-primary uppercase">
+                                            {prLabel(record.type, t)}
+                                        </span>
                                     </div>
                                     <p className="mt-2 text-lg font-black text-foreground tabular-nums">
-                                        {record.type === 'reps' ? `${record.reps} reps` : `${Number(record.value)} kg`}
-                                        {record.type === 'one_rm' && <span className="ml-1 text-xs font-bold text-muted-foreground">1RM est.</span>}
+                                        {record.type === 'reps'
+                                            ? `${record.reps} ${t('fitness.history.reps')}`
+                                            : `${Number(record.value)} kg`}
+                                        {record.type === 'one_rm' && (
+                                            <span className="ml-1 text-xs font-bold text-muted-foreground">
+                                                {t('fitness.history.est')}
+                                            </span>
+                                        )}
                                     </p>
-                                    <p className="mt-1 text-[11px] font-medium text-muted-foreground">{formatDate(record.achieved_at)}</p>
+                                    <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+                                        {formatDate(
+                                            record.achieved_at,
+                                            dateLocale,
+                                        )}
+                                    </p>
                                 </div>
                             ))}
                         </div>
@@ -358,13 +474,18 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                 )}
 
                 {repeatError && (
-                    <div role="alert" className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-bold text-foreground">
-                        <span className="material-symbols-outlined text-primary shrink-0">error</span>
+                    <div
+                        role="alert"
+                        className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-bold text-foreground"
+                    >
+                        <span className="material-symbols-outlined shrink-0 text-primary">
+                            error
+                        </span>
                         <span className="flex-1">{repeatError}</span>
                         <button
                             type="button"
                             onClick={clearRepeatError}
-                            aria-label="Cerrar aviso"
+                            aria-label={t('fitness.history.closeNotice')}
                             className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:text-foreground"
                         >
                             close
@@ -377,11 +498,20 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                     <div className="block divide-y divide-border/60 md:hidden">
                         {data.length === 0 ? (
                             <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-                                <span className="material-symbols-outlined text-4xl text-muted-foreground/30">fitness_center</span>
-                                <p className="text-sm font-bold text-foreground">Aún sin entrenamientos finalizados</p>
-                                <p className="text-xs font-medium text-muted-foreground">Completa un workout (Finish Workout) para verlo aquí.</p>
-                                <Link href="/fitness/gym" className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-black uppercase tracking-widest text-primary-foreground hover:bg-primary/90">
-                                    Ir a Entrenar
+                                <span className="material-symbols-outlined text-4xl text-muted-foreground/30">
+                                    fitness_center
+                                </span>
+                                <p className="text-sm font-bold text-foreground">
+                                    {t('fitness.history.empty')}
+                                </p>
+                                <p className="text-xs font-medium text-muted-foreground">
+                                    {t('fitness.history.emptyDesc')}
+                                </p>
+                                <Link
+                                    href="/fitness/gym"
+                                    className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-black tracking-widest text-primary-foreground uppercase hover:bg-primary/90"
+                                >
+                                    {t('fitness.history.goToTrain')}
                                 </Link>
                             </div>
                         ) : (
@@ -394,65 +524,162 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                                         <div className="flex items-center gap-3">
                                             <button
                                                 type="button"
-                                                onClick={() => toggleExpand(w.id)}
-                                                title={expanded ? 'Ocultar detalle' : 'Ver detalle'}
+                                                onClick={() =>
+                                                    toggleExpand(w.id)
+                                                }
+                                                title={
+                                                    expanded
+                                                        ? t(
+                                                              'fitness.history.hideDetail',
+                                                          )
+                                                        : t(
+                                                              'fitness.history.viewDetail',
+                                                          )
+                                                }
                                                 aria-expanded={expanded}
-                                                aria-label={expanded ? 'Ocultar detalle' : 'Ver detalle'}
+                                                aria-label={
+                                                    expanded
+                                                        ? t(
+                                                              'fitness.history.hideDetail',
+                                                          )
+                                                        : t(
+                                                              'fitness.history.viewDetail',
+                                                          )
+                                                }
                                                 className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${expanded ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border bg-background text-muted-foreground hover:text-foreground'}`}
                                             >
-                                                <span className={`material-symbols-outlined text-base transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
+                                                <span
+                                                    className={`material-symbols-outlined text-base transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                                                >
+                                                    expand_more
+                                                </span>
                                             </button>
                                             <div className="flex min-w-0 flex-1 flex-col">
-                                                <span className="truncate text-[13px] font-bold text-foreground">{formatDate(w.ended_at || w.started_at)}</span>
-                                                <span className="truncate text-[11px] font-medium text-muted-foreground">{w.routine?.name ?? 'Quick Session'} · ID #{w.id}</span>
+                                                <span className="truncate text-[13px] font-bold text-foreground">
+                                                    {formatDate(
+                                                        w.ended_at ||
+                                                            w.started_at,
+                                                        dateLocale,
+                                                    )}
+                                                </span>
+                                                <span className="truncate text-[11px] font-medium text-muted-foreground">
+                                                    {w.routine?.name ??
+                                                        t(
+                                                            'fitness.history.quickSession',
+                                                        )}{' '}
+                                                    · ID #{w.id}
+                                                </span>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => handleRepeat(w)}
-                                                title="Repetir este entrenamiento"
-                                                aria-label="Repetir este entrenamiento"
+                                                title={t(
+                                                    'fitness.history.repeatTitle',
+                                                )}
+                                                aria-label={t(
+                                                    'fitness.history.repeatTitle',
+                                                )}
                                                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:border-primary/40 hover:bg-primary/15 hover:text-primary"
                                             >
-                                                <span className="material-symbols-outlined text-base">refresh</span>
+                                                <span className="material-symbols-outlined text-base">
+                                                    refresh
+                                                </span>
                                             </button>
                                         </div>
                                         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                                             <div className="rounded-lg border border-border/60 bg-background px-2 py-2">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Volumen</p>
-                                                <p className="mt-0.5 text-sm font-black tabular-nums text-foreground">{vol.toLocaleString()} <span className="text-[10px] font-bold text-muted-foreground">kg</span></p>
+                                                <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                    {t(
+                                                        'fitness.history.volume',
+                                                    )}
+                                                </p>
+                                                <p className="mt-0.5 text-sm font-black text-foreground tabular-nums">
+                                                    {vol.toLocaleString()}{' '}
+                                                    <span className="text-[10px] font-bold text-muted-foreground">
+                                                        kg
+                                                    </span>
+                                                </p>
                                             </div>
                                             <div className="rounded-lg border border-border/60 bg-background px-2 py-2">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sets</p>
-                                                <p className="mt-0.5 text-sm font-black tabular-nums text-primary">{sets}</p>
+                                                <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                    {t('fitness.history.sets')}
+                                                </p>
+                                                <p className="mt-0.5 text-sm font-black text-primary tabular-nums">
+                                                    {sets}
+                                                </p>
                                             </div>
                                             <div className="rounded-lg border border-border/60 bg-background px-2 py-2">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Ejs.</p>
-                                                <p className="mt-0.5 text-sm font-black tabular-nums text-foreground">{w.exercises.length}</p>
+                                                <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                    {t(
+                                                        'fitness.history.exercisesShort',
+                                                    )}
+                                                </p>
+                                                <p className="mt-0.5 text-sm font-black text-foreground tabular-nums">
+                                                    {w.exercises.length}
+                                                </p>
                                             </div>
                                         </div>
                                         {expanded && (
                                             <div className="mt-3 grid gap-2 rounded-xl border border-border bg-background p-3">
-                                                {(w.exercises ?? []).length === 0 ? (
-                                                    <p className="text-sm font-medium text-muted-foreground">Sin ejercicios registrados.</p>
+                                                {(w.exercises ?? []).length ===
+                                                0 ? (
+                                                    <p className="text-sm font-medium text-muted-foreground">
+                                                        {t(
+                                                            'fitness.history.noExercises',
+                                                        )}
+                                                    </p>
                                                 ) : (
-                                                    (w.exercises ?? []).map((ex) => (
-                                                        <div key={ex.id} className="rounded-lg border border-border/70 bg-card p-3">
-                                                            <p className="flex items-center gap-2 text-sm font-black text-foreground">
-                                                                                <span className="material-symbols-outlined text-base text-primary">exercise</span>
-                                                                                {ex.exercise?.name ?? `Ejercicio #${ex.exercise_id}`}
-                                                            </p>
-                                                            <ul className="mt-2 space-y-1">
-                                                                                {ex.sets.map((s, idx) => (
-                                                                                    <li key={s.id} className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-                                                                                        <span className="tabular-nums">{setLabel(s, idx)}</span>
-                                                                                        {s.completed && (
-                                                                                            <span className="rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-primary">completado</span>
+                                                    (w.exercises ?? []).map(
+                                                        (ex) => (
+                                                            <div
+                                                                key={ex.id}
+                                                                className="rounded-lg border border-border/70 bg-card p-3"
+                                                            >
+                                                                <p className="flex items-center gap-2 text-sm font-black text-foreground">
+                                                                    <span className="material-symbols-outlined text-base text-primary">
+                                                                        exercise
+                                                                    </span>
+                                                                    {ex.exercise
+                                                                        ?.name ??
+                                                                        t(
+                                                                            'fitness.history.exerciseId',
+                                                                            {
+                                                                                id: ex.exercise_id,
+                                                                            },
+                                                                        )}
+                                                                </p>
+                                                                <ul className="mt-2 space-y-1">
+                                                                    {ex.sets.map(
+                                                                        (
+                                                                            s,
+                                                                            idx,
+                                                                        ) => (
+                                                                            <li
+                                                                                key={
+                                                                                    s.id
+                                                                                }
+                                                                                className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground"
+                                                                            >
+                                                                                <span className="tabular-nums">
+                                                                                    {setLabel(
+                                                                                        s,
+                                                                                        idx,
+                                                                                    )}
+                                                                                </span>
+                                                                                {s.completed && (
+                                                                                    <span className="rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-black tracking-widest text-primary uppercase">
+                                                                                        {t(
+                                                                                            'fitness.history.completed',
                                                                                         )}
-                                                                                    </li>
-                                                                                ))}
-                                                            </ul>
-                                                        </div>
-                                                    ))
+                                                                                    </span>
+                                                                                )}
+                                                                            </li>
+                                                                        ),
+                                                                    )}
+                                                                </ul>
+                                                            </div>
+                                                        ),
+                                                    )
                                                 )}
                                             </div>
                                         )}
@@ -463,26 +690,60 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                     </div>
                     <div className="hidden overflow-x-auto md:block">
                         <table className="w-full text-left text-sm">
-                            <thead className="bg-background border-b border-border">
-                                <tr className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">
-                                    <th className="px-5 py-4 whitespace-nowrap">Fecha</th>
-                                    <th className="px-5 py-4 whitespace-nowrap">Rutina</th>
-                                    <th className="px-5 py-4 whitespace-nowrap text-right">Volumen</th>
-                                    <th className="px-5 py-4 whitespace-nowrap text-center">Sets</th>
-                                    <th className="px-5 py-4 whitespace-nowrap text-center">Ejercicios</th>
-                                    <th className="px-5 py-4 whitespace-nowrap text-right">Acciones</th>
+                            <thead className="border-b border-border bg-background">
+                                <tr className="text-[11px] font-black tracking-widest text-muted-foreground uppercase">
+                                    <th className="px-5 py-4 whitespace-nowrap">
+                                        {t('fitness.history.col.date')}
+                                    </th>
+                                    <th className="px-5 py-4 whitespace-nowrap">
+                                        {t('fitness.history.col.routine')}
+                                    </th>
+                                    <th className="px-5 py-4 text-right whitespace-nowrap">
+                                        {t('fitness.history.col.volume')}
+                                    </th>
+                                    <th className="px-5 py-4 text-center whitespace-nowrap">
+                                        {t('fitness.history.col.sets')}
+                                    </th>
+                                    <th className="px-5 py-4 text-center whitespace-nowrap">
+                                        {t('fitness.history.col.exercises')}
+                                    </th>
+                                    <th className="px-5 py-4 text-right whitespace-nowrap">
+                                        {t('fitness.history.col.actions')}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
                                 {data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="px-6 py-16 text-center">
+                                        <td
+                                            colSpan={6}
+                                            className="px-6 py-16 text-center"
+                                        >
                                             <div className="flex flex-col items-center gap-3">
-                                                <span className="material-symbols-outlined text-4xl text-muted-foreground/30">fitness_center</span>
-                                                <p className="text-sm font-bold text-foreground">Aún sin entrenamientos finalizados</p>
-                                                <p className="text-xs font-medium text-muted-foreground max-w-sm">Completa un workout (Finish Workout) para verlo aquí. El historial solo muestra workouts con <code className="px-1 py-0.5 rounded bg-background border border-border">ended_at</code> no nulo.</p>
-                                                <Link href="/fitness/gym" className="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-black uppercase tracking-widest text-primary-foreground hover:bg-primary/90">
-                                                    Ir a Entrenar
+                                                <span className="material-symbols-outlined text-4xl text-muted-foreground/30">
+                                                    fitness_center
+                                                </span>
+                                                <p className="text-sm font-bold text-foreground">
+                                                    {t('fitness.history.empty')}
+                                                </p>
+                                                <p className="max-w-sm text-xs font-medium text-muted-foreground">
+                                                    {t(
+                                                        'fitness.history.emptyDescPrefix',
+                                                    )}{' '}
+                                                    <code className="rounded border border-border bg-background px-1 py-0.5">
+                                                        ended_at
+                                                    </code>{' '}
+                                                    {t(
+                                                        'fitness.history.emptyDescSuffix',
+                                                    )}
+                                                </p>
+                                                <Link
+                                                    href="/fitness/gym"
+                                                    className="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-black tracking-widest text-primary-foreground uppercase hover:bg-primary/90"
+                                                >
+                                                    {t(
+                                                        'fitness.history.goToTrain',
+                                                    )}
                                                 </Link>
                                             </div>
                                         </td>
@@ -494,76 +755,176 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                                         const expanded = expandedIds.has(w.id);
                                         return (
                                             <Fragment key={w.id}>
-                                                <tr className="hover:bg-white/[0.04] transition">
+                                                <tr className="transition hover:bg-white/[0.04]">
                                                     <td className="px-5 py-4 whitespace-nowrap">
                                                         <div className="flex items-center gap-3">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => toggleExpand(w.id)}
-                                                                title={expanded ? 'Ocultar detalle' : 'Ver detalle'}
-                                                                aria-expanded={expanded}
+                                                                onClick={() =>
+                                                                    toggleExpand(
+                                                                        w.id,
+                                                                    )
+                                                                }
+                                                                title={
+                                                                    expanded
+                                                                        ? t(
+                                                                              'fitness.history.hideDetail',
+                                                                          )
+                                                                        : t(
+                                                                              'fitness.history.viewDetail',
+                                                                          )
+                                                                }
+                                                                aria-expanded={
+                                                                    expanded
+                                                                }
                                                                 className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${expanded ? 'border-primary/40 bg-primary/15 text-primary' : 'border-border bg-background text-muted-foreground hover:text-foreground'}`}
                                                             >
-                                                                <span className={`material-symbols-outlined text-base transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>expand_more</span>
+                                                                <span
+                                                                    className={`material-symbols-outlined text-base transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                                                                >
+                                                                    expand_more
+                                                                </span>
                                                             </button>
                                                             <div className="flex flex-col">
-                                                                <span className="font-bold text-foreground text-[13px]">{formatDate(w.ended_at || w.started_at)}</span>
-                                                                <span className="text-[11px] font-medium text-muted-foreground">ID #{w.id}</span>
+                                                                <span className="text-[13px] font-bold text-foreground">
+                                                                    {formatDate(
+                                                                        w.ended_at ||
+                                                                            w.started_at,
+                                                                        dateLocale,
+                                                                    )}
+                                                                </span>
+                                                                <span className="text-[11px] font-medium text-muted-foreground">
+                                                                    ID #{w.id}
+                                                                </span>
                                                             </div>
                                                         </div>
                                                     </td>
                                                     <td className="px-5 py-4 whitespace-nowrap">
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-background border border-border px-3 py-1 text-xs font-bold text-foreground">
-                                                            <span className="material-symbols-outlined text-sm text-primary">exercise</span>
-                                                            {w.routine?.name ?? 'Quick Session'}
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-bold text-foreground">
+                                                            <span className="material-symbols-outlined text-sm text-primary">
+                                                                exercise
+                                                            </span>
+                                                            {w.routine?.name ??
+                                                                t(
+                                                                    'fitness.history.quickSession',
+                                                                )}
                                                         </span>
                                                     </td>
-                                                    <td className="px-5 py-4 whitespace-nowrap text-right">
-                                                        <span className="font-black text-foreground tabular-nums">{vol.toLocaleString()} <span className="text-xs font-bold text-muted-foreground">kg</span></span>
+                                                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                                                        <span className="font-black text-foreground tabular-nums">
+                                                            {vol.toLocaleString()}{' '}
+                                                            <span className="text-xs font-bold text-muted-foreground">
+                                                                kg
+                                                            </span>
+                                                        </span>
                                                     </td>
-                                                    <td className="px-5 py-4 whitespace-nowrap text-center">
-                                                        <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-primary/15 border border-primary/20 px-2 text-xs font-black text-primary">{sets}</span>
+                                                    <td className="px-5 py-4 text-center whitespace-nowrap">
+                                                        <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-primary/20 bg-primary/15 px-2 text-xs font-black text-primary">
+                                                            {sets}
+                                                        </span>
                                                     </td>
-                                                    <td className="px-5 py-4 whitespace-nowrap text-center">
-                                                        <span className="text-xs font-bold text-muted-foreground">{w.exercises.length}</span>
+                                                    <td className="px-5 py-4 text-center whitespace-nowrap">
+                                                        <span className="text-xs font-bold text-muted-foreground">
+                                                            {w.exercises.length}
+                                                        </span>
                                                     </td>
-                                                    <td className="px-5 py-4 whitespace-nowrap text-right">
+                                                    <td className="px-5 py-4 text-right whitespace-nowrap">
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleRepeat(w)}
-                                                            title="Repetir este entrenamiento"
-                                                            aria-label="Repetir este entrenamiento"
+                                                            onClick={() =>
+                                                                handleRepeat(w)
+                                                            }
+                                                            title={t(
+                                                                'fitness.history.repeatTitle',
+                                                            )}
+                                                            aria-label={t(
+                                                                'fitness.history.repeatTitle',
+                                                            )}
                                                             className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:border-primary/40 hover:bg-primary/15 hover:text-primary"
                                                         >
-                                                            <span className="material-symbols-outlined text-base">refresh</span>
+                                                            <span className="material-symbols-outlined text-base">
+                                                                refresh
+                                                            </span>
                                                         </button>
                                                     </td>
                                                 </tr>
                                                 {expanded && (
                                                     <tr className="bg-background/60">
-                                                        <td colSpan={6} className="px-5 pt-1 pb-5">
+                                                        <td
+                                                            colSpan={6}
+                                                            className="px-5 pt-1 pb-5"
+                                                        >
                                                             <div className="grid gap-3 rounded-xl border border-border bg-card p-4 lg:grid-cols-2 xl:grid-cols-3">
-                                                                {(w.exercises ?? []).length === 0 ? (
-                                                                    <p className="text-sm font-medium text-muted-foreground">Sin ejercicios registrados.</p>
+                                                                {(
+                                                                    w.exercises ??
+                                                                    []
+                                                                ).length ===
+                                                                0 ? (
+                                                                    <p className="text-sm font-medium text-muted-foreground">
+                                                                        {t(
+                                                                            'fitness.history.noExercises',
+                                                                        )}
+                                                                    </p>
                                                                 ) : (
-                                                                    (w.exercises ?? []).map((ex) => (
-                                                                        <div key={ex.id} className="rounded-lg border border-border/70 bg-background p-3">
-                                                                            <p className="flex items-center gap-2 text-sm font-black text-foreground">
-                                                                                <span className="material-symbols-outlined text-base text-primary">exercise</span>
-                                                                                {ex.exercise?.name ?? `Ejercicio #${ex.exercise_id}`}
-                                                                            </p>
-                                                                            <ul className="mt-2 space-y-1">
-                                                                                {ex.sets.map((s, idx) => (
-                                                                                    <li key={s.id} className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-                                                                                        <span className="tabular-nums">{setLabel(s, idx)}</span>
-                                                                                        {s.completed && (
-                                                                                            <span className="rounded-full bg-primary/15 border border-primary/30 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-primary">completado</span>
+                                                                    (
+                                                                        w.exercises ??
+                                                                        []
+                                                                    ).map(
+                                                                        (
+                                                                            ex,
+                                                                        ) => (
+                                                                            <div
+                                                                                key={
+                                                                                    ex.id
+                                                                                }
+                                                                                className="rounded-lg border border-border/70 bg-background p-3"
+                                                                            >
+                                                                                <p className="flex items-center gap-2 text-sm font-black text-foreground">
+                                                                                    <span className="material-symbols-outlined text-base text-primary">
+                                                                                        exercise
+                                                                                    </span>
+                                                                                    {ex
+                                                                                        .exercise
+                                                                                        ?.name ??
+                                                                                        t(
+                                                                                            'fitness.history.exerciseId',
+                                                                                            {
+                                                                                                id: ex.exercise_id,
+                                                                                            },
                                                                                         )}
-                                                                                    </li>
-                                                                                ))}
-                                                                            </ul>
-                                                                        </div>
-                                                                    ))
+                                                                                </p>
+                                                                                <ul className="mt-2 space-y-1">
+                                                                                    {ex.sets.map(
+                                                                                        (
+                                                                                            s,
+                                                                                            idx,
+                                                                                        ) => (
+                                                                                            <li
+                                                                                                key={
+                                                                                                    s.id
+                                                                                                }
+                                                                                                className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground"
+                                                                                            >
+                                                                                                <span className="tabular-nums">
+                                                                                                    {setLabel(
+                                                                                                        s,
+                                                                                                        idx,
+                                                                                                    )}
+                                                                                                </span>
+                                                                                                {s.completed && (
+                                                                                                    <span className="rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-black tracking-widest text-primary uppercase">
+                                                                                                        {t(
+                                                                                                            'fitness.history.completed',
+                                                                                                        )}
+                                                                                                    </span>
+                                                                                                )}
+                                                                                            </li>
+                                                                                        ),
+                                                                                    )}
+                                                                                </ul>
+                                                                            </div>
+                                                                        ),
+                                                                    )
                                                                 )}
                                                             </div>
                                                         </td>
@@ -581,19 +942,34 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                     {workouts.links && workouts.links.length > 3 && (
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/50 px-4 py-3">
                             <span className="text-xs font-bold text-muted-foreground">
-                                Página {workouts.current_page} de {workouts.last_page} · {workouts.total} total
+                                {t('fitness.history.pageInfo', {
+                                    current: workouts.current_page,
+                                    last: workouts.last_page,
+                                    total: workouts.total,
+                                })}
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                                 {workouts.links.map((link, idx) => {
                                     const isDisabled = !link.url;
-                                    const label = link.label.replace('&laquo;', '«').replace('&raquo;', '»');
+                                    const label = link.label
+                                        .replace('&laquo;', '«')
+                                        .replace('&raquo;', '»');
                                     return (
                                         <button
                                             key={`${link.label}-${idx}`}
                                             disabled={isDisabled}
-                                            onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true })}
-                                            className={`min-h-[44px] min-w-9 rounded-lg px-3 py-1.5 text-xs font-black border transition ${link.active ? 'bg-primary border-primary text-primary-foreground shadow' : isDisabled ? 'bg-card border-border text-muted-foreground/40 cursor-not-allowed' : 'bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-                                            dangerouslySetInnerHTML={{ __html: label }}
+                                            onClick={() =>
+                                                link.url &&
+                                                router.get(
+                                                    link.url,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                            className={`min-h-[44px] min-w-9 rounded-lg border px-3 py-1.5 text-xs font-black transition ${link.active ? 'border-primary bg-primary text-primary-foreground shadow' : isDisabled ? 'cursor-not-allowed border-border bg-card text-muted-foreground/40' : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                                            dangerouslySetInnerHTML={{
+                                                __html: label,
+                                            }}
                                         />
                                     );
                                 })}
@@ -602,67 +978,122 @@ export default function History({ workouts, personalRecords, routines = [] }: Pr
                     )}
                 </div>
 
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground/60 text-center">
-                    Historial de entrenamientos
+                <p className="text-center text-[11px] font-bold tracking-widest text-muted-foreground/60 uppercase">
+                    {t('fitness.history.footer')}
                 </p>
             </div>
 
             {/* Modal Agregar entrenamiento anterior */}
             <Dialog open={logPastOpen} onOpenChange={setLogPastOpen}>
-                <DialogContent className="bg-card border-border text-foreground sm:max-w-md">
+                <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-foreground">
-                            <span className="material-symbols-outlined text-primary">history_edu</span>
-                            Agregar entrenamiento anterior
+                            <span className="material-symbols-outlined text-primary">
+                                history_edu
+                            </span>
+                            {t('fitness.history.addPast')}
                         </DialogTitle>
                         <DialogDescription className="text-muted-foreground">
-                            Registrá una sesión que ya completaste en una fecha pasada.
+                            {t('fitness.history.logPastDesc')}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitLogPast} className="space-y-4">
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground">Rutina</Label>
-                            <Select value={logForm.routine_id} onValueChange={(v) => setLogForm('routine_id', v)}>
-                                <SelectTrigger className="bg-background border-border text-foreground h-11 text-base">
-                                    <SelectValue placeholder="Sesión rápida" />
+                            <Label className="text-muted-foreground">
+                                {t('fitness.history.routine')}
+                            </Label>
+                            <Select
+                                value={logForm.routine_id}
+                                onValueChange={(v) =>
+                                    setLogForm('routine_id', v)
+                                }
+                            >
+                                <SelectTrigger className="h-11 border-border bg-background text-base text-foreground">
+                                    <SelectValue
+                                        placeholder={t(
+                                            'fitness.history.quickSession',
+                                        )}
+                                    />
                                 </SelectTrigger>
-                                <SelectContent className="bg-background border-border text-foreground">
-                                    <SelectItem value={QUICK_SESSION} className="focus:bg-muted focus:text-foreground">Sesión rápida</SelectItem>
+                                <SelectContent className="border-border bg-background text-foreground">
+                                    <SelectItem
+                                        value={QUICK_SESSION}
+                                        className="focus:bg-muted focus:text-foreground"
+                                    >
+                                        {t('fitness.history.quickSession')}
+                                    </SelectItem>
                                     {routines.map((r) => (
-                                        <SelectItem key={r.id} value={String(r.id)} className="focus:bg-muted focus:text-foreground">{r.name}</SelectItem>
+                                        <SelectItem
+                                            key={r.id}
+                                            value={String(r.id)}
+                                            className="focus:bg-muted focus:text-foreground"
+                                        >
+                                            {r.name}
+                                        </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {errors.routine_id && <p className="text-xs text-primary">{errors.routine_id}</p>}
+                            {errors.routine_id && (
+                                <p className="text-xs text-primary">
+                                    {errors.routine_id}
+                                </p>
+                            )}
                         </div>
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground">Fecha y hora</Label>
+                            <Label className="text-muted-foreground">
+                                {t('fitness.history.dateTime')}
+                            </Label>
                             <Input
                                 type="datetime-local"
                                 value={logForm.started_at}
                                 max={toLocalInputValue(new Date())}
-                                onChange={(e) => setLogForm('started_at', e.target.value)}
-                                className="bg-background border-border text-foreground [color-scheme:dark] h-11 text-base"
+                                onChange={(e) =>
+                                    setLogForm('started_at', e.target.value)
+                                }
+                                className="h-11 border-border bg-background text-base text-foreground [color-scheme:dark]"
                                 required
                             />
-                            {errors.started_at && <p className="text-xs text-primary">{errors.started_at}</p>}
+                            {errors.started_at && (
+                                <p className="text-xs text-primary">
+                                    {errors.started_at}
+                                </p>
+                            )}
                         </div>
                         <div className="space-y-2">
-                            <Label className="text-muted-foreground">Notas</Label>
+                            <Label className="text-muted-foreground">
+                                {t('fitness.history.notes')}
+                            </Label>
                             <Textarea
                                 value={logForm.notes}
-                                onChange={(e) => setLogForm('notes', e.target.value)}
-                                placeholder="Opcional"
-                                className="bg-background border-border text-foreground placeholder:text-muted-foreground/60 text-base min-h-[44px]"
+                                onChange={(e) =>
+                                    setLogForm('notes', e.target.value)
+                                }
+                                placeholder={t('fitness.history.optional')}
+                                className="min-h-[44px] border-border bg-background text-base text-foreground placeholder:text-muted-foreground/60"
                             />
-                            {errors.notes && <p className="text-xs text-primary">{errors.notes}</p>}
+                            {errors.notes && (
+                                <p className="text-xs text-primary">
+                                    {errors.notes}
+                                </p>
+                            )}
                         </div>
                         <DialogFooter className="gap-2">
-                            <Button type="button" variant="outline" onClick={() => setLogPastOpen(false)} className="border-border bg-transparent text-muted-foreground hover:bg-background hover:text-foreground min-h-[44px]">
-                                Cancelar
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setLogPastOpen(false)}
+                                className="min-h-[44px] border-border bg-transparent text-muted-foreground hover:bg-background hover:text-foreground"
+                            >
+                                {t('common.cancel')}
                             </Button>
-                            <Button type="submit" disabled={processing} className="bg-primary hover:bg-primary/90 text-primary-foreground font-black min-h-[44px]">
-                                {processing ? 'Guardando…' : 'Agregar'}
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="min-h-[44px] bg-primary font-black text-primary-foreground hover:bg-primary/90"
+                            >
+                                {processing
+                                    ? t('fitness.history.saving')
+                                    : t('fitness.history.add')}
                             </Button>
                         </DialogFooter>
                     </form>

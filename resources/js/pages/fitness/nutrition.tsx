@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 
 interface MealSuggestion {
@@ -60,19 +62,64 @@ interface Props {
     currentDate: string;
 }
 
-function calcIMC(weight: number | null, height: number | null): { imc: number | null; label: string; color: string } {
-    if (!weight || !height || weight <= 0 || height <= 0) return { imc: null, label: '—', color: 'text-muted-foreground' };
+const MEAL_KEYS: Record<string, TranslationKey> = {
+    breakfast: 'fitness.nutrition.meal.breakfast',
+    lunch: 'fitness.nutrition.meal.lunch',
+    dinner: 'fitness.nutrition.meal.dinner',
+    snack: 'fitness.nutrition.meal.snack',
+};
+
+const IMC_ADVICE_KEYS: Record<string, TranslationKey> = {
+    'fitness.nutrition.imc.normal': 'fitness.nutrition.imcAdvice.normal',
+    'fitness.nutrition.imc.overweight':
+        'fitness.nutrition.imcAdvice.overweight',
+    'fitness.nutrition.imc.underweight':
+        'fitness.nutrition.imcAdvice.underweight',
+    'fitness.nutrition.imc.obese': 'fitness.nutrition.imcAdvice.obese',
+};
+
+function calcIMC(
+    weight: number | null,
+    height: number | null,
+): { imc: number | null; labelKey: TranslationKey | null; color: string } {
+    if (!weight || !height || weight <= 0 || height <= 0)
+        return { imc: null, labelKey: null, color: 'text-muted-foreground' };
     const hM = height > 3 ? height / 100 : height;
     const imc = weight / (hM * hM);
-    if (imc < 18.5) return { imc, label: 'Bajo peso', color: 'text-blue-400' };
-    if (imc < 25) return { imc, label: 'Normal', color: 'text-emerald-400' };
-    if (imc < 30) return { imc, label: 'Sobrepeso', color: 'text-amber-400' };
-    return { imc, label: 'Obesidad', color: 'text-red-400' };
+    if (imc < 18.5)
+        return {
+            imc,
+            labelKey: 'fitness.nutrition.imc.underweight',
+            color: 'text-blue-400',
+        };
+    if (imc < 25)
+        return {
+            imc,
+            labelKey: 'fitness.nutrition.imc.normal',
+            color: 'text-emerald-400',
+        };
+    if (imc < 30)
+        return {
+            imc,
+            labelKey: 'fitness.nutrition.imc.overweight',
+            color: 'text-amber-400',
+        };
+    return {
+        imc,
+        labelKey: 'fitness.nutrition.imc.obese',
+        color: 'text-red-400',
+    };
 }
 
 export default function Nutrition({ logs, currentDate }: Props) {
+    const { t, locale } = useTranslation();
+    const dateLocale = locale === 'en' ? 'en-US' : 'es-ES';
     const { auth } = usePage<SharedData>().props;
-    const user = auth.user as unknown as { weight?: number | string | null; height?: number | string | null; target_weight?: number | string | null };
+    const user = auth.user as unknown as {
+        weight?: number | string | null;
+        height?: number | string | null;
+        target_weight?: number | string | null;
+    };
     const aiEnabled = (user as unknown as AiEnabled).ai_enabled ?? false;
 
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -84,7 +131,9 @@ export default function Nutrition({ logs, currentDate }: Props) {
     const [showCreateFood, setShowCreateFood] = useState(false);
 
     // AI Meal Assistant state
-    const [mealSuggestion, setMealSuggestion] = useState<MealSuggestion | null>(null);
+    const [mealSuggestion, setMealSuggestion] = useState<MealSuggestion | null>(
+        null,
+    );
     const [loadingMealSuggestion, setLoadingMealSuggestion] = useState(false);
     const [mealSuggestionError, setMealSuggestionError] = useState('');
 
@@ -111,11 +160,19 @@ export default function Nutrition({ logs, currentDate }: Props) {
         const d = new Date(currentDate);
         d.setDate(d.getDate() + offset);
         const iso = d.toISOString().slice(0, 10);
-        router.get('/fitness/nutrition', { date: iso }, { preserveState: true, preserveScroll: true });
+        router.get(
+            '/fitness/nutrition',
+            { date: iso },
+            { preserveState: true, preserveScroll: true },
+        );
     };
 
     const handleDateInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-        router.get('/fitness/nutrition', { date: e.target.value }, { preserveState: true, preserveScroll: true });
+        router.get(
+            '/fitness/nutrition',
+            { date: e.target.value },
+            { preserveState: true, preserveScroll: true },
+        );
     };
 
     // Search debounce
@@ -127,9 +184,12 @@ export default function Nutrition({ logs, currentDate }: Props) {
         const id = setTimeout(async () => {
             setSearching(true);
             try {
-                const res = await fetch(`/nutrition/foods/search?query=${encodeURIComponent(query)}`, {
-                    headers: { Accept: 'application/json' },
-                });
+                const res = await fetch(
+                    `/nutrition/foods/search?query=${encodeURIComponent(query)}`,
+                    {
+                        headers: { Accept: 'application/json' },
+                    },
+                );
                 if (res.ok) {
                     const data = await res.json();
                     setSearchResults(data);
@@ -193,7 +253,7 @@ export default function Nutrition({ logs, currentDate }: Props) {
     };
 
     const handleDelete = (id: number) => {
-        if (!confirm('¿Eliminar alimento?')) return;
+        if (!confirm(t('fitness.nutrition.confirmDelete'))) return;
         router.delete(`/nutrition/logs/items/${id}`, { preserveScroll: true });
     };
 
@@ -209,13 +269,15 @@ export default function Nutrition({ logs, currentDate }: Props) {
                 if (data.suggestion) {
                     setMealSuggestion(data.suggestion);
                 } else {
-                    setMealSuggestionError(data.message || 'Could not generate a suggestion.');
+                    setMealSuggestionError(
+                        data.message || t('fitness.nutrition.couldNotGenerate'),
+                    );
                 }
             } else {
-                setMealSuggestionError('Failed to fetch suggestion.');
+                setMealSuggestionError(t('fitness.nutrition.failedFetch'));
             }
         } catch {
-            setMealSuggestionError('Network error. Please try again.');
+            setMealSuggestionError(t('fitness.nutrition.networkError'));
         } finally {
             setLoadingMealSuggestion(false);
         }
@@ -223,7 +285,10 @@ export default function Nutrition({ logs, currentDate }: Props) {
 
     // Totals
     const totals = useMemo(() => {
-        let cal = 0, pro = 0, carb = 0, fat = 0;
+        let cal = 0,
+            pro = 0,
+            carb = 0,
+            fat = 0;
         logs.forEach((l) => {
             l.items.forEach((it) => {
                 cal += Number(it.calories_snapshot) || 0;
@@ -236,25 +301,68 @@ export default function Nutrition({ logs, currentDate }: Props) {
     }, [logs]);
 
     const goals = { calories: 2400, protein: 180, carbs: 250, fats: 70 };
-    const calPct = Math.min(100, Math.round((totals.cal / goals.calories) * 100));
-    const proPct = Math.min(100, Math.round((totals.pro / goals.protein) * 100));
-    const carbPct = Math.min(100, Math.round((totals.carb / goals.carbs) * 100));
+    const calPct = Math.min(
+        100,
+        Math.round((totals.cal / goals.calories) * 100),
+    );
+    const proPct = Math.min(
+        100,
+        Math.round((totals.pro / goals.protein) * 100),
+    );
+    const carbPct = Math.min(
+        100,
+        Math.round((totals.carb / goals.carbs) * 100),
+    );
     const fatPct = Math.min(100, Math.round((totals.fat / goals.fats) * 100));
 
     const macroTotal = totals.pro + totals.carb + totals.fat;
-    const proShare = macroTotal ? Math.round((totals.pro / macroTotal) * 100) : 0;
-    const carbShare = macroTotal ? Math.round((totals.carb / macroTotal) * 100) : 0;
-    const fatShare = macroTotal ? Math.round((totals.fat / macroTotal) * 100) : 0;
+    const proShare = macroTotal
+        ? Math.round((totals.pro / macroTotal) * 100)
+        : 0;
+    const carbShare = macroTotal
+        ? Math.round((totals.carb / macroTotal) * 100)
+        : 0;
+    const fatShare = macroTotal
+        ? Math.round((totals.fat / macroTotal) * 100)
+        : 0;
 
     // ring dasharray calc - simple proportional
     // For visual, we use strokeDasharray as share% * 100/100 approx 100 circumference
     // Use circles with dashoffset technique - simplify: one circle per macro stacked
 
     const mealTypes = [
-        { id: 'breakfast', label: 'Desayuno', icon: 'bakery_dining', color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/20' },
-        { id: 'lunch', label: 'Comida', icon: 'restaurant', color: 'text-orange-400', bg: 'bg-orange-400/10', border: 'border-orange-400/20' },
-        { id: 'dinner', label: 'Cena', icon: 'dinner_dining', color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/20' },
-        { id: 'snack', label: 'Snack', icon: 'icecream', color: 'text-yellow-400', bg: 'bg-yellow-400/10', border: 'border-yellow-400/20' },
+        {
+            id: 'breakfast',
+            labelKey: 'fitness.nutrition.meal.breakfast' as TranslationKey,
+            icon: 'bakery_dining',
+            color: 'text-blue-400',
+            bg: 'bg-blue-400/10',
+            border: 'border-blue-400/20',
+        },
+        {
+            id: 'lunch',
+            labelKey: 'fitness.nutrition.meal.lunch' as TranslationKey,
+            icon: 'restaurant',
+            color: 'text-orange-400',
+            bg: 'bg-orange-400/10',
+            border: 'border-orange-400/20',
+        },
+        {
+            id: 'dinner',
+            labelKey: 'fitness.nutrition.meal.dinner' as TranslationKey,
+            icon: 'dinner_dining',
+            color: 'text-purple-400',
+            bg: 'bg-purple-400/10',
+            border: 'border-purple-400/20',
+        },
+        {
+            id: 'snack',
+            labelKey: 'fitness.nutrition.meal.snack' as TranslationKey,
+            icon: 'icecream',
+            color: 'text-yellow-400',
+            bg: 'bg-yellow-400/10',
+            border: 'border-yellow-400/20',
+        },
     ] as const;
 
     const logsByMeal = useMemo(() => {
@@ -267,152 +375,325 @@ export default function Nutrition({ logs, currentDate }: Props) {
 
     const weightNum = user.weight ? Number(user.weight) : null;
     const heightNum = user.height ? Number(user.height) : null;
-    const targetWeightNum = user.target_weight ? Number(user.target_weight) : null;
+    const targetWeightNum = user.target_weight
+        ? Number(user.target_weight)
+        : null;
     const imcInfo = calcIMC(weightNum, heightNum);
 
     return (
         <>
-            <Head title="Nutrición" />
-            <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <header className="flex flex-col flex-wrap md:flex-row md:items-end justify-between gap-6 mb-10">
+            <Head title={t('fitness.nutrition.metaTitle')} />
+            <div className="mx-auto max-w-7xl animate-in p-4 duration-700 fade-in slide-in-from-bottom-4 md:p-6 lg:p-8">
+                <header className="mb-10 flex flex-col flex-wrap justify-between gap-6 md:flex-row md:items-end">
                     <div>
-                        <h1 className="text-2xl md:text-4xl font-black text-foreground tracking-tight leading-none">Nutrición diaria</h1>
-                        <p className="mt-2 text-muted-foreground font-medium uppercase text-xs tracking-widest flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse"></span>
-                            Registra tus macros y comidas
+                        <h1 className="text-2xl leading-none font-black tracking-tight text-foreground md:text-4xl">
+                            {t('fitness.nutrition.title')}
+                        </h1>
+                        <p className="mt-2 flex items-center gap-2 text-xs font-medium tracking-widest text-muted-foreground uppercase">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary"></span>
+                            {t('fitness.nutrition.subtitle')}
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <ModuleAiButton module="nutrition" className="w-full sm:w-auto justify-center min-h-[44px] shrink-0 text-muted-foreground hover:text-primary" />
-                        <div className="flex flex-wrap items-center gap-2 p-2 bg-card rounded-xl border border-border shadow-sm">
-                        <button
-                            type="button"
-                            onClick={() => changeDate(-1)}
-                            className="p-1 hover:bg-background rounded-lg transition-colors text-muted-foreground hover:text-foreground"
-                            aria-label="Día anterior"
-                        >
-                            <span className="material-symbols-outlined">chevron_left</span>
-                        </button>
-                        <input
-                            type="date"
-                            value={currentDate}
-                            onChange={handleDateInput}
-                            className="bg-transparent border-none text-foreground font-bold text-sm focus:ring-0 cursor-pointer uppercase p-0"
+                        <ModuleAiButton
+                            module="nutrition"
+                            className="min-h-[44px] w-full shrink-0 justify-center text-muted-foreground hover:text-primary sm:w-auto"
                         />
-                        <button
-                            type="button"
-                            onClick={() => changeDate(1)}
-                            className="p-1 hover:bg-background rounded-lg transition-colors text-muted-foreground hover:text-foreground"
-                            aria-label="Día siguiente"
-                        >
-                            <span className="material-symbols-outlined">chevron_right</span>
-                        </button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => router.get('/fitness/nutrition', { date: new Date().toISOString().slice(0, 10) })}
-                            className="ml-2 text-xs"
-                        >
-                            Hoy
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-sm">
+                            <button
+                                type="button"
+                                onClick={() => changeDate(-1)}
+                                className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                                aria-label={t('fitness.nutrition.prevDay')}
+                            >
+                                <span className="material-symbols-outlined">
+                                    chevron_left
+                                </span>
+                            </button>
+                            <input
+                                type="date"
+                                value={currentDate}
+                                onChange={handleDateInput}
+                                className="cursor-pointer border-none bg-transparent p-0 text-sm font-bold text-foreground uppercase focus:ring-0"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => changeDate(1)}
+                                className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                                aria-label={t('fitness.nutrition.nextDay')}
+                            >
+                                <span className="material-symbols-outlined">
+                                    chevron_right
+                                </span>
+                            </button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                    router.get('/fitness/nutrition', {
+                                        date: new Date()
+                                            .toISOString()
+                                            .slice(0, 10),
+                                    })
+                                }
+                                className="ml-2 text-xs"
+                            >
+                                {t('fitness.nutrition.today')}
+                            </Button>
                         </div>
                     </div>
                 </header>
 
                 {/* Métricas corporales */}
-                <div className="rounded-2xl bg-card border border-border p-5 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="mb-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-5 md:flex-row md:items-center">
                     <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                            <span className="material-symbols-outlined">monitor_weight</span>
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                            <span className="material-symbols-outlined">
+                                monitor_weight
+                            </span>
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Métricas corporales</p>
+                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                {t('fitness.nutrition.bodyMetrics')}
+                            </p>
                             {weightNum && heightNum ? (
-                                <div className="flex items-baseline gap-3 mt-1">
-                                    <span className="text-sm font-bold text-foreground">{weightNum} kg</span>
-                                    <span className="text-muted-foreground">·</span>
-                                    <span className="text-sm font-bold text-foreground">{heightNum} cm</span>
+                                <div className="mt-1 flex items-baseline gap-3">
+                                    <span className="text-sm font-bold text-foreground">
+                                        {weightNum} kg
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        ·
+                                    </span>
+                                    <span className="text-sm font-bold text-foreground">
+                                        {heightNum} cm
+                                    </span>
                                     {targetWeightNum && (
                                         <>
-                                            <span className="text-muted-foreground">→</span>
-                                            <span className="text-sm font-bold text-primary">{targetWeightNum} kg objetivo</span>
+                                            <span className="text-muted-foreground">
+                                                →
+                                            </span>
+                                            <span className="text-sm font-bold text-primary">
+                                                {t(
+                                                    'fitness.nutrition.targetWeight',
+                                                    { weight: targetWeightNum },
+                                                )}
+                                            </span>
                                         </>
                                     )}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground mt-1">Completa peso y altura en <a href="/settings/profile" className="text-primary underline">Perfil</a></p>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    {t(
+                                        'fitness.nutrition.completeProfilePrefix',
+                                    )}{' '}
+                                    <a
+                                        href="/settings/profile"
+                                        className="text-primary underline"
+                                    >
+                                        {t('fitness.nutrition.profile')}
+                                    </a>
+                                </p>
                             )}
                         </div>
                     </div>
                     {imcInfo.imc !== null ? (
                         <div className="flex items-center gap-6">
                             <div className="text-right">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">IMC</p>
-                                <p className="text-2xl font-black text-foreground">{imcInfo.imc.toFixed(1)}</p>
-                                <p className={`text-xs font-bold ${imcInfo.color}`}>{imcInfo.label}</p>
+                                <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                    {t('fitness.nutrition.imc')}
+                                </p>
+                                <p className="text-2xl font-black text-foreground">
+                                    {imcInfo.imc.toFixed(1)}
+                                </p>
+                                <p
+                                    className={`text-xs font-bold ${imcInfo.color}`}
+                                >
+                                    {imcInfo.labelKey
+                                        ? t(imcInfo.labelKey)
+                                        : '—'}
+                                </p>
                             </div>
-                            <div className="hidden sm:block h-12 w-px bg-border" />
-                            <div className="text-xs text-muted-foreground max-w-[160px]">
-                                {imcInfo.label === 'Normal' ? '¡En rango saludable!' : imcInfo.label === 'Sobrepeso' ? 'Considera ajustar tu objetivo calórico.' : imcInfo.label === 'Bajo peso' ? 'Aumenta aporte calórico progresivo.' : 'Consulta a tu profesional de salud.'}
+                            <div className="hidden h-12 w-px bg-border sm:block" />
+                            <div className="max-w-[160px] text-xs text-muted-foreground">
+                                {imcInfo.labelKey &&
+                                IMC_ADVICE_KEYS[imcInfo.labelKey]
+                                    ? t(IMC_ADVICE_KEYS[imcInfo.labelKey])
+                                    : ''}
                             </div>
                         </div>
                     ) : null}
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                <div className="mb-10 grid grid-cols-2 gap-4 md:grid-cols-4">
                     {[
-                        { label: 'Calorías', val: `${totals.cal.toLocaleString('es-ES')}`, goal: `/ ${goals.calories.toLocaleString('es-ES')}`, progress: calPct, color: 'bg-primary' },
-                        { label: 'Proteína', val: `${Math.round(totals.pro)}g`, goal: `/ ${goals.protein}g`, progress: proPct, color: 'bg-blue-500' },
-                        { label: 'Carbohidratos', val: `${Math.round(totals.carb)}g`, goal: `/ ${goals.carbs}g`, progress: carbPct, color: 'bg-orange-500' },
-                        { label: 'Grasas', val: `${Math.round(totals.fat)}g`, goal: `/ ${goals.fats}g`, progress: fatPct, color: 'bg-yellow-500' },
+                        {
+                            label: t('fitness.nutrition.calories'),
+                            val: `${totals.cal.toLocaleString(dateLocale)}`,
+                            goal: `/ ${goals.calories.toLocaleString(dateLocale)}`,
+                            progress: calPct,
+                            color: 'bg-primary',
+                        },
+                        {
+                            label: t('fitness.nutrition.protein'),
+                            val: `${Math.round(totals.pro)}g`,
+                            goal: `/ ${goals.protein}g`,
+                            progress: proPct,
+                            color: 'bg-blue-500',
+                        },
+                        {
+                            label: t('fitness.nutrition.carbs'),
+                            val: `${Math.round(totals.carb)}g`,
+                            goal: `/ ${goals.carbs}g`,
+                            progress: carbPct,
+                            color: 'bg-orange-500',
+                        },
+                        {
+                            label: t('fitness.nutrition.fats'),
+                            val: `${Math.round(totals.fat)}g`,
+                            goal: `/ ${goals.fats}g`,
+                            progress: fatPct,
+                            color: 'bg-yellow-500',
+                        },
                     ].map((card, i) => (
-                        <div key={i} className="bg-card rounded-2xl p-5 border border-border shadow-lg">
-                            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{card.label}</span>
+                        <div
+                            key={i}
+                            className="rounded-2xl border border-border bg-card p-5 shadow-lg"
+                        >
+                            <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                {card.label}
+                            </span>
                             <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className="text-2xl font-black text-foreground">{card.val}</span>
-                                <span className="text-[10px] font-bold text-muted-foreground">{card.goal}</span>
+                                <span className="text-2xl font-black text-foreground">
+                                    {card.val}
+                                </span>
+                                <span className="text-[10px] font-bold text-muted-foreground">
+                                    {card.goal}
+                                </span>
                             </div>
-                            <div className="mt-4 h-1.5 w-full bg-background rounded-full overflow-hidden">
-                                <div className={`${card.color} h-full transition-all duration-1000`} style={{ width: `${card.progress}%` }}></div>
+                            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-background">
+                                <div
+                                    className={`${card.color} h-full transition-all duration-1000`}
+                                    style={{ width: `${card.progress}%` }}
+                                ></div>
                             </div>
                         </div>
                     ))}
                 </div>
 
-                <div className="rounded-2xl bg-card border border-border p-6 mb-8 flex flex-col md:flex-row items-center gap-8">
+                <div className="mb-8 flex flex-col items-center gap-8 rounded-2xl border border-border bg-card p-6 md:flex-row">
                     <div className="relative size-40 shrink-0">
                         <svg viewBox="0 0 36 36" className="size-40 -rotate-90">
-                            <circle cx="18" cy="18" r="16" fill="none" stroke="var(--background)" strokeWidth="4" />
+                            <circle
+                                cx="18"
+                                cy="18"
+                                r="16"
+                                fill="none"
+                                stroke="var(--background)"
+                                strokeWidth="4"
+                            />
                             {macroTotal > 0 ? (
                                 <>
-                                    <circle cx="18" cy="18" r="16" fill="none" stroke="var(--primary)" strokeWidth="4" strokeDasharray={`${proShare} ${100 - proShare}`} strokeLinecap="round" />
-                                    <circle cx="18" cy="18" r="16" fill="none" stroke="#3b82f6" strokeWidth="4" strokeDasharray={`${carbShare} ${100 - carbShare}`} strokeDashoffset={`-${proShare}`} strokeLinecap="round" />
-                                    <circle cx="18" cy="18" r="16" fill="none" stroke="#eab308" strokeWidth="4" strokeDasharray={`${fatShare} ${100 - fatShare}`} strokeDashoffset={`-${proShare + carbShare}`} strokeLinecap="round" />
+                                    <circle
+                                        cx="18"
+                                        cy="18"
+                                        r="16"
+                                        fill="none"
+                                        stroke="var(--primary)"
+                                        strokeWidth="4"
+                                        strokeDasharray={`${proShare} ${100 - proShare}`}
+                                        strokeLinecap="round"
+                                    />
+                                    <circle
+                                        cx="18"
+                                        cy="18"
+                                        r="16"
+                                        fill="none"
+                                        stroke="#3b82f6"
+                                        strokeWidth="4"
+                                        strokeDasharray={`${carbShare} ${100 - carbShare}`}
+                                        strokeDashoffset={`-${proShare}`}
+                                        strokeLinecap="round"
+                                    />
+                                    <circle
+                                        cx="18"
+                                        cy="18"
+                                        r="16"
+                                        fill="none"
+                                        stroke="#eab308"
+                                        strokeWidth="4"
+                                        strokeDasharray={`${fatShare} ${100 - fatShare}`}
+                                        strokeDashoffset={`-${proShare + carbShare}`}
+                                        strokeLinecap="round"
+                                    />
                                 </>
                             ) : (
-                                <circle cx="18" cy="18" r="16" fill="none" stroke="var(--muted)" strokeWidth="4" strokeDasharray="0 100" />
+                                <circle
+                                    cx="18"
+                                    cy="18"
+                                    r="16"
+                                    fill="none"
+                                    stroke="var(--muted)"
+                                    strokeWidth="4"
+                                    strokeDasharray="0 100"
+                                />
                             )}
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-2xl font-black text-foreground">{totals.cal.toLocaleString('es-ES')}</span>
-                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">kcal</span>
+                            <span className="text-2xl font-black text-foreground">
+                                {totals.cal.toLocaleString(dateLocale)}
+                            </span>
+                            <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                kcal
+                            </span>
                         </div>
                     </div>
-                    <div className="flex-1 grid grid-cols-3 gap-4 w-full">
+                    <div className="grid w-full flex-1 grid-cols-3 gap-4">
                         {[
-                            { label: 'Proteína', val: `${proShare}%`, color: 'bg-primary', dot: 'bg-primary', grams: `${Math.round(totals.pro)}g` },
-                            { label: 'Carbohidratos', val: `${carbShare}%`, color: 'bg-blue-500', dot: 'bg-blue-500', grams: `${Math.round(totals.carb)}g` },
-                            { label: 'Grasas', val: `${fatShare}%`, color: 'bg-yellow-500', dot: 'bg-yellow-500', grams: `${Math.round(totals.fat)}g` },
+                            {
+                                label: t('fitness.nutrition.protein'),
+                                val: `${proShare}%`,
+                                color: 'bg-primary',
+                                dot: 'bg-primary',
+                                grams: `${Math.round(totals.pro)}g`,
+                            },
+                            {
+                                label: t('fitness.nutrition.carbs'),
+                                val: `${carbShare}%`,
+                                color: 'bg-blue-500',
+                                dot: 'bg-blue-500',
+                                grams: `${Math.round(totals.carb)}g`,
+                            },
+                            {
+                                label: t('fitness.nutrition.fats'),
+                                val: `${fatShare}%`,
+                                color: 'bg-yellow-500',
+                                dot: 'bg-yellow-500',
+                                grams: `${Math.round(totals.fat)}g`,
+                            },
                         ].map((m) => (
-                            <div key={m.label} className="flex flex-col gap-2 rounded-xl bg-background border border-border p-4">
+                            <div
+                                key={m.label}
+                                className="flex flex-col gap-2 rounded-xl border border-border bg-background p-4"
+                            >
                                 <div className="flex items-center gap-2">
-                                    <span className={`h-2 w-2 rounded-full ${m.dot}`}></span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{m.label}</span>
+                                    <span
+                                        className={`h-2 w-2 rounded-full ${m.dot}`}
+                                    ></span>
+                                    <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                        {m.label}
+                                    </span>
                                 </div>
-                                <span className="text-xl font-black text-foreground">{m.val}</span>
-                                <span className="text-[10px] font-bold text-muted-foreground">{m.grams}</span>
-                                <div className="h-1.5 w-full bg-card rounded-full overflow-hidden">
-                                    <div className={`${m.color} h-full`} style={{ width: m.val }}></div>
+                                <span className="text-xl font-black text-foreground">
+                                    {m.val}
+                                </span>
+                                <span className="text-[10px] font-bold text-muted-foreground">
+                                    {m.grams}
+                                </span>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-card">
+                                    <div
+                                        className={`${m.color} h-full`}
+                                        style={{ width: m.val }}
+                                    ></div>
                                 </div>
                             </div>
                         ))}
@@ -420,36 +701,91 @@ export default function Nutrition({ logs, currentDate }: Props) {
                 </div>
 
                 {/* AI Meal Assistant */}
-                <div className="rounded-2xl bg-card border border-border p-6 mb-8">
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                            <span className="material-symbols-outlined">auto_awesome</span>
+                <div className="mb-8 rounded-2xl border border-border bg-card p-6">
+                    <div className="mb-4 flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                            <span className="material-symbols-outlined">
+                                auto_awesome
+                            </span>
                         </div>
                         <div>
-                            <h3 className="text-lg font-black text-foreground">AI Meal Assistant</h3>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Get a meal suggestion to hit your targets</p>
+                            <h3 className="text-lg font-black text-foreground">
+                                {t('fitness.nutrition.aiTitle')}
+                            </h3>
+                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                {t('fitness.nutrition.aiSubtitle')}
+                            </p>
                         </div>
                     </div>
 
                     {!aiEnabled ? (
-                        <div className="bg-background rounded-xl border border-border p-4 text-center">
-                            <span className="material-symbols-outlined text-muted-foreground text-3xl mb-2 block">settings</span>
+                        <div className="rounded-xl border border-border bg-background p-4 text-center">
+                            <span className="material-symbols-outlined mb-2 block text-3xl text-muted-foreground">
+                                settings
+                            </span>
                             <p className="text-sm text-muted-foreground">
-                                AI not configured. Enable it in <a href="/settings/profile" className="text-primary underline">Settings</a>.
+                                {t('fitness.nutrition.aiNotConfigured')}{' '}
+                                <a
+                                    href="/settings/profile"
+                                    className="text-primary underline"
+                                >
+                                    {t('fitness.nutrition.settings')}
+                                </a>
+                                .
                             </p>
                         </div>
                     ) : (
                         <>
-                            <div className="grid grid-cols-4 gap-3 mb-4">
+                            <div className="mb-4 grid grid-cols-4 gap-3">
                                 {[
-                                    { label: 'Remaining Calories', val: `${Math.max(0, goals.calories - totals.cal)}`, unit: 'kcal', color: 'text-primary' },
-                                    { label: 'Remaining Protein', val: `${Math.max(0, goals.protein - Math.round(totals.pro))}`, unit: 'g', color: 'text-blue-400' },
-                                    { label: 'Remaining Carbs', val: `${Math.max(0, goals.carbs - Math.round(totals.carb))}`, unit: 'g', color: 'text-orange-400' },
-                                    { label: 'Remaining Fats', val: `${Math.max(0, goals.fats - Math.round(totals.fat))}`, unit: 'g', color: 'text-yellow-400' },
+                                    {
+                                        label: t(
+                                            'fitness.nutrition.remainingCalories',
+                                        ),
+                                        val: `${Math.max(0, goals.calories - totals.cal)}`,
+                                        unit: t('fitness.nutrition.kcal'),
+                                        color: 'text-primary',
+                                    },
+                                    {
+                                        label: t(
+                                            'fitness.nutrition.remainingProtein',
+                                        ),
+                                        val: `${Math.max(0, goals.protein - Math.round(totals.pro))}`,
+                                        unit: 'g',
+                                        color: 'text-blue-400',
+                                    },
+                                    {
+                                        label: t(
+                                            'fitness.nutrition.remainingCarbs',
+                                        ),
+                                        val: `${Math.max(0, goals.carbs - Math.round(totals.carb))}`,
+                                        unit: 'g',
+                                        color: 'text-orange-400',
+                                    },
+                                    {
+                                        label: t(
+                                            'fitness.nutrition.remainingFats',
+                                        ),
+                                        val: `${Math.max(0, goals.fats - Math.round(totals.fat))}`,
+                                        unit: 'g',
+                                        color: 'text-yellow-400',
+                                    },
                                 ].map((r) => (
-                                    <div key={r.label} className="bg-background rounded-xl border border-border p-3 text-center">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{r.label}</p>
-                                        <p className={`text-xl font-black mt-1 ${r.color}`}>{r.val}<span className="text-xs">{r.unit}</span></p>
+                                    <div
+                                        key={r.label}
+                                        className="rounded-xl border border-border bg-background p-3 text-center"
+                                    >
+                                        <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                            {r.label}
+                                        </p>
+                                        <p
+                                            className={`mt-1 text-xl font-black ${r.color}`}
+                                        >
+                                            {r.val}
+                                            <span className="text-xs">
+                                                {r.unit}
+                                            </span>
+                                        </p>
                                     </div>
                                 ))}
                             </div>
@@ -459,72 +795,106 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                     type="button"
                                     onClick={fetchMealSuggestion}
                                     disabled={loadingMealSuggestion}
-                                    className="w-full bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary font-black text-sm py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 py-3 text-sm font-black text-primary transition-all hover:bg-primary/20"
                                 >
                                     {loadingMealSuggestion ? (
                                         <>
-                                            <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                                            Analyzing your macros...
+                                            <span className="material-symbols-outlined animate-spin">
+                                                progress_activity
+                                            </span>
+                                            {t(
+                                                'fitness.nutrition.analyzingMacros',
+                                            )}
                                         </>
                                     ) : (
                                         <>
-                                            <span className="material-symbols-outlined">restaurant</span>
-                                            Suggest Meal
+                                            <span className="material-symbols-outlined">
+                                                restaurant
+                                            </span>
+                                            {t('fitness.nutrition.suggestMeal')}
                                         </>
                                     )}
                                 </button>
                             )}
 
                             {mealSuggestionError && (
-                                <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 text-center">
-                                    <p className="text-sm text-destructive">{mealSuggestionError}</p>
+                                <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-center">
+                                    <p className="text-sm text-destructive">
+                                        {mealSuggestionError}
+                                    </p>
                                     <button
                                         type="button"
                                         onClick={fetchMealSuggestion}
                                         className="mt-2 text-xs font-bold text-primary hover:underline"
                                     >
-                                        Try Again
+                                        {t('fitness.nutrition.tryAgain')}
                                     </button>
                                 </div>
                             )}
 
                             {mealSuggestion && (
-                                <div className="bg-background rounded-xl border border-primary/20 p-5">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <h4 className="text-lg font-black text-foreground">{mealSuggestion.name}</h4>
+                                <div className="rounded-xl border border-primary/20 bg-background p-5">
+                                    <div className="mb-3 flex items-center justify-between">
+                                        <h4 className="text-lg font-black text-foreground">
+                                            {mealSuggestion.name}
+                                        </h4>
                                         <button
                                             type="button"
-                                            onClick={() => setMealSuggestion(null)}
+                                            onClick={() =>
+                                                setMealSuggestion(null)
+                                            }
                                             className="text-xs text-muted-foreground hover:text-foreground"
                                         >
-                                            Clear
+                                            {t('fitness.nutrition.clear')}
                                         </button>
                                     </div>
-                                    <div className="grid grid-cols-4 gap-3 mb-3">
+                                    <div className="mb-3 grid grid-cols-4 gap-3">
                                         <div className="text-center">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Calories</p>
-                                            <p className="text-lg font-black text-primary">{mealSuggestion.calories} kcal</p>
+                                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                {t(
+                                                    'fitness.nutrition.calories',
+                                                )}
+                                            </p>
+                                            <p className="text-lg font-black text-primary">
+                                                {mealSuggestion.calories} kcal
+                                            </p>
                                         </div>
                                         <div className="text-center">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Protein</p>
-                                            <p className="text-lg font-black text-blue-400">{mealSuggestion.protein}g</p>
+                                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                {t('fitness.nutrition.protein')}
+                                            </p>
+                                            <p className="text-lg font-black text-blue-400">
+                                                {mealSuggestion.protein}g
+                                            </p>
                                         </div>
                                         <div className="text-center">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Carbs</p>
-                                            <p className="text-lg font-black text-orange-400">{mealSuggestion.carbs}g</p>
+                                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                {t('fitness.nutrition.carbs')}
+                                            </p>
+                                            <p className="text-lg font-black text-orange-400">
+                                                {mealSuggestion.carbs}g
+                                            </p>
                                         </div>
                                         <div className="text-center">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Fats</p>
-                                            <p className="text-lg font-black text-yellow-400">{mealSuggestion.fats}g</p>
+                                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                {t('fitness.nutrition.fats')}
+                                            </p>
+                                            <p className="text-lg font-black text-yellow-400">
+                                                {mealSuggestion.fats}g
+                                            </p>
                                         </div>
                                     </div>
-                                    <p className="text-sm text-muted-foreground">{mealSuggestion.reason}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {mealSuggestion.reason}
+                                    </p>
                                     <button
                                         type="button"
                                         onClick={fetchMealSuggestion}
                                         className="mt-3 text-xs font-bold text-primary hover:underline"
                                     >
-                                        Get Another Suggestion
+                                        {t(
+                                            'fitness.nutrition.anotherSuggestion',
+                                        )}
                                     </button>
                                 </div>
                             )}
@@ -536,75 +906,165 @@ export default function Nutrition({ logs, currentDate }: Props) {
                     {mealTypes.map((meal) => {
                         const log = logsByMeal[meal.id];
                         const items = log?.items ?? [];
-                        const mealCal = items.reduce((a, b) => a + Number(b.calories_snapshot), 0);
-                        const mealPro = items.reduce((a, b) => a + Number(b.protein_snapshot), 0);
+                        const mealCal = items.reduce(
+                            (a, b) => a + Number(b.calories_snapshot),
+                            0,
+                        );
+                        const mealPro = items.reduce(
+                            (a, b) => a + Number(b.protein_snapshot),
+                            0,
+                        );
+                        const mealLabel = t(meal.labelKey);
                         return (
-                            <section key={meal.id} className="bg-card rounded-2xl shadow-xl border border-border overflow-hidden">
-                                <div className="p-4 border-b border-border bg-white/[0.02] flex justify-between items-center group">
+                            <section
+                                key={meal.id}
+                                className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
+                            >
+                                <div className="group flex items-center justify-between border-b border-border bg-white/[0.02] p-4">
                                     <div className="flex items-center gap-4">
-                                        <div className={`${meal.bg} ${meal.color} ${meal.border} border p-2.5 rounded-xl transition-transform group-hover:scale-110`}>
-                                            <span className="material-symbols-outlined text-[24px]">{meal.icon}</span>
+                                        <div
+                                            className={`${meal.bg} ${meal.color} ${meal.border} rounded-xl border p-2.5 transition-transform group-hover:scale-110`}
+                                        >
+                                            <span className="material-symbols-outlined text-[24px]">
+                                                {meal.icon}
+                                            </span>
                                         </div>
                                         <div>
-                                            <h2 className="text-lg font-black text-foreground capitalize leading-tight">{meal.label}</h2>
-                                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
-                                                {items.length ? `${items.length} alimento(s) · ${mealCal} kcal · ${Math.round(mealPro)}g proteína` : 'Recomendado: 600 - 800 kcal'}
+                                            <h2 className="text-lg leading-tight font-black text-foreground capitalize">
+                                                {mealLabel}
+                                            </h2>
+                                            <p className="text-[10px] font-bold tracking-tighter text-muted-foreground uppercase">
+                                                {items.length
+                                                    ? t(
+                                                          'fitness.nutrition.mealSummary',
+                                                          {
+                                                              count: items.length,
+                                                              calories: mealCal,
+                                                              protein:
+                                                                  Math.round(
+                                                                      mealPro,
+                                                                  ),
+                                                          },
+                                                      )
+                                                    : t(
+                                                          'fitness.nutrition.recommended',
+                                                      )}
                                             </p>
                                         </div>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => openDialog(meal.id)}
-                                        className="flex items-center gap-2 text-primary hover:text-primary font-bold text-xs uppercase tracking-widest px-4 py-2 hover:bg-foreground/5 rounded-xl transition-all border border-transparent hover:border-primary/20"
+                                        className="flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold tracking-widest text-primary uppercase transition-all hover:border-primary/20 hover:bg-foreground/5 hover:text-primary"
                                     >
-                                        <span className="material-symbols-outlined text-[20px]">add_circle</span>
-                                        Añadir alimento
+                                        <span className="material-symbols-outlined text-[20px]">
+                                            add_circle
+                                        </span>
+                                        {t('fitness.nutrition.addFood')}
                                     </button>
                                 </div>
                                 {items.length ? (
                                     <div className="divide-y divide-border">
                                         {items.map((it) => (
-                                            <div key={it.id} className="p-4 flex items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
+                                            <div
+                                                key={it.id}
+                                                className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-white/[0.02]"
+                                            >
                                                 <div className="min-w-0">
-                                                    <p className="font-bold text-foreground truncate">{it.food.name}</p>
-                                                    {it.food.brand && <p className="text-xs text-muted-foreground">{it.food.brand}</p>}
-                                                    <p className="text-[11px] text-muted-foreground mt-1">
-                                                        {Number(it.quantity)} × {it.food.serving_size ? `${it.food.serving_size}${it.food.serving_unit ?? 'g'}` : 'porción'} · {it.food.calories} kcal
+                                                    <p className="truncate font-bold text-foreground">
+                                                        {it.food.name}
+                                                    </p>
+                                                    {it.food.brand && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {it.food.brand}
+                                                        </p>
+                                                    )}
+                                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                                        {Number(it.quantity)} ×{' '}
+                                                        {it.food.serving_size
+                                                            ? `${it.food.serving_size}${it.food.serving_unit ?? 'g'}`
+                                                            : t(
+                                                                  'fitness.nutrition.serving',
+                                                              )}{' '}
+                                                        · {it.food.calories}{' '}
+                                                        kcal
                                                     </p>
                                                 </div>
-                                                <div className="flex items-center gap-4 shrink-0">
+                                                <div className="flex shrink-0 items-center gap-4">
                                                     <div className="text-right">
-                                                        <p className="text-sm font-black text-foreground">{Number(it.calories_snapshot)} kcal</p>
+                                                        <p className="text-sm font-black text-foreground">
+                                                            {Number(
+                                                                it.calories_snapshot,
+                                                            )}{' '}
+                                                            kcal
+                                                        </p>
                                                         <p className="text-[10px] text-muted-foreground">
-                                                            P {Number(it.protein_snapshot).toFixed(1)} · C {Number(it.carbs_snapshot).toFixed(1)} · G {Number(it.fats_snapshot).toFixed(1)}
+                                                            {t(
+                                                                'fitness.nutrition.macroBreakdown',
+                                                                {
+                                                                    protein:
+                                                                        Number(
+                                                                            it.protein_snapshot,
+                                                                        ).toFixed(
+                                                                            1,
+                                                                        ),
+                                                                    carbs: Number(
+                                                                        it.carbs_snapshot,
+                                                                    ).toFixed(
+                                                                        1,
+                                                                    ),
+                                                                    fats: Number(
+                                                                        it.fats_snapshot,
+                                                                    ).toFixed(
+                                                                        1,
+                                                                    ),
+                                                                },
+                                                            )}
                                                         </p>
                                                     </div>
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleDelete(it.id)}
-                                                        className="h-8 w-8 rounded-lg bg-destructive/10 hover:bg-destructive/20 text-destructive flex items-center justify-center transition-colors"
-                                                        aria-label="Eliminar"
+                                                        onClick={() =>
+                                                            handleDelete(it.id)
+                                                        }
+                                                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20"
+                                                        aria-label={t(
+                                                            'fitness.nutrition.deleteAria',
+                                                        )}
                                                     >
-                                                        <span className="material-symbols-outlined text-[18px]">delete</span>
+                                                        <span className="material-symbols-outlined text-[18px]">
+                                                            delete
+                                                        </span>
                                                     </button>
                                                 </div>
                                             </div>
                                         ))}
-                                        <div className="p-3 bg-background/50 flex justify-between text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                                            <span>Total {meal.label}</span>
-                                            <span className="text-foreground">{mealCal} kcal</span>
+                                        <div className="flex justify-between bg-background/50 p-3 text-xs font-bold tracking-widest text-muted-foreground uppercase">
+                                            <span>
+                                                {t(
+                                                    'fitness.nutrition.totalMeal',
+                                                    { meal: mealLabel },
+                                                )}
+                                            </span>
+                                            <span className="text-foreground">
+                                                {mealCal} kcal
+                                            </span>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="p-10 flex flex-col items-center justify-center text-center opacity-60">
-                                        <span className="material-symbols-outlined text-muted-foreground/50 text-5xl mb-3">no_food</span>
-                                        <p className="text-muted-foreground text-xs font-black uppercase tracking-widest">Sin alimentos registrados</p>
+                                    <div className="flex flex-col items-center justify-center p-10 text-center opacity-60">
+                                        <span className="material-symbols-outlined mb-3 text-5xl text-muted-foreground/50">
+                                            no_food
+                                        </span>
+                                        <p className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                                            {t('fitness.nutrition.noFoods')}
+                                        </p>
                                         <button
                                             type="button"
                                             onClick={() => openDialog(meal.id)}
-                                            className="mt-3 text-primary text-xs font-bold uppercase tracking-widest hover:underline"
+                                            className="mt-3 text-xs font-bold tracking-widest text-primary uppercase hover:underline"
                                         >
-                                            Añadir el primero
+                                            {t('fitness.nutrition.addFirst')}
                                         </button>
                                     </div>
                                 )}
@@ -615,83 +1075,147 @@ export default function Nutrition({ logs, currentDate }: Props) {
             </div>
 
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="bg-card border-border text-foreground max-w-lg">
+                <DialogContent className="max-w-lg border-border bg-card text-foreground">
                     <DialogHeader>
-                        <DialogTitle className="text-foreground">Añadir alimento — {mealTypes.find((m) => m.id === selectedMeal)?.label}</DialogTitle>
+                        <DialogTitle className="text-foreground">
+                            {t('fitness.nutrition.dialogTitle', {
+                                meal: MEAL_KEYS[selectedMeal]
+                                    ? t(MEAL_KEYS[selectedMeal])
+                                    : selectedMeal,
+                            })}
+                        </DialogTitle>
                         <DialogDescription className="text-muted-foreground">
-                            Busca un alimento existente o crea uno nuevo. Fecha: {currentDate}
+                            {t('fitness.nutrition.dialogDesc', {
+                                date: currentDate,
+                            })}
                         </DialogDescription>
                     </DialogHeader>
 
                     {!showCreateFood ? (
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="food-search">Buscar alimento</Label>
+                                <Label htmlFor="food-search">
+                                    {t('fitness.nutrition.searchFood')}
+                                </Label>
                                 <div className="relative">
                                     <Input
                                         id="food-search"
-                                        placeholder="Ej: Pollo, Arroz, Huevo..."
+                                        placeholder={t(
+                                            'fitness.nutrition.searchPlaceholder',
+                                        )}
                                         value={query}
                                         onChange={(e) => {
                                             setQuery(e.target.value);
-                                            if (selectedFood && e.target.value !== selectedFood.name) {
+                                            if (
+                                                selectedFood &&
+                                                e.target.value !==
+                                                    selectedFood.name
+                                            ) {
                                                 setSelectedFood(null);
                                                 form.setData('food_id', '');
                                             }
                                         }}
-                                        className="bg-background border-border"
+                                        className="border-border bg-background"
                                         autoComplete="off"
                                     />
                                     {searching && (
-                                        <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">Buscando...</span>
+                                        <span className="absolute top-2.5 right-3 text-xs text-muted-foreground">
+                                            {t('fitness.nutrition.searching')}
+                                        </span>
                                     )}
                                 </div>
                                 {query.length >= 2 && !selectedFood && (
-                                    <div className="rounded-lg border border-border bg-background max-h-56 overflow-auto divide-y divide-border">
+                                    <div className="max-h-56 divide-y divide-border overflow-auto rounded-lg border border-border bg-background">
                                         {searchResults.length ? (
                                             searchResults.map((f) => (
                                                 <button
                                                     key={f.id}
                                                     type="button"
-                                                    onClick={() => handleSelectFood(f)}
-                                                    className="w-full text-left p-3 hover:bg-card transition-colors flex justify-between gap-2"
+                                                    onClick={() =>
+                                                        handleSelectFood(f)
+                                                    }
+                                                    className="flex w-full justify-between gap-2 p-3 text-left transition-colors hover:bg-card"
                                                 >
                                                     <div>
-                                                        <p className="text-sm font-bold text-foreground">{f.name}</p>
-                                                        {f.brand && <p className="text-xs text-muted-foreground">{f.brand}</p>}
+                                                        <p className="text-sm font-bold text-foreground">
+                                                            {f.name}
+                                                        </p>
+                                                        {f.brand && (
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {f.brand}
+                                                            </p>
+                                                        )}
                                                         <p className="text-[11px] text-muted-foreground">
-                                                            {f.calories} kcal · P{f.protein} C{f.carbs} G{f.fats} {f.serving_size ? `· ${f.serving_size}${f.serving_unit ?? 'g'}` : ''}
+                                                            {f.calories} kcal ·{' '}
+                                                            {t(
+                                                                'fitness.nutrition.macroCompact',
+                                                                {
+                                                                    protein:
+                                                                        f.protein,
+                                                                    carbs: f.carbs,
+                                                                    fats: f.fats,
+                                                                },
+                                                            )}{' '}
+                                                            {f.serving_size
+                                                                ? `· ${f.serving_size}${f.serving_unit ?? 'g'}`
+                                                                : ''}
                                                         </p>
                                                     </div>
-                                                    <span className="material-symbols-outlined text-primary">add_circle</span>
+                                                    <span className="material-symbols-outlined text-primary">
+                                                        add_circle
+                                                    </span>
                                                 </button>
                                             ))
                                         ) : !searching ? (
                                             <div className="p-4 text-center">
-                                                <p className="text-sm text-muted-foreground">Sin resultados para “{query}”</p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {t(
+                                                        'fitness.nutrition.noResults',
+                                                        { query },
+                                                    )}
+                                                </p>
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        createFoodForm.setData('name', query);
+                                                        createFoodForm.setData(
+                                                            'name',
+                                                            query,
+                                                        );
                                                         setShowCreateFood(true);
                                                     }}
                                                     className="mt-2 text-xs font-bold text-primary hover:underline"
                                                 >
-                                                    Crear “{query}” como alimento
+                                                    {t(
+                                                        'fitness.nutrition.createAsFood',
+                                                        { query },
+                                                    )}
                                                 </button>
                                             </div>
                                         ) : null}
                                     </div>
                                 )}
                                 {selectedFood && (
-                                    <div className="rounded-lg bg-background border border-primary/20 p-3 flex justify-between items-center">
+                                    <div className="flex items-center justify-between rounded-lg border border-primary/20 bg-background p-3">
                                         <div>
-                                            <p className="text-sm font-bold text-foreground flex items-center gap-2">
+                                            <p className="flex items-center gap-2 text-sm font-bold text-foreground">
                                                 {selectedFood.name}
-                                                <span className="text-[10px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded font-black">SELECCIONADO</span>
+                                                <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
+                                                    {t(
+                                                        'fitness.nutrition.selected',
+                                                    )}
+                                                </span>
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {selectedFood.calories} kcal · P{selectedFood.protein} C{selectedFood.carbs} G{selectedFood.fats}
+                                                {selectedFood.calories} kcal ·{' '}
+                                                {t(
+                                                    'fitness.nutrition.macroCompact',
+                                                    {
+                                                        protein:
+                                                            selectedFood.protein,
+                                                        carbs: selectedFood.carbs,
+                                                        fats: selectedFood.fats,
+                                                    },
+                                                )}
                                             </p>
                                         </div>
                                         <button
@@ -703,156 +1227,263 @@ export default function Nutrition({ logs, currentDate }: Props) {
                                             }}
                                             className="text-xs text-muted-foreground hover:text-foreground"
                                         >
-                                            Cambiar
+                                            {t('fitness.nutrition.change')}
                                         </button>
                                     </div>
                                 )}
                                 <button
                                     type="button"
                                     onClick={() => setShowCreateFood(true)}
-                                    className="text-xs text-primary hover:underline text-left"
+                                    className="text-left text-xs text-primary hover:underline"
                                 >
-                                    ¿No lo encuentras? Crear alimento nuevo
+                                    {t('fitness.nutrition.notFound')}
                                 </button>
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="quantity">Cantidad (porciones)</Label>
+                                <Label htmlFor="quantity">
+                                    {t('fitness.nutrition.quantityLabel')}
+                                </Label>
                                 <Input
                                     id="quantity"
                                     type="number"
                                     step="0.1"
                                     min="0.1"
                                     value={form.data.quantity}
-                                    onChange={(e) => form.setData('quantity', parseFloat(e.target.value) || 0)}
-                                    className="bg-background border-border"
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'quantity',
+                                            parseFloat(e.target.value) || 0,
+                                        )
+                                    }
+                                    className="border-border bg-background"
                                     required
                                 />
                                 {selectedFood && (
                                     <p className="text-xs text-muted-foreground">
-                                        ≈ {Math.round(Number(selectedFood.calories) * form.data.quantity)} kcal ·{' '}
-                                        { (Number(selectedFood.protein) * form.data.quantity).toFixed(1)}g proteína
+                                        {t('fitness.nutrition.approxMacros', {
+                                            calories: Math.round(
+                                                Number(selectedFood.calories) *
+                                                    form.data.quantity,
+                                            ),
+                                            protein: (
+                                                Number(selectedFood.protein) *
+                                                form.data.quantity
+                                            ).toFixed(1),
+                                        })}
                                     </p>
                                 )}
                             </div>
 
-                            {form.errors.food_id && <p className="text-sm text-destructive">{form.errors.food_id}</p>}
-                            {form.errors.quantity && <p className="text-sm text-destructive">{form.errors.quantity}</p>}
+                            {form.errors.food_id && (
+                                <p className="text-sm text-destructive">
+                                    {form.errors.food_id}
+                                </p>
+                            )}
+                            {form.errors.quantity && (
+                                <p className="text-sm text-destructive">
+                                    {form.errors.quantity}
+                                </p>
+                            )}
 
                             <div className="flex justify-end gap-2 pt-2">
-                                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                                    Cancelar
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setDialogOpen(false)}
+                                >
+                                    {t('common.cancel')}
                                 </Button>
-                                <Button type="submit" disabled={!form.data.food_id || form.processing} className="bg-primary hover:bg-primary/90">
-                                    {form.processing ? 'Guardando...' : 'Añadir'}
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        !form.data.food_id || form.processing
+                                    }
+                                    className="bg-primary hover:bg-primary/90"
+                                >
+                                    {form.processing
+                                        ? t('fitness.nutrition.saving')
+                                        : t('fitness.nutrition.add')}
                                 </Button>
                             </div>
                         </form>
                     ) : (
                         <form onSubmit={handleCreateFood} className="space-y-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="new-name">Nombre *</Label>
+                                <Label htmlFor="new-name">
+                                    {t('fitness.nutrition.newName')}
+                                </Label>
                                 <Input
                                     id="new-name"
                                     value={createFoodForm.data.name}
-                                    onChange={(e) => createFoodForm.setData('name', e.target.value)}
-                                    placeholder="Ej: Pechuga de pollo"
-                                    className="bg-background border-border"
+                                    onChange={(e) =>
+                                        createFoodForm.setData(
+                                            'name',
+                                            e.target.value,
+                                        )
+                                    }
+                                    placeholder={t(
+                                        'fitness.nutrition.newNamePlaceholder',
+                                    )}
+                                    className="border-border bg-background"
                                     required
                                 />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="new-brand">Marca</Label>
+                                <Label htmlFor="new-brand">
+                                    {t('fitness.nutrition.brand')}
+                                </Label>
                                 <Input
                                     id="new-brand"
                                     value={createFoodForm.data.brand}
-                                    onChange={(e) => createFoodForm.setData('brand', e.target.value)}
-                                    placeholder="Opcional"
-                                    className="bg-background border-border"
+                                    onChange={(e) =>
+                                        createFoodForm.setData(
+                                            'brand',
+                                            e.target.value,
+                                        )
+                                    }
+                                    placeholder={t(
+                                        'fitness.nutrition.optional',
+                                    )}
+                                    className="border-border bg-background"
                                 />
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="new-cal">Calorías *</Label>
+                                    <Label htmlFor="new-cal">
+                                        {t('fitness.nutrition.caloriesLabel')}
+                                    </Label>
                                     <Input
                                         id="new-cal"
                                         type="number"
                                         min="0"
                                         value={createFoodForm.data.calories}
-                                        onChange={(e) => createFoodForm.setData('calories', e.target.value)}
-                                        className="bg-background border-border"
+                                        onChange={(e) =>
+                                            createFoodForm.setData(
+                                                'calories',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="border-border bg-background"
                                         required
                                     />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="new-serv">Porción (g/ml)</Label>
+                                    <Label htmlFor="new-serv">
+                                        {t('fitness.nutrition.servingLabel')}
+                                    </Label>
                                     <Input
                                         id="new-serv"
                                         type="number"
                                         min="0"
                                         step="0.1"
                                         value={createFoodForm.data.serving_size}
-                                        onChange={(e) => createFoodForm.setData('serving_size', e.target.value)}
-                                        className="bg-background border-border"
+                                        onChange={(e) =>
+                                            createFoodForm.setData(
+                                                'serving_size',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="border-border bg-background"
                                     />
                                 </div>
                             </div>
                             <div className="grid grid-cols-3 gap-3">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="new-pro">Proteína (g) *</Label>
+                                    <Label htmlFor="new-pro">
+                                        {t('fitness.nutrition.proteinLabel')}
+                                    </Label>
                                     <Input
                                         id="new-pro"
                                         type="number"
                                         min="0"
                                         step="0.1"
                                         value={createFoodForm.data.protein}
-                                        onChange={(e) => createFoodForm.setData('protein', e.target.value)}
-                                        className="bg-background border-border"
+                                        onChange={(e) =>
+                                            createFoodForm.setData(
+                                                'protein',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="border-border bg-background"
                                         required
                                     />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="new-carb">Carbos (g) *</Label>
+                                    <Label htmlFor="new-carb">
+                                        {t('fitness.nutrition.carbsLabel')}
+                                    </Label>
                                     <Input
                                         id="new-carb"
                                         type="number"
                                         min="0"
                                         step="0.1"
                                         value={createFoodForm.data.carbs}
-                                        onChange={(e) => createFoodForm.setData('carbs', e.target.value)}
-                                        className="bg-background border-border"
+                                        onChange={(e) =>
+                                            createFoodForm.setData(
+                                                'carbs',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="border-border bg-background"
                                         required
                                     />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="new-fat">Grasas (g) *</Label>
+                                    <Label htmlFor="new-fat">
+                                        {t('fitness.nutrition.fatsLabel')}
+                                    </Label>
                                     <Input
                                         id="new-fat"
                                         type="number"
                                         min="0"
                                         step="0.1"
                                         value={createFoodForm.data.fats}
-                                        onChange={(e) => createFoodForm.setData('fats', e.target.value)}
-                                        className="bg-background border-border"
+                                        onChange={(e) =>
+                                            createFoodForm.setData(
+                                                'fats',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="border-border bg-background"
                                         required
                                     />
                                 </div>
                             </div>
-                            {Object.entries(createFoodForm.errors).map(([k, v]) => (
-                                <p key={k} className="text-sm text-destructive">
-                                    {v as string}
-                                </p>
-                            ))}
+                            {Object.entries(createFoodForm.errors).map(
+                                ([k, v]) => (
+                                    <p
+                                        key={k}
+                                        className="text-sm text-destructive"
+                                    >
+                                        {v as string}
+                                    </p>
+                                ),
+                            )}
                             <div className="flex justify-between gap-2 pt-2">
-                                <Button type="button" variant="ghost" onClick={() => setShowCreateFood(false)}>
-                                    Volver a buscar
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setShowCreateFood(false)}
+                                >
+                                    {t('fitness.nutrition.backToSearch')}
                                 </Button>
                                 <div className="flex gap-2">
-                                    <Button type="button" variant="outline" onClick={() => setShowCreateFood(false)}>
-                                        Cancelar
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setShowCreateFood(false)}
+                                    >
+                                        {t('common.cancel')}
                                     </Button>
-                                    <Button type="submit" disabled={createFoodForm.processing} className="bg-primary hover:bg-primary/90">
-                                        {createFoodForm.processing ? 'Creando...' : 'Crear alimento'}
+                                    <Button
+                                        type="submit"
+                                        disabled={createFoodForm.processing}
+                                        className="bg-primary hover:bg-primary/90"
+                                    >
+                                        {createFoodForm.processing
+                                            ? t('fitness.nutrition.creating')
+                                            : t('fitness.nutrition.createFood')}
                                     </Button>
                                 </div>
                             </div>

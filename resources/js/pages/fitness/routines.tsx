@@ -1,5 +1,7 @@
 import { Head, Link, router, usePage, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 
 interface AiRoutine {
@@ -25,17 +27,36 @@ interface Routine {
     exercises: any[];
 }
 
+const DAY_KEYS: Record<string, TranslationKey> = {
+    Monday: 'fitness.routines.day.monday',
+    Tuesday: 'fitness.routines.day.tuesday',
+    Wednesday: 'fitness.routines.day.wednesday',
+    Thursday: 'fitness.routines.day.thursday',
+    Friday: 'fitness.routines.day.friday',
+    Saturday: 'fitness.routines.day.saturday',
+    Sunday: 'fitness.routines.day.sunday',
+};
+
 interface Props {
     routines: Routine[];
     exercises: any[];
 }
 
 export default function Routines({ routines, exercises }: Props) {
+    const { t } = useTranslation();
     const { auth } = usePage<SharedData>().props;
     const user = auth.user as unknown as AiEnabled;
     const aiEnabled = user?.ai_enabled ?? false;
 
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const days = [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+    ];
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     // AI Routine Builder state
@@ -47,13 +68,19 @@ export default function Routines({ routines, exercises }: Props) {
         name: '',
         focus: '',
         scheduled_date: '',
-        exercises: [] as any[]
+        exercises: [] as any[],
     });
 
     const handleAddExerciseRow = () => {
         setData('exercises', [
             ...data.exercises,
-            { name: '', target_sets: '', target_reps: '', target_weight: '', notes: '' }
+            {
+                name: '',
+                target_sets: '',
+                target_reps: '',
+                target_weight: '',
+                notes: '',
+            },
         ]);
     };
 
@@ -69,7 +96,7 @@ export default function Routines({ routines, exercises }: Props) {
 
         // Auto-fill details if existing exercise is selected
         if (field === 'name') {
-            const existingExercise = exercises.find(e => e.name === value);
+            const existingExercise = exercises.find((e) => e.name === value);
             if (existingExercise) {
                 newExercises[index].id = existingExercise.id;
             } else {
@@ -80,7 +107,9 @@ export default function Routines({ routines, exercises }: Props) {
         setData('exercises', newExercises);
     };
 
-    const [editingRoutineId, setEditingRoutineId] = useState<number | null>(null);
+    const [editingRoutineId, setEditingRoutineId] = useState<number | null>(
+        null,
+    );
 
     const handleEditRoutine = (routine: any) => {
         setEditingRoutineId(routine.id);
@@ -97,13 +126,13 @@ export default function Routines({ routines, exercises }: Props) {
                 notes: e.pivot?.notes || '',
                 muscle_group: e.muscle_group,
                 type: e.type,
-            }))
+            })),
         });
         setIsCreateModalOpen(true);
     };
 
     const handleDeleteRoutine = (routineId: number) => {
-        if (confirm('Are you sure you want to delete this routine?')) {
+        if (confirm(t('fitness.routines.confirmDelete'))) {
             router.delete(`/gym/routines/${routineId}`);
         }
     };
@@ -116,30 +145,33 @@ export default function Routines({ routines, exercises }: Props) {
                     setIsCreateModalOpen(false);
                     reset();
                     setEditingRoutineId(null);
-                }
+                },
             });
         } else {
             post('/fitness/routines', {
                 onSuccess: () => {
                     setIsCreateModalOpen(false);
                     reset();
-                }
+                },
             });
         }
     };
 
     // ... (rest of the component)
 
-
     const handleStartRoutine = (routineId: number) => {
-        router.post('/gym/workouts', {
-            routine_id: routineId,
-            started_at: new Date().toISOString()
-        }, {
-            onSuccess: () => {
-                router.visit('/fitness/gym');
-            }
-        });
+        router.post(
+            '/gym/workouts',
+            {
+                routine_id: routineId,
+                started_at: new Date().toISOString(),
+            },
+            {
+                onSuccess: () => {
+                    router.visit('/fitness/gym');
+                },
+            },
+        );
     };
 
     const fetchAiRoutine = async () => {
@@ -154,13 +186,15 @@ export default function Routines({ routines, exercises }: Props) {
                 if (data.routine) {
                     setAiRoutine(data.routine);
                 } else {
-                    setAiRoutineError(data.message || 'Could not generate a routine.');
+                    setAiRoutineError(
+                        data.message || t('fitness.routines.couldNotGenerate'),
+                    );
                 }
             } else {
-                setAiRoutineError('Failed to generate routine.');
+                setAiRoutineError(t('fitness.routines.failedGenerate'));
             }
         } catch {
-            setAiRoutineError('Network error. Please try again.');
+            setAiRoutineError(t('fitness.routines.networkError'));
         } finally {
             setLoadingAiRoutine(false);
         }
@@ -177,7 +211,7 @@ export default function Routines({ routines, exercises }: Props) {
                 target_reps: e.reps,
                 target_weight: '',
                 notes: e.notes || '',
-            }))
+            })),
         });
         setAiRoutine(null);
         setIsCreateModalOpen(true);
@@ -185,40 +219,61 @@ export default function Routines({ routines, exercises }: Props) {
 
     return (
         <>
-            <Head title="Workout Routines" />
+            <Head title={t('fitness.routines.metaTitle')} />
 
-            <div className="p-6 lg:p-10 max-w-7xl mx-auto h-full overflow-y-auto custom-scrollbar">
-                <header className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className="custom-scrollbar mx-auto h-full max-w-7xl overflow-y-auto p-6 lg:p-10">
+                <header className="mb-10 flex animate-in flex-col justify-between gap-6 duration-700 fade-in slide-in-from-bottom-4 md:flex-row md:items-end">
                     <div>
-                        <h1 className="text-4xl font-black text-foreground tracking-tight leading-none mb-3">Your Routines</h1>
-                        <p className="text-muted-foreground font-medium uppercase text-xs tracking-[0.2em]">Build and Schedule Your Training</p>
+                        <h1 className="mb-3 text-4xl leading-none font-black tracking-tight text-foreground">
+                            {t('fitness.routines.title')}
+                        </h1>
+                        <p className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
+                            {t('fitness.routines.subtitle')}
+                        </p>
                     </div>
                     <button
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 rounded-xl font-black text-sm transition-all shadow-lg hover:scale-105 active:scale-95 flex items-center gap-2"
+                        className="hover:bg-primary-hover flex items-center gap-2 rounded-xl bg-primary px-8 py-3 text-sm font-black text-primary-foreground shadow-lg transition-all hover:scale-105 active:scale-95"
                     >
-                        <span className="material-symbols-outlined font-black">add</span>
-                        Create New Routine
+                        <span className="material-symbols-outlined font-black">
+                            add
+                        </span>
+                        {t('fitness.routines.createNew')}
                     </button>
                 </header>
 
                 {/* AI Routine Builder */}
-                <div className="bg-card border border-border rounded-2xl p-6 mb-8">
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                            <span className="material-symbols-outlined">auto_awesome</span>
+                <div className="mb-8 rounded-2xl border border-border bg-card p-6">
+                    <div className="mb-4 flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                            <span className="material-symbols-outlined">
+                                auto_awesome
+                            </span>
                         </div>
                         <div>
-                            <h3 className="text-lg font-black text-foreground">AI Routine Builder</h3>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Generate a routine based on your workout history</p>
+                            <h3 className="text-lg font-black text-foreground">
+                                {t('fitness.routines.aiTitle')}
+                            </h3>
+                            <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                {t('fitness.routines.aiSubtitle')}
+                            </p>
                         </div>
                     </div>
 
                     {!aiEnabled ? (
-                        <div className="bg-background rounded-xl border border-border p-4 text-center">
-                            <span className="material-symbols-outlined text-muted-foreground/30 text-3xl mb-2 block">settings</span>
+                        <div className="rounded-xl border border-border bg-background p-4 text-center">
+                            <span className="material-symbols-outlined mb-2 block text-3xl text-muted-foreground/30">
+                                settings
+                            </span>
                             <p className="text-sm text-muted-foreground">
-                                AI not configured. Enable it in <a href="/settings/profile" className="text-primary underline">Settings</a>.
+                                {t('fitness.routines.aiNotConfigured')}{' '}
+                                <a
+                                    href="/settings/profile"
+                                    className="text-primary underline"
+                                >
+                                    {t('fitness.routines.settings')}
+                                </a>
+                                .
                             </p>
                         </div>
                     ) : (
@@ -228,74 +283,99 @@ export default function Routines({ routines, exercises }: Props) {
                                     type="button"
                                     onClick={fetchAiRoutine}
                                     disabled={loadingAiRoutine}
-                                    className="w-full bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary font-black text-sm py-3 rounded-xl transition-all flex items-center justify-center gap-2"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 py-3 text-sm font-black text-primary transition-all hover:bg-primary/20"
                                 >
                                     {loadingAiRoutine ? (
                                         <>
-                                            <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                                            Analyzing your workouts...
+                                            <span className="material-symbols-outlined animate-spin">
+                                                progress_activity
+                                            </span>
+                                            {t('fitness.routines.analyzing')}
                                         </>
                                     ) : (
                                         <>
-                                            <span className="material-symbols-outlined">fitness_center</span>
-                                            Generate Routine
+                                            <span className="material-symbols-outlined">
+                                                fitness_center
+                                            </span>
+                                            {t('fitness.routines.generate')}
                                         </>
                                     )}
                                 </button>
                             )}
 
                             {aiRoutineError && (
-                                <div className="bg-red-400/10 border border-red-400/20 rounded-xl p-4 text-center">
-                                    <p className="text-sm text-red-400">{aiRoutineError}</p>
+                                <div className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-center">
+                                    <p className="text-sm text-red-400">
+                                        {aiRoutineError}
+                                    </p>
                                     <button
                                         type="button"
                                         onClick={fetchAiRoutine}
                                         className="mt-2 text-xs font-bold text-primary hover:underline"
                                     >
-                                        Try Again
+                                        {t('fitness.routines.tryAgain')}
                                     </button>
                                 </div>
                             )}
 
                             {aiRoutine && (
-                                <div className="bg-background rounded-xl border border-primary/20 p-5">
-                                    <div className="flex items-center justify-between mb-3">
+                                <div className="rounded-xl border border-primary/20 bg-background p-5">
+                                    <div className="mb-3 flex items-center justify-between">
                                         <div>
-                                            <h4 className="text-lg font-black text-foreground">{aiRoutine.name}</h4>
-                                            <p className="text-xs text-muted-foreground font-medium uppercase tracking-tighter">{aiRoutine.focus}</p>
+                                            <h4 className="text-lg font-black text-foreground">
+                                                {aiRoutine.name}
+                                            </h4>
+                                            <p className="text-xs font-medium tracking-tighter text-muted-foreground uppercase">
+                                                {aiRoutine.focus}
+                                            </p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setAiRoutine(null)}
                                             className="text-xs text-muted-foreground hover:text-foreground"
                                         >
-                                            Clear
+                                            {t('fitness.routines.clear')}
                                         </button>
                                     </div>
-                                    <div className="space-y-2 mb-4">
+                                    <div className="mb-4 space-y-2">
                                         {aiRoutine.exercises.map((ex, idx) => (
-                                            <div key={idx} className="flex items-center gap-3 text-sm">
-                                                <span className="text-primary font-black">{idx + 1}.</span>
-                                                <span className="text-foreground font-bold flex-1">{ex.name}</span>
-                                                <span className="text-muted-foreground">{ex.sets} × {ex.reps}</span>
-                                                {ex.notes && <span className="text-muted-foreground text-xs">({ex.notes})</span>}
+                                            <div
+                                                key={idx}
+                                                className="flex items-center gap-3 text-sm"
+                                            >
+                                                <span className="font-black text-primary">
+                                                    {idx + 1}.
+                                                </span>
+                                                <span className="flex-1 font-bold text-foreground">
+                                                    {ex.name}
+                                                </span>
+                                                <span className="text-muted-foreground">
+                                                    {ex.sets} × {ex.reps}
+                                                </span>
+                                                {ex.notes && (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        ({ex.notes})
+                                                    </span>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
                                     <div className="flex gap-2">
                                         <button
                                             type="button"
-                                            onClick={() => handleUseAiRoutine(aiRoutine)}
-                                            className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground text-[10px] font-black uppercase tracking-widest py-2 rounded-lg border border-primary/20 transition-all"
+                                            onClick={() =>
+                                                handleUseAiRoutine(aiRoutine)
+                                            }
+                                            className="hover:bg-primary-hover flex-1 rounded-lg border border-primary/20 bg-primary py-2 text-[10px] font-black tracking-widest text-primary-foreground uppercase transition-all"
                                         >
-                                            Use This Routine
+                                            {t('fitness.routines.useThis')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={fetchAiRoutine}
-                                            className="bg-foreground/5 hover:bg-foreground/10 text-foreground text-[10px] font-black uppercase tracking-widest py-2 px-4 rounded-lg border border-border transition-all"
+                                            className="rounded-lg border border-border bg-foreground/5 px-4 py-2 text-[10px] font-black tracking-widest text-foreground uppercase transition-all hover:bg-foreground/10"
                                         >
-                                            Regenerate
+                                            {t('fitness.routines.regenerate')}
                                         </button>
                                     </div>
                                 </div>
@@ -304,57 +384,98 @@ export default function Routines({ routines, exercises }: Props) {
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-16">
+                <div className="mb-16 grid grid-cols-1 gap-8 lg:grid-cols-3">
                     {/* Weekly Schedule Overview */}
-                    <div className="lg:col-span-2 space-y-4">
-                        <h3 className="text-foreground font-bold text-xl mb-4 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-primary">calendar_month</span>
-                            Weekly Schedule
+                    <div className="space-y-4 lg:col-span-2">
+                        <h3 className="mb-4 flex items-center gap-2 text-xl font-bold text-foreground">
+                            <span className="material-symbols-outlined text-primary">
+                                calendar_month
+                            </span>
+                            {t('fitness.routines.weeklySchedule')}
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             {days.map((day) => {
-                                const routine = routines.find(r => r.scheduled_date === day);
+                                const routine = routines.find(
+                                    (r) => r.scheduled_date === day,
+                                );
                                 return (
-                                    <div key={day} className={`p-5 rounded-2xl border transition-all ${routine ? 'bg-card border-border shadow-md' : 'bg-background border-border/50 border-dashed'}`}>
-                                        <div className="flex justify-between items-start mb-3">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{day}</span>
+                                    <div
+                                        key={day}
+                                        className={`rounded-2xl border p-5 transition-all ${routine ? 'border-border bg-card shadow-md' : 'border-dashed border-border/50 bg-background'}`}
+                                    >
+                                        <div className="mb-3 flex items-start justify-between">
+                                            <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                                {t(DAY_KEYS[day])}
+                                            </span>
                                             {routine && (
-                                                <span className="bg-primary/10 text-primary text-[9px] font-black px-2 py-0.5 rounded border border-primary/20 uppercase">Scheduled</span>
+                                                <span className="rounded border border-primary/20 bg-primary/10 px-2 py-0.5 text-[9px] font-black text-primary uppercase">
+                                                    {t(
+                                                        'fitness.routines.scheduled',
+                                                    )}
+                                                </span>
                                             )}
                                         </div>
                                         {routine ? (
                                             <div>
-                                                <div className="flex justify-between items-start">
-                                                    <h4 className="text-lg font-bold text-foreground mb-1">{routine.name}</h4>
+                                                <div className="flex items-start justify-between">
+                                                    <h4 className="mb-1 text-lg font-bold text-foreground">
+                                                        {routine.name}
+                                                    </h4>
                                                     <div className="flex gap-1">
                                                         <button
-                                                            onClick={() => handleEditRoutine(routine)}
-                                                            className="p-1 hover:text-primary transition-colors text-muted-foreground"
+                                                            onClick={() =>
+                                                                handleEditRoutine(
+                                                                    routine,
+                                                                )
+                                                            }
+                                                            className="p-1 text-muted-foreground transition-colors hover:text-primary"
                                                         >
-                                                            <span className="material-symbols-outlined text-base">edit</span>
+                                                            <span className="material-symbols-outlined text-base">
+                                                                edit
+                                                            </span>
                                                         </button>
                                                         <button
-                                                            onClick={() => handleDeleteRoutine(routine.id)}
-                                                            className="p-1 hover:text-red-400 transition-colors text-muted-foreground"
+                                                            onClick={() =>
+                                                                handleDeleteRoutine(
+                                                                    routine.id,
+                                                                )
+                                                            }
+                                                            className="p-1 text-muted-foreground transition-colors hover:text-red-400"
                                                         >
-                                                            <span className="material-symbols-outlined text-base">delete</span>
+                                                            <span className="material-symbols-outlined text-base">
+                                                                delete
+                                                            </span>
                                                         </button>
                                                     </div>
                                                 </div>
-                                                <p className="text-xs text-muted-foreground font-medium mb-4">{routine.focus}</p>
+                                                <p className="mb-4 text-xs font-medium text-muted-foreground">
+                                                    {routine.focus}
+                                                </p>
                                                 <div className="flex gap-2">
                                                     <button
-                                                        onClick={() => handleStartRoutine(routine.id)}
-                                                        className="flex-1 bg-foreground/5 hover:bg-foreground/10 text-foreground text-[10px] font-black uppercase tracking-widest py-2 rounded-lg border border-border transition-all"
+                                                        onClick={() =>
+                                                            handleStartRoutine(
+                                                                routine.id,
+                                                            )
+                                                        }
+                                                        className="flex-1 rounded-lg border border-border bg-foreground/5 py-2 text-[10px] font-black tracking-widest text-foreground uppercase transition-all hover:bg-foreground/10"
                                                     >
-                                                        Start Today
+                                                        {t(
+                                                            'fitness.routines.startToday',
+                                                        )}
                                                     </button>
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="h-20 flex flex-col items-center justify-center text-center opacity-40">
-                                                <span className="material-symbols-outlined text-2xl mb-1">event_busy</span>
-                                                <p className="text-[10px] font-black uppercase tracking-widest">Rest Day</p>
+                                            <div className="flex h-20 flex-col items-center justify-center text-center opacity-40">
+                                                <span className="material-symbols-outlined mb-1 text-2xl">
+                                                    event_busy
+                                                </span>
+                                                <p className="text-[10px] font-black tracking-widest uppercase">
+                                                    {t(
+                                                        'fitness.routines.restDay',
+                                                    )}
+                                                </p>
                                             </div>
                                         )}
                                     </div>
@@ -365,46 +486,87 @@ export default function Routines({ routines, exercises }: Props) {
 
                     {/* All Routines List */}
                     <div className="space-y-6">
-                        <h3 className="text-foreground font-bold text-xl mb-4 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-primary">library_books</span>
-                            Routine Library
+                        <h3 className="mb-4 flex items-center gap-2 text-xl font-bold text-foreground">
+                            <span className="material-symbols-outlined text-primary">
+                                library_books
+                            </span>
+                            {t('fitness.routines.library')}
                         </h3>
                         <div className="space-y-4">
                             {routines.map((routine) => (
-                                <div key={routine.id} className="bg-card border border-border rounded-2xl p-5 hover:border-primary/50 transition-all group">
-                                    <h4 className="font-bold text-foreground mb-1 flex items-center justify-between">
+                                <div
+                                    key={routine.id}
+                                    className="group rounded-2xl border border-border bg-card p-5 transition-all hover:border-primary/50"
+                                >
+                                    <h4 className="mb-1 flex items-center justify-between font-bold text-foreground">
                                         {routine.name}
-                                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                                             <button
-                                                onClick={() => handleEditRoutine(routine)}
-                                                className="p-1 hover:text-primary transition-colors text-muted-foreground"
+                                                onClick={() =>
+                                                    handleEditRoutine(routine)
+                                                }
+                                                className="p-1 text-muted-foreground transition-colors hover:text-primary"
                                             >
-                                                <span className="material-symbols-outlined text-lg">edit</span>
+                                                <span className="material-symbols-outlined text-lg">
+                                                    edit
+                                                </span>
                                             </button>
                                             <button
-                                                onClick={() => handleDeleteRoutine(routine.id)}
-                                                className="p-1 hover:text-red-400 transition-colors text-muted-foreground"
+                                                onClick={() =>
+                                                    handleDeleteRoutine(
+                                                        routine.id,
+                                                    )
+                                                }
+                                                className="p-1 text-muted-foreground transition-colors hover:text-red-400"
                                             >
-                                                <span className="material-symbols-outlined text-lg">delete</span>
+                                                <span className="material-symbols-outlined text-lg">
+                                                    delete
+                                                </span>
                                             </button>
                                         </div>
                                     </h4>
-                                    <div className="flex items-center justify-between mb-4">
-                                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-tighter">{routine.focus}</p>
+                                    <div className="mb-4 flex items-center justify-between">
+                                        <p className="text-xs font-medium tracking-tighter text-muted-foreground uppercase">
+                                            {routine.focus}
+                                        </p>
                                         {routine.scheduled_date && (
-                                            <span className="bg-primary/10 text-primary text-[9px] font-black px-2 py-0.5 rounded border border-primary/20 uppercase">
-                                                {routine.scheduled_date.slice(0, 3)}
+                                            <span className="rounded border border-primary/20 bg-primary/10 px-2 py-0.5 text-[9px] font-black text-primary uppercase">
+                                                {DAY_KEYS[
+                                                    routine.scheduled_date
+                                                ]
+                                                    ? t(
+                                                          DAY_KEYS[
+                                                              routine
+                                                                  .scheduled_date
+                                                          ],
+                                                      ).slice(0, 3)
+                                                    : routine.scheduled_date.slice(
+                                                          0,
+                                                          3,
+                                                      )}
                                             </span>
                                         )}
                                     </div>
                                     <div className="flex items-center justify-between text-[10px] font-black text-muted-foreground">
-                                        <span>{routine.exercises.length} Exercises</span>
+                                        <span>
+                                            {t(
+                                                'fitness.routines.exercisesCount',
+                                                {
+                                                    count: routine.exercises
+                                                        .length,
+                                                },
+                                            )}
+                                        </span>
                                         <button
-                                            onClick={() => handleStartRoutine(routine.id)}
-                                            className="text-primary hover:underline flex items-center gap-1 group/btn"
+                                            onClick={() =>
+                                                handleStartRoutine(routine.id)
+                                            }
+                                            className="group/btn flex items-center gap-1 text-primary hover:underline"
                                         >
-                                            USE ROUTINE
-                                            <span className="material-symbols-outlined text-sm group-hover/btn:translate-x-1 transition-transform">arrow_forward</span>
+                                            {t('fitness.routines.useRoutine')}
+                                            <span className="material-symbols-outlined text-sm transition-transform group-hover/btn:translate-x-1">
+                                                arrow_forward
+                                            </span>
                                         </button>
                                     </div>
                                 </div>
@@ -415,11 +577,13 @@ export default function Routines({ routines, exercises }: Props) {
 
                 {/* Create Routine Modal */}
                 {isCreateModalOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-                        <div className="bg-background border border-border rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-300">
-                            <div className="p-6 border-b border-border flex items-center justify-between bg-card">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+                        <div className="flex max-h-[90vh] w-full max-w-4xl animate-in flex-col overflow-hidden rounded-3xl border border-border bg-background shadow-2xl duration-300 zoom-in-95 fade-in">
+                            <div className="flex items-center justify-between border-b border-border bg-card p-6">
                                 <h3 className="text-2xl font-black text-foreground">
-                                    {editingRoutineId ? 'Edit Routine' : 'Create New Routine'}
+                                    {editingRoutineId
+                                        ? t('fitness.routines.editTitle')
+                                        : t('fitness.routines.createTitle')}
                                 </h3>
                                 <button
                                     onClick={() => {
@@ -427,128 +591,234 @@ export default function Routines({ routines, exercises }: Props) {
                                         setEditingRoutineId(null);
                                         reset();
                                     }}
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
+                                    className="text-muted-foreground transition-colors hover:text-foreground"
                                 >
-                                    <span className="material-symbols-outlined">close</span>
+                                    <span className="material-symbols-outlined">
+                                        close
+                                    </span>
                                 </button>
                             </div>
 
-                            <form onSubmit={submit} className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <form
+                                onSubmit={submit}
+                                className="custom-scrollbar flex-1 overflow-y-auto p-6 md:p-8"
+                            >
+                                <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
                                     <div className="space-y-2">
-                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Routine Name</label>
+                                        <label className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                                            {t('fitness.routines.routineName')}
+                                        </label>
                                         <input
                                             type="text"
                                             value={data.name}
-                                            onChange={e => setData('name', e.target.value)}
-                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-foreground focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                                            placeholder="e.g. Chest & Triceps"
+                                            onChange={(e) =>
+                                                setData('name', e.target.value)
+                                            }
+                                            className="w-full rounded-xl border border-border bg-card px-4 py-3 text-foreground transition-all outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                                            placeholder={t(
+                                                'fitness.routines.routineNamePlaceholder',
+                                            )}
                                         />
-                                        {errors.name && <p className="text-red-400 text-xs mt-1">{errors.name}</p>}
+                                        {errors.name && (
+                                            <p className="mt-1 text-xs text-red-400">
+                                                {errors.name}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Focus</label>
+                                        <label className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                                            {t('fitness.routines.focus')}
+                                        </label>
                                         <input
                                             type="text"
                                             value={data.focus}
-                                            onChange={e => setData('focus', e.target.value)}
-                                            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-foreground focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
-                                            placeholder="e.g. Strength"
+                                            onChange={(e) =>
+                                                setData('focus', e.target.value)
+                                            }
+                                            className="w-full rounded-xl border border-border bg-card px-4 py-3 text-foreground transition-all outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                                            placeholder={t(
+                                                'fitness.routines.focusPlaceholder',
+                                            )}
                                         />
-                                        {errors.focus && <p className="text-red-400 text-xs mt-1">{errors.focus}</p>}
+                                        {errors.focus && (
+                                            <p className="mt-1 text-xs text-red-400">
+                                                {errors.focus}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="space-y-2 md:col-span-2">
-                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Scheduled Day</label>
-                                        <div className="grid grid-cols-4 md:grid-cols-7 gap-2">
-                                            {days.map(day => (
+                                        <label className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                                            {t('fitness.routines.scheduledDay')}
+                                        </label>
+                                        <div className="grid grid-cols-4 gap-2 md:grid-cols-7">
+                                            {days.map((day) => (
                                                 <button
                                                     key={day}
                                                     type="button"
-                                                    onClick={() => setData('scheduled_date', data.scheduled_date === day ? '' : day)}
-                                                    className={`px-2 py-2 rounded-lg text-xs font-bold border transition-all ${data.scheduled_date === day
-                                                            ? 'bg-primary text-primary-foreground border-primary'
-                                                            : 'bg-background text-muted-foreground border-border hover:border-primary/50'
-                                                        }`}
+                                                    onClick={() =>
+                                                        setData(
+                                                            'scheduled_date',
+                                                            data.scheduled_date ===
+                                                                day
+                                                                ? ''
+                                                                : day,
+                                                        )
+                                                    }
+                                                    className={`rounded-lg border px-2 py-2 text-xs font-bold transition-all ${
+                                                        data.scheduled_date ===
+                                                        day
+                                                            ? 'border-primary bg-primary text-primary-foreground'
+                                                            : 'border-border bg-background text-muted-foreground hover:border-primary/50'
+                                                    }`}
                                                 >
-                                                    {day.slice(0, 3)}
+                                                    {t(DAY_KEYS[day]).slice(
+                                                        0,
+                                                        3,
+                                                    )}
                                                 </button>
                                             ))}
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="space-y-4 mb-8">
+                                <div className="mb-8 space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Exercises</label>
+                                        <label className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                                            {t('fitness.routines.exercises')}
+                                        </label>
                                         <button
                                             type="button"
                                             onClick={handleAddExerciseRow}
-                                            className="text-xs font-bold text-primary hover:text-primary-hover flex items-center gap-1"
+                                            className="hover:text-primary-hover flex items-center gap-1 text-xs font-bold text-primary"
                                         >
-                                            <span className="material-symbols-outlined text-sm">add</span>
-                                            Add Exercise
+                                            <span className="material-symbols-outlined text-sm">
+                                                add
+                                            </span>
+                                            {t('fitness.routines.addExercise')}
                                         </button>
                                     </div>
 
                                     {data.exercises.map((exercise, index) => (
-                                        <div key={index} className="bg-card/50 border border-border rounded-xl p-4 animate-in fade-in slide-in-from-top-2">
-                                            <div className="flex justify-between items-start gap-4 mb-3">
+                                        <div
+                                            key={index}
+                                            className="animate-in rounded-xl border border-border bg-card/50 p-4 fade-in slide-in-from-top-2"
+                                        >
+                                            <div className="mb-3 flex items-start justify-between gap-4">
                                                 <div className="flex-1">
                                                     <input
                                                         type="text"
                                                         list={`exercises-list-${index}`}
                                                         value={exercise.name}
-                                                        onChange={e => handleExerciseChange(index, 'name', e.target.value)}
-                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:border-primary outline-none"
-                                                        placeholder="Exercise Name"
+                                                        onChange={(e) =>
+                                                            handleExerciseChange(
+                                                                index,
+                                                                'name',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
+                                                        placeholder={t(
+                                                            'fitness.routines.exerciseNamePlaceholder',
+                                                        )}
                                                     />
-                                                    <datalist id={`exercises-list-${index}`}>
-                                                        {exercises.map(e => <option key={e.id} value={e.name} />)}
+                                                    <datalist
+                                                        id={`exercises-list-${index}`}
+                                                    >
+                                                        {exercises.map((e) => (
+                                                            <option
+                                                                key={e.id}
+                                                                value={e.name}
+                                                            />
+                                                        ))}
                                                     </datalist>
                                                 </div>
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleRemoveExerciseRow(index)}
-                                                    className="text-red-400 hover:text-red-300 p-1"
+                                                    onClick={() =>
+                                                        handleRemoveExerciseRow(
+                                                            index,
+                                                        )
+                                                    }
+                                                    className="p-1 text-red-400 hover:text-red-300"
                                                 >
-                                                    <span className="material-symbols-outlined text-lg">delete</span>
+                                                    <span className="material-symbols-outlined text-lg">
+                                                        delete
+                                                    </span>
                                                 </button>
                                             </div>
-                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                                 <div>
                                                     <input
                                                         type="number"
-                                                        value={exercise.target_sets}
-                                                        onChange={e => handleExerciseChange(index, 'target_sets', e.target.value)}
-                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
-                                                        placeholder="Sets"
+                                                        value={
+                                                            exercise.target_sets
+                                                        }
+                                                        onChange={(e) =>
+                                                            handleExerciseChange(
+                                                                index,
+                                                                'target_sets',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
+                                                        placeholder={t(
+                                                            'fitness.routines.setsPlaceholder',
+                                                        )}
                                                     />
                                                 </div>
                                                 <div>
                                                     <input
                                                         type="text"
-                                                        value={exercise.target_reps}
-                                                        onChange={e => handleExerciseChange(index, 'target_reps', e.target.value)}
-                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
-                                                        placeholder="Reps (e.g. 8-12)"
+                                                        value={
+                                                            exercise.target_reps
+                                                        }
+                                                        onChange={(e) =>
+                                                            handleExerciseChange(
+                                                                index,
+                                                                'target_reps',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
+                                                        placeholder={t(
+                                                            'fitness.routines.repsPlaceholder',
+                                                        )}
                                                     />
                                                 </div>
                                                 <div>
                                                     <input
                                                         type="text"
-                                                        value={exercise.target_weight}
-                                                        onChange={e => handleExerciseChange(index, 'target_weight', e.target.value)}
-                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
-                                                        placeholder="Weight (kg)"
+                                                        value={
+                                                            exercise.target_weight
+                                                        }
+                                                        onChange={(e) =>
+                                                            handleExerciseChange(
+                                                                index,
+                                                                'target_weight',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
+                                                        placeholder={t(
+                                                            'fitness.routines.weightPlaceholder',
+                                                        )}
                                                     />
                                                 </div>
                                                 <div>
                                                     <input
                                                         type="text"
                                                         value={exercise.notes}
-                                                        onChange={e => handleExerciseChange(index, 'notes', e.target.value)}
-                                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:border-primary outline-none"
-                                                        placeholder="Notes"
+                                                        onChange={(e) =>
+                                                            handleExerciseChange(
+                                                                index,
+                                                                'notes',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
+                                                        placeholder={t(
+                                                            'fitness.routines.notesPlaceholder',
+                                                        )}
                                                     />
                                                 </div>
                                             </div>
@@ -556,21 +826,27 @@ export default function Routines({ routines, exercises }: Props) {
                                     ))}
 
                                     {data.exercises.length === 0 && (
-                                        <div className="text-center py-8 border-2 border-dashed border-border rounded-xl">
-                                            <p className="text-muted-foreground text-sm mb-2">No exercises added yet.</p>
+                                        <div className="rounded-xl border-2 border-dashed border-border py-8 text-center">
+                                            <p className="mb-2 text-sm text-muted-foreground">
+                                                {t(
+                                                    'fitness.routines.noExercises',
+                                                )}
+                                            </p>
                                             <button
                                                 type="button"
                                                 onClick={handleAddExerciseRow}
-                                                className="text-primary font-bold text-sm hover:underline"
+                                                className="text-sm font-bold text-primary hover:underline"
                                             >
-                                                Add your first exercise
+                                                {t(
+                                                    'fitness.routines.addFirstExercise',
+                                                )}
                                             </button>
                                         </div>
                                     )}
                                 </div>
                             </form>
 
-                            <div className="p-6 border-t border-border bg-card flex justify-end gap-3">
+                            <div className="flex justify-end gap-3 border-t border-border bg-card p-6">
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -578,16 +854,20 @@ export default function Routines({ routines, exercises }: Props) {
                                         setEditingRoutineId(null);
                                         reset();
                                     }}
-                                    className="px-6 py-2 rounded-xl font-bold text-muted-foreground hover:text-foreground transition-colors"
+                                    className="rounded-xl px-6 py-2 font-bold text-muted-foreground transition-colors hover:text-foreground"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     onClick={submit}
                                     disabled={processing}
-                                    className="bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-2 rounded-xl font-black transition-all shadow-lg hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="hover:bg-primary-hover rounded-xl bg-primary px-8 py-2 font-black text-primary-foreground shadow-lg transition-all hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {processing ? 'Saving...' : (editingRoutineId ? 'Update Routine' : 'Create Routine')}
+                                    {processing
+                                        ? t('fitness.routines.saving')
+                                        : editingRoutineId
+                                          ? t('fitness.routines.update')
+                                          : t('fitness.routines.create')}
                                 </button>
                             </div>
                         </div>
@@ -595,13 +875,16 @@ export default function Routines({ routines, exercises }: Props) {
                 )}
             </div>
 
-            <style dangerouslySetInnerHTML={{
-                __html: `
+            <style
+                dangerouslySetInnerHTML={{
+                    __html: `
                 .custom-scrollbar::-webkit-scrollbar { width: 4px; }
                 .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
                 .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
                 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--primary); }
-            `}} />
+            `,
+                }}
+            />
         </>
     );
 }
