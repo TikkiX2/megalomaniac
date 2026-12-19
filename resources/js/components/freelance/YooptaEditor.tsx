@@ -12,6 +12,7 @@ import Paragraph from '@yoopta/paragraph';
 import Toolbar, { DefaultToolbarRender } from '@yoopta/toolbar';
 import React, { useMemo, type ComponentProps } from 'react';
 import { normalizeYooptaValue } from '@/components/tasks/yoopta';
+import { useTranslation } from '@/lib/i18n';
 import type { YooptaBlock, YooptaValue } from '@/types/personal';
 
 // Styles - Yoopta v4 is headless, but we can add custom styles here if needed.
@@ -41,7 +42,9 @@ const TOOLS = {
 };
 
 type EditorValue = ComponentProps<typeof YooptaEditor>['value'];
-type EditorOnChange = NonNullable<ComponentProps<typeof YooptaEditor>['onChange']>;
+type EditorOnChange = NonNullable<
+    ComponentProps<typeof YooptaEditor>['onChange']
+>;
 
 interface RichTextEditorProps {
     value?: YooptaValue;
@@ -54,7 +57,9 @@ interface RichTextEditorProps {
  * Accepts Yoopta v4 block maps, legacy block lists and plain strings, and
  * returns a v4 block map with text nodes never null (React requires a node).
  */
-function sanitizeYooptaValue(value: YooptaValue | undefined): Record<string, YooptaBlock> | undefined {
+function sanitizeYooptaValue(
+    value: YooptaValue | undefined,
+): Record<string, YooptaBlock> | undefined {
     const normalized = normalizeYooptaValue(value);
 
     if (!normalized) return undefined;
@@ -80,13 +85,19 @@ function sanitizeYooptaValue(value: YooptaValue | undefined): Record<string, Yoo
     );
 }
 
-export default function RichTextEditor({ value, onChange, readOnly = false, className }: RichTextEditorProps) {
+export default function RichTextEditor({
+    value,
+    onChange,
+    readOnly = false,
+    className,
+}: RichTextEditorProps) {
+    const { t } = useTranslation();
     const editor = useMemo(() => createYooptaEditor(), []);
 
     const sanitizedValue = useMemo(() => sanitizeYooptaValue(value), [value]);
 
     return (
-        <div className={`yoopta-wrapper border rounded-md p-2 ${className}`}>
+        <div className={`yoopta-wrapper rounded-md border p-2 ${className}`}>
             <YooptaEditor
                 editor={editor}
                 plugins={plugins}
@@ -94,7 +105,7 @@ export default function RichTextEditor({ value, onChange, readOnly = false, clas
                 readOnly={readOnly}
                 value={sanitizedValue as EditorValue}
                 onChange={onChange as EditorOnChange}
-                placeholder="Escribe aquí..."
+                placeholder={t('freelance.editor.placeholder')}
                 width="100%"
             />
         </div>

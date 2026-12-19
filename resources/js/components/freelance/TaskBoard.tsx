@@ -30,10 +30,19 @@ import {
     GripVertical,
 } from 'lucide-react';
 import React, { useRef, useState } from 'react';
-import { store, destroy, move } from '@/actions/App/Http/Controllers/Freelance/ProjectTaskController';
+import {
+    store,
+    destroy,
+    move,
+} from '@/actions/App/Http/Controllers/Freelance/ProjectTaskController';
 import { update as updateTaskRoute } from '@/actions/App/Http/Controllers/Freelance/ProjectTaskController';
 import { boardCollisionDetection } from '@/components/tasks/collisionDetection';
-import { AddColumnButton, ColumnMenu, columnAccentClass, columnDotClass } from '@/components/tasks/ColumnManager';
+import {
+    AddColumnButton,
+    ColumnMenu,
+    columnAccentClass,
+    columnDotClass,
+} from '@/components/tasks/ColumnManager';
 import TaskDetailDialog from '@/components/tasks/TaskDetailDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,6 +73,8 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { csrfHeaders } from '@/lib/csrf';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { BoardColumn, YooptaValue } from '@/types/personal';
 
 interface Task {
@@ -90,7 +101,7 @@ const UNKNOWN_COLUMN: BoardColumn = {
     user_id: 0,
     project_id: null,
     key: '__unknown',
-    label: 'Sin columna',
+    label: '',
     color: 'slate',
     sort_order: 999,
     is_done: false,
@@ -105,13 +116,23 @@ const LEGACY_ALIASES: Record<string, number> = {
     'In Progress': 1,
     in_progress: 1,
     'En Progreso': 1,
-    'en_progreso': 1,
+    en_progreso: 1,
     Review: 1,
     Done: 2,
     Completada: 2,
     Completed: 2,
     done: 2,
     completada: 2,
+};
+
+const PRIORITY_KEYS: Record<string, TranslationKey> = {
+    Low: 'freelance.priority.low',
+    Baja: 'freelance.priority.low',
+    Normal: 'freelance.priority.normal',
+    High: 'freelance.priority.high',
+    Alta: 'freelance.priority.high',
+    Urgent: 'freelance.priority.urgent',
+    Urgente: 'freelance.priority.urgent',
 };
 
 function resolveColumnKey(status: string, columns: BoardColumn[]): string {
@@ -141,14 +162,23 @@ function isOverdue(task: Task): boolean {
     return due < today && !task.is_done;
 }
 
-function formatDueDate(due?: string | null): string {
-    if (!due) return 'Sin fecha';
+function formatDueDate(
+    due: string | null | undefined,
+    locale: 'es' | 'en',
+    emptyLabel: string,
+): string {
+    if (!due) return emptyLabel;
     const d = new Date(due);
-    if (isNaN(d.getTime())) return 'Sin fecha';
-    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+    if (isNaN(d.getTime())) return emptyLabel;
+    return d.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-ES', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+    });
 }
 
 export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
+    const { t } = useTranslation();
     const safeTasks = Array.isArray(tasks) ? tasks : [];
     const safeColumns = Array.isArray(columns) ? columns : [];
 
@@ -157,7 +187,8 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [boardTasks, setBoardTasks] = useState<Task[]>(safeTasks);
     const [syncedTasks, setSyncedTasks] = useState(tasks);
-    const [boardColumns, setBoardColumns] = useState<BoardColumn[]>(safeColumns);
+    const [boardColumns, setBoardColumns] =
+        useState<BoardColumn[]>(safeColumns);
     const [syncedColumns, setSyncedColumns] = useState(columns);
 
     const moveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -176,19 +207,27 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        }),
     );
 
-    const { data, setData, post, processing, errors, reset, transform } = useForm({
-        title: '',
-        description: '',
-        status: safeColumns[0]?.key ?? 'To Do',
-        priority: 'Normal' as string,
-        due_date: '',
-    });
+    const { data, setData, post, processing, errors, reset, transform } =
+        useForm({
+            title: '',
+            description: '',
+            status: safeColumns[0]?.key ?? 'To Do',
+            priority: 'Normal' as string,
+            due_date: '',
+        });
 
-    const hasUnknown = boardTasks.some((task) => resolveColumnKey(task.status, boardColumns) === UNKNOWN_COLUMN.key);
-    const renderedColumns = hasUnknown ? [...boardColumns, UNKNOWN_COLUMN] : boardColumns;
+    const hasUnknown = boardTasks.some(
+        (task) =>
+            resolveColumnKey(task.status, boardColumns) === UNKNOWN_COLUMN.key,
+    );
+    const renderedColumns = hasUnknown
+        ? [...boardColumns, UNKNOWN_COLUMN]
+        : boardColumns;
 
     const grouped: Record<string, Task[]> = {};
     renderedColumns.forEach((column) => {
@@ -198,9 +237,15 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
         grouped[resolveColumnKey(task.status, boardColumns)].push(task);
     });
 
-    const applyOptimisticMove = (taskId: number, targetKey: string, orderedIds: number[]) => {
+    const applyOptimisticMove = (
+        taskId: number,
+        targetKey: string,
+        orderedIds: number[],
+    ) => {
         setBoardTasks((prev) => {
-            const updated = prev.map((task) => (task.id === taskId ? { ...task, status: targetKey } : task));
+            const updated = prev.map((task) =>
+                task.id === taskId ? { ...task, status: targetKey } : task,
+            );
             const ordered = new Set(orderedIds);
             const others = updated.filter((task) => !ordered.has(task.id));
             const moved = orderedIds
@@ -210,7 +255,11 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
         });
     };
 
-    const persistMove = (taskId: number, status: string, orderedIds: number[]) => {
+    const persistMove = (
+        taskId: number,
+        status: string,
+        orderedIds: number[],
+    ) => {
         const chain = moveQueue.current
             .then(async () => {
                 const response = await fetch(move.url(taskId), {
@@ -224,7 +273,11 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                 });
 
                 if (!response.ok) {
-                    throw new Error(`No se pudo mover la tarea (${response.status})`);
+                    throw new Error(
+                        t('freelance.taskBoard.moveError', {
+                            status: response.status,
+                        }),
+                    );
                 }
             })
             .catch((error) => {
@@ -247,12 +300,14 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
     };
 
     const handleStatusChange = (task: Task, newStatus: string) => {
-        const targetIds = (grouped[newStatus] ?? []).filter((item) => item.id !== task.id).map((item) => item.id);
+        const targetIds = (grouped[newStatus] ?? [])
+            .filter((item) => item.id !== task.id)
+            .map((item) => item.id);
         moveTask(task, newStatus, [...targetIds, task.id]);
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('¿Eliminar esta tarea?')) {
+        if (confirm(t('freelance.taskBoard.deleteConfirm'))) {
             router.delete(destroy.url(id), { preserveScroll: true });
         }
     };
@@ -276,12 +331,16 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
 
     const handleDragStart = (event: DragStartEvent) => {
         draggingRef.current = true;
-        const task = boardTasks.find((item) => String(item.id) === String(event.active.id));
+        const task = boardTasks.find(
+            (item) => String(item.id) === String(event.active.id),
+        );
         if (task) setActiveTask(task);
     };
 
     const handleDragEnd = (event: DragEndEvent) => {
-        setTimeout(() => { draggingRef.current = false; }, 0);
+        setTimeout(() => {
+            draggingRef.current = false;
+        }, 0);
 
         const { active, over } = event;
         setActiveTask(null);
@@ -298,8 +357,12 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
         if (renderedColumns.some((column) => column.key === overId)) {
             overCol = overId;
         } else {
-            const overTask = boardTasks.find((item) => String(item.id) === overId);
-            overCol = overTask ? resolveColumnKey(overTask.status, boardColumns) : activeCol;
+            const overTask = boardTasks.find(
+                (item) => String(item.id) === overId,
+            );
+            overCol = overTask
+                ? resolveColumnKey(overTask.status, boardColumns)
+                : activeCol;
         }
 
         if (overCol === UNKNOWN_COLUMN.key) {
@@ -312,31 +375,59 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
             const oldIndex = colIds.indexOf(activeId);
             const newIndex = colIds.indexOf(overId);
             if (oldIndex === -1 || oldIndex === newIndex) return;
-            moveTask(task, overCol, arrayMove(colIds, oldIndex, newIndex).map(Number));
+            moveTask(
+                task,
+                overCol,
+                arrayMove(colIds, oldIndex, newIndex).map(Number),
+            );
         } else {
-            const overIndex = renderedColumns.some((column) => column.key === overId) ? colIds.length : colIds.indexOf(overId);
+            const overIndex = renderedColumns.some(
+                (column) => column.key === overId,
+            )
+                ? colIds.length
+                : colIds.indexOf(overId);
             const newTarget = [...colIds];
-            newTarget.splice(overIndex < 0 ? newTarget.length : overIndex, 0, activeId);
+            newTarget.splice(
+                overIndex < 0 ? newTarget.length : overIndex,
+                0,
+                activeId,
+            );
             moveTask(task, overCol, newTarget.map(Number));
         }
     };
 
-    const handleColumnCreated = (column: BoardColumn) => setBoardColumns((prev) => [...prev, column]);
+    const handleColumnCreated = (column: BoardColumn) =>
+        setBoardColumns((prev) => [...prev, column]);
     const handleColumnUpdated = (column: BoardColumn) =>
-        setBoardColumns((prev) => prev.map((item) => (item.id === column.id ? column : item)));
+        setBoardColumns((prev) =>
+            prev.map((item) => (item.id === column.id ? column : item)),
+        );
     const handleColumnReordered = (orderedIds: number[]) =>
-        setBoardColumns((prev) => orderedIds.map((id) => prev.find((item) => item.id === id)).filter((item): item is BoardColumn => Boolean(item)));
-    const handleColumnDeleted = (columnId: number, destinationKey: string | null) => {
+        setBoardColumns((prev) =>
+            orderedIds
+                .map((id) => prev.find((item) => item.id === id))
+                .filter((item): item is BoardColumn => Boolean(item)),
+        );
+    const handleColumnDeleted = (
+        columnId: number,
+        destinationKey: string | null,
+    ) => {
         const column = boardColumns.find((item) => item.id === columnId);
         if (!column) return;
 
-        const destination = destinationKey ? boardColumns.find((item) => item.key === destinationKey) : null;
+        const destination = destinationKey
+            ? boardColumns.find((item) => item.key === destinationKey)
+            : null;
 
         setBoardColumns((prev) => prev.filter((item) => item.id !== columnId));
         setBoardTasks((prev) =>
             prev.map((task) =>
                 task.status === column.key
-                    ? { ...task, status: destination?.key ?? task.status, is_done: destination?.is_done ?? task.is_done }
+                    ? {
+                          ...task,
+                          status: destination?.key ?? task.status,
+                          is_done: destination?.is_done ?? task.is_done,
+                      }
                     : task,
             ),
         );
@@ -349,114 +440,193 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-black tracking-tight text-foreground">Tablero Kanban</h2>
+                    <h2 className="text-xl font-black tracking-tight text-foreground">
+                        {t('freelance.taskBoard.title')}
+                    </h2>
                     {totalOverdue > 0 && (
-                        <Badge className="bg-destructive text-destructive-foreground border-destructive glow-primary gap-1">
+                        <Badge className="glow-primary gap-1 border-destructive bg-destructive text-destructive-foreground">
                             <AlertTriangle className="h-3 w-3" />
-                            {totalOverdue} vencida{totalOverdue > 1 ? 's' : ''}
+                            {totalOverdue === 1
+                                ? t('freelance.taskBoard.overdueOne')
+                                : t('freelance.taskBoard.overdueMany', {
+                                      count: totalOverdue,
+                                  })}
                         </Badge>
                     )}
                 </div>
                 <div className="flex items-center gap-2">
-                    <AddColumnButton projectId={project.id} onCreated={handleColumnCreated} />
+                    <AddColumnButton
+                        projectId={project.id}
+                        onCreated={handleColumnCreated}
+                    />
                     <Button
                         size="sm"
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 glow-primary font-bold"
+                        className="glow-primary bg-primary font-bold text-primary-foreground hover:bg-primary/90"
                         onClick={() => setOpen(true)}
                     >
-                        <Plus className="h-4 w-4" /> Nueva Tarea
+                        <Plus className="h-4 w-4" />{' '}
+                        {t('freelance.taskBoard.newTask')}
                     </Button>
                 </div>
             </div>
 
             {/* Dialog creación */}
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="bg-background border-border text-foreground sm:max-w-[480px]">
+                <DialogContent className="border-border bg-background text-foreground sm:max-w-[480px]">
                     <DialogHeader>
-                        <DialogTitle className="text-foreground">Nueva Tarea</DialogTitle>
+                        <DialogTitle className="text-foreground">
+                            {t('freelance.taskBoard.newTask')}
+                        </DialogTitle>
                         <DialogDescription className="text-muted-foreground">
-                            Crea una tarea para <span className="text-foreground font-bold">{project?.name ?? 'este proyecto'}</span>.
+                            {t('freelance.taskBoard.newTaskFor')}{' '}
+                            <span className="font-bold text-foreground">
+                                {project?.name ??
+                                    t('freelance.taskBoard.thisProject')}
+                            </span>
+                            {t('freelance.taskBoard.newTaskForSuffix')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={handleCreate} className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="task-title" className="text-muted-foreground">
-                                Título *
+                            <Label
+                                htmlFor="task-title"
+                                className="text-muted-foreground"
+                            >
+                                {t('freelance.taskBoard.titleLabel')}
                             </Label>
                             <Input
                                 id="task-title"
                                 value={data.title}
-                                onChange={(e) => setData('title', e.target.value)}
-                                placeholder="Ej. Diseñar landing page"
-                                className="bg-card border-border text-foreground placeholder:text-muted-foreground"
+                                onChange={(e) =>
+                                    setData('title', e.target.value)
+                                }
+                                placeholder={t(
+                                    'freelance.taskBoard.titlePlaceholder',
+                                )}
+                                className="border-border bg-card text-foreground placeholder:text-muted-foreground"
                                 required
                             />
-                            {errors.title && <p className="text-xs text-primary">{errors.title}</p>}
+                            {errors.title && (
+                                <p className="text-xs text-primary">
+                                    {errors.title}
+                                </p>
+                            )}
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="task-description" className="text-muted-foreground">
-                                Descripción
+                            <Label
+                                htmlFor="task-description"
+                                className="text-muted-foreground"
+                            >
+                                {t('freelance.taskBoard.descriptionLabel')}
                             </Label>
                             <Textarea
                                 id="task-description"
                                 value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
-                                placeholder="Detalles opcionales..."
-                                className="bg-card border-border text-foreground placeholder:text-muted-foreground min-h-[80px]"
+                                onChange={(e) =>
+                                    setData('description', e.target.value)
+                                }
+                                placeholder={t(
+                                    'freelance.taskBoard.descriptionPlaceholder',
+                                )}
+                                className="min-h-[80px] border-border bg-card text-foreground placeholder:text-muted-foreground"
                                 rows={3}
                             />
-                            {errors.description && <p className="text-xs text-primary">{errors.description}</p>}
+                            {errors.description && (
+                                <p className="text-xs text-primary">
+                                    {errors.description}
+                                </p>
+                            )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground">Estado *</Label>
-                                <Select value={data.status} onValueChange={(v) => setData('status', v)}>
-                                    <SelectTrigger className="bg-card border-border text-foreground">
+                                <Label className="text-muted-foreground">
+                                    {t('freelance.taskBoard.statusLabel')}
+                                </Label>
+                                <Select
+                                    value={data.status}
+                                    onValueChange={(v) => setData('status', v)}
+                                >
+                                    <SelectTrigger className="border-border bg-card text-foreground">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-card border-border text-foreground">
+                                    <SelectContent className="border-border bg-card text-foreground">
                                         {boardColumns.map((column) => (
-                                            <SelectItem key={column.key} value={column.key}>
+                                            <SelectItem
+                                                key={column.key}
+                                                value={column.key}
+                                            >
                                                 {column.label}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.status && <p className="text-xs text-primary">{errors.status}</p>}
+                                {errors.status && (
+                                    <p className="text-xs text-primary">
+                                        {errors.status}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
-                                <Label className="text-muted-foreground">Prioridad</Label>
-                                <Select value={data.priority} onValueChange={(v) => setData('priority', v)}>
-                                    <SelectTrigger className="bg-card border-border text-foreground">
+                                <Label className="text-muted-foreground">
+                                    {t('freelance.taskBoard.priorityLabel')}
+                                </Label>
+                                <Select
+                                    value={data.priority}
+                                    onValueChange={(v) =>
+                                        setData('priority', v)
+                                    }
+                                >
+                                    <SelectTrigger className="border-border bg-card text-foreground">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-card border-border text-foreground">
-                                        <SelectItem value="Low">Baja</SelectItem>
-                                        <SelectItem value="Normal">Normal</SelectItem>
-                                        <SelectItem value="High">Alta</SelectItem>
-                                        <SelectItem value="Urgent">Urgente</SelectItem>
+                                    <SelectContent className="border-border bg-card text-foreground">
+                                        <SelectItem value="Low">
+                                            {t('freelance.priority.low')}
+                                        </SelectItem>
+                                        <SelectItem value="Normal">
+                                            {t('freelance.priority.normal')}
+                                        </SelectItem>
+                                        <SelectItem value="High">
+                                            {t('freelance.priority.high')}
+                                        </SelectItem>
+                                        <SelectItem value="Urgent">
+                                            {t('freelance.priority.urgent')}
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
-                                {errors.priority && <p className="text-xs text-primary">{errors.priority}</p>}
+                                {errors.priority && (
+                                    <p className="text-xs text-primary">
+                                        {errors.priority}
+                                    </p>
+                                )}
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="task-due_date" className="text-muted-foreground">
-                                Fecha límite
+                            <Label
+                                htmlFor="task-due_date"
+                                className="text-muted-foreground"
+                            >
+                                {t('freelance.taskBoard.dueDateLabel')}
                             </Label>
                             <Input
                                 id="task-due_date"
                                 type="date"
                                 value={data.due_date}
-                                onChange={(e) => setData('due_date', e.target.value)}
-                                className="bg-card border-border text-foreground"
+                                onChange={(e) =>
+                                    setData('due_date', e.target.value)
+                                }
+                                className="border-border bg-card text-foreground"
                             />
-                            {errors.due_date && <p className="text-xs text-primary">{errors.due_date}</p>}
+                            {errors.due_date && (
+                                <p className="text-xs text-primary">
+                                    {errors.due_date}
+                                </p>
+                            )}
                         </div>
 
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -467,14 +637,16 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                                 className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                                 disabled={processing}
                             >
-                                Cancelar
+                                {t('common.cancel')}
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={processing || !data.title.trim()}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 font-black glow-primary"
+                                className="glow-primary bg-primary font-black text-primary-foreground hover:bg-primary/90"
                             >
-                                {processing ? 'Guardando…' : 'Crear tarea'}
+                                {processing
+                                    ? t('freelance.taskBoard.saving')
+                                    : t('freelance.taskBoard.createTask')}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -482,7 +654,14 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
             </Dialog>
 
             {/* Kanban grid */}
-            <DndContext sensors={sensors} collisionDetection={boardCollisionDetection(renderedColumns.map((column) => column.key))} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+            <DndContext
+                sensors={sensors}
+                collisionDetection={boardCollisionDetection(
+                    renderedColumns.map((column) => column.key),
+                )}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+            >
                 <div className="flex gap-4 overflow-x-auto pb-4">
                     {renderedColumns.map((col) => (
                         <DroppableColumn
@@ -508,8 +687,9 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
 
             {/* Leyenda overdue */}
             {totalOverdue > 0 && (
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-destructive inline-block" /> Vencida = fecha límite superada y no completada.
+                <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="inline-block h-2 w-2 rounded-full bg-destructive" />{' '}
+                    {t('freelance.taskBoard.overdueLegend')}
                 </p>
             )}
 
@@ -522,11 +702,23 @@ export default function TaskBoard({ project, tasks, columns }: TaskBoardProps) {
                 updateUrl={(taskId) => updateTaskRoute.url(taskId)}
                 deleteUrl={(taskId) => destroy.url(taskId)}
                 onSaved={(updated) => {
-                    setBoardTasks((prev) => prev.map((task) => (task.id === updated.id ? ({ ...task, ...updated } as unknown as Task) : task)));
-                    setSelectedTask((prev) => (prev && prev.id === updated.id ? ({ ...prev, ...updated } as unknown as Task) : prev));
+                    setBoardTasks((prev) =>
+                        prev.map((task) =>
+                            task.id === updated.id
+                                ? ({ ...task, ...updated } as unknown as Task)
+                                : task,
+                        ),
+                    );
+                    setSelectedTask((prev) =>
+                        prev && prev.id === updated.id
+                            ? ({ ...prev, ...updated } as unknown as Task)
+                            : prev,
+                    );
                 }}
                 onDeleted={(taskId) => {
-                    setBoardTasks((prev) => prev.filter((task) => task.id !== taskId));
+                    setBoardTasks((prev) =>
+                        prev.filter((task) => task.id !== taskId),
+                    );
                     setSelectedTask(null);
                 }}
             />
@@ -557,6 +749,7 @@ function DroppableColumn({
     onColumnDeleted: (columnId: number, destinationKey: string | null) => void;
     onColumnReordered: (orderedIds: number[]) => void;
 }) {
+    const { t } = useTranslation();
     const { setNodeRef, isOver } = useDroppable({ id: col.key });
     const taskIds = tasks.map((task) => String(task.id));
     const isUnknown = col.key === UNKNOWN_COLUMN.key;
@@ -565,23 +758,33 @@ function DroppableColumn({
     return (
         <div
             ref={setNodeRef}
-            className={`flex w-[320px] shrink-0 flex-col rounded-xl border overflow-hidden transition-colors ${
-                isOver ? 'border-primary/50 bg-primary/5' : 'border-border bg-background'
+            className={`flex w-[320px] shrink-0 flex-col overflow-hidden rounded-xl border transition-colors ${
+                isOver
+                    ? 'border-primary/50 bg-primary/5'
+                    : 'border-border bg-background'
             }`}
         >
             {/* Col header */}
-            <div className={`flex items-center justify-between px-4 py-3 bg-card border-b border-border ${columnAccentClass(col.color)} border-l-2`}>
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${columnDotClass(col.color)} shadow-[0_0_8px_currentColor]`} />
-                    <h3 className="truncate text-[11px] font-black uppercase tracking-widest text-foreground">{col.label}</h3>
+            <div
+                className={`flex items-center justify-between border-b border-border bg-card px-4 py-3 ${columnAccentClass(col.color)} border-l-2`}
+            >
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${columnDotClass(col.color)} shadow-[0_0_8px_currentColor]`}
+                    />
+                    <h3 className="truncate text-[11px] font-black tracking-widest text-foreground uppercase">
+                        {isUnknown
+                            ? t('freelance.taskBoard.unknownColumn')
+                            : col.label}
+                    </h3>
                     {overdueInCol > 0 && !col.is_done && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-destructive text-destructive-foreground px-1.5 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-black tracking-wider text-destructive-foreground uppercase">
                             <Clock className="h-3 w-3" /> {overdueInCol}
                         </span>
                     )}
                 </div>
                 <div className="flex items-center gap-1">
-                    <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-full bg-muted border border-border text-xs font-black text-muted-foreground">
+                    <span className="inline-flex h-6 min-w-[28px] items-center justify-center rounded-full border border-border bg-muted px-2 text-xs font-black text-muted-foreground">
                         {tasks.length}
                     </span>
                     {!isUnknown && (
@@ -598,8 +801,11 @@ function DroppableColumn({
             </div>
 
             {/* Col body */}
-            <div className="flex flex-col gap-3 p-3 min-h-[420px] bg-background">
-                <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
+            <div className="flex min-h-[420px] flex-col gap-3 bg-background p-3">
+                <SortableContext
+                    items={taskIds}
+                    strategy={verticalListSortingStrategy}
+                >
                     {tasks.map((task) => (
                         <TaskCard
                             key={task.id}
@@ -614,9 +820,13 @@ function DroppableColumn({
                     ))}
                 </SortableContext>
                 {tasks.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-10 px-4 rounded-lg border border-dashed border-border bg-card/40">
-                        <p className="text-xs font-medium text-muted-foreground italic">Sin tareas</p>
-                        <p className="text-[10px] text-muted-foreground/60 mt-1">Arrastra o mueve con el menú</p>
+                    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card/40 px-4 py-10">
+                        <p className="text-xs font-medium text-muted-foreground italic">
+                            {t('freelance.taskBoard.noTasks')}
+                        </p>
+                        <p className="mt-1 text-[10px] text-muted-foreground/60">
+                            {t('freelance.taskBoard.dragHint')}
+                        </p>
                     </div>
                 )}
             </div>
@@ -641,7 +851,15 @@ function TaskCard({
     onOpen: () => void;
     isOverdue: boolean;
 }) {
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    const { t, locale } = useTranslation();
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({
         id: String(task.id),
         data: { type: 'task', task },
     });
@@ -662,16 +880,21 @@ function TaskCard({
         Baja: 'text-muted-foreground bg-background border-border',
     };
 
-    const currentIdx = columns.findIndex((column) => column.key === resolveColumnKey(task.status, columns));
+    const currentIdx = columns.findIndex(
+        (column) => column.key === resolveColumnKey(task.status, columns),
+    );
     const currentCol = currentIdx >= 0 ? columns[currentIdx] : null;
     const prevCol = currentIdx > 0 ? columns[currentIdx - 1] : null;
-    const nextCol = currentIdx >= 0 && currentIdx < columns.length - 1 ? columns[currentIdx + 1] : null;
+    const nextCol =
+        currentIdx >= 0 && currentIdx < columns.length - 1
+            ? columns[currentIdx + 1]
+            : null;
 
     return (
         <Card
             ref={setNodeRef}
             style={style}
-            className="bg-card border-border shadow-sm hover:glow-primary-lg hover:border-primary/20 transition-all group cursor-grab active:cursor-grabbing"
+            className="hover:glow-primary-lg group cursor-grab border-border bg-card shadow-sm transition-all hover:border-primary/20 active:cursor-grabbing"
             {...attributes}
             {...listeners}
             onClick={() => {
@@ -680,22 +903,29 @@ function TaskCard({
                 }
             }}
         >
-            <CardContent className="p-3 space-y-3">
+            <CardContent className="space-y-3 p-3">
                 {/* Title row with grip + dropdown */}
-                <div className="flex justify-between items-start gap-2">
-                    <div className="flex items-start gap-2 flex-1 min-w-0">
-                        <span aria-hidden="true" className="mt-0.5 shrink-0 text-muted-foreground/60">
+                <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-start gap-2">
+                        <span
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0 text-muted-foreground/60"
+                        >
                             <GripVertical className="h-3.5 w-3.5" />
                         </span>
-                        <h4 className="font-semibold text-sm leading-tight text-foreground line-clamp-2">{task.title}</h4>
+                        <h4 className="line-clamp-2 text-sm leading-tight font-semibold text-foreground">
+                            {task.title}
+                        </h4>
                     </div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground hover:bg-foreground/5 opacity-60 group-hover:opacity-100 transition-opacity"
-                                aria-label="Mover tarea"
+                                className="h-7 w-7 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100 hover:bg-foreground/5 hover:text-foreground"
+                                aria-label={t(
+                                    'freelance.taskBoard.moveTaskAria',
+                                )}
                                 onPointerDown={(e) => e.stopPropagation()}
                                 onKeyDown={(e) => e.stopPropagation()}
                                 onClick={(e) => e.stopPropagation()}
@@ -703,63 +933,91 @@ function TaskCard({
                                 <MoreHorizontal className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-card border-border text-foreground min-w-[180px]">
+                        <DropdownMenuContent
+                            align="end"
+                            className="min-w-[180px] border-border bg-card text-foreground"
+                        >
                             {columns
-                                .filter((column) => column.key !== resolveColumnKey(task.status, columns))
+                                .filter(
+                                    (column) =>
+                                        column.key !==
+                                        resolveColumnKey(task.status, columns),
+                                )
                                 .map((column) => (
                                     <DropdownMenuItem
                                         key={column.key}
-                                        onClick={() => onStatusChange(task, column.key)}
-                                        className="focus:bg-foreground/5 focus:text-foreground cursor-pointer"
+                                        onClick={() =>
+                                            onStatusChange(task, column.key)
+                                        }
+                                        className="cursor-pointer focus:bg-foreground/5 focus:text-foreground"
                                     >
-                                        <span className={`h-2 w-2 rounded-full ${columnDotClass(column.color)} mr-2`} />
-                                        Mover a {column.label}
+                                        <span
+                                            className={`h-2 w-2 rounded-full ${columnDotClass(column.color)} mr-2`}
+                                        />
+                                        {t('freelance.taskBoard.moveTo', {
+                                            column: column.label,
+                                        })}
                                     </DropdownMenuItem>
                                 ))}
                             <DropdownMenuSeparator className="bg-muted" />
                             <DropdownMenuItem
-                                className="text-primary focus:text-primary focus:bg-primary/10 cursor-pointer"
+                                className="cursor-pointer text-primary focus:bg-primary/10 focus:text-primary"
                                 onClick={onDelete}
                             >
-                                Eliminar
+                                {t('common.delete')}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
 
                 {/* Badges: priority + overdue + tags */}
-                <div className="flex flex-wrap gap-1.5 items-center pl-5">
+                <div className="flex flex-wrap items-center gap-1.5 pl-5">
                     {task.priority && (
                         <Badge
                             variant="outline"
-                            className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0 h-5 border ${priorityMap[task.priority] ?? 'text-muted-foreground bg-muted border-border'}`}
+                            className={`h-5 border px-1.5 py-0 text-[10px] font-black tracking-wider uppercase ${priorityMap[task.priority] ?? 'border-border bg-muted text-muted-foreground'}`}
                         >
-                            {task.priority}
+                            {PRIORITY_KEYS[task.priority]
+                                ? t(PRIORITY_KEYS[task.priority])
+                                : task.priority}
                         </Badge>
                     )}
                     {isOverdue && (
-                        <Badge className="bg-destructive text-destructive-foreground border-destructive text-[10px] font-black uppercase tracking-wider h-5 gap-1 shadow-[0_0_8px_rgba(153,27,27,0.5)]">
-                            <AlertTriangle className="h-3 w-3" /> Vencida
+                        <Badge className="h-5 gap-1 border-destructive bg-destructive text-[10px] font-black tracking-wider text-destructive-foreground uppercase shadow-[0_0_8px_rgba(153,27,27,0.5)]">
+                            <AlertTriangle className="h-3 w-3" />{' '}
+                            {t('freelance.taskBoard.overdueBadge')}
                         </Badge>
                     )}
                     {task.tags?.slice(0, 3).map((tag) => (
-                        <Badge key={tag} variant="secondary" className="bg-background border border-border text-muted-foreground text-[10px] px-1.5 h-5 font-medium">
+                        <Badge
+                            key={tag}
+                            variant="secondary"
+                            className="h-5 border border-border bg-background px-1.5 text-[10px] font-medium text-muted-foreground"
+                        >
                             {tag}
                         </Badge>
                     ))}
                     {task.tags && task.tags.length > 3 && (
-                        <span className="text-[10px] text-muted-foreground">+{task.tags.length - 3}</span>
+                        <span className="text-[10px] text-muted-foreground">
+                            +{task.tags.length - 3}
+                        </span>
                     )}
                 </div>
 
                 {/* Meta row */}
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground pl-5">
-                    <span className={`flex items-center gap-1 ${isOverdue ? 'text-primary font-bold' : ''}`}>
+                <div className="flex items-center justify-between pl-5 text-[11px] text-muted-foreground">
+                    <span
+                        className={`flex items-center gap-1 ${isOverdue ? 'font-bold text-primary' : ''}`}
+                    >
                         <Calendar className="h-3 w-3" />
-                        {formatDueDate(task.due_date)}
+                        {formatDueDate(
+                            task.due_date,
+                            locale,
+                            t('freelance.common.noDate'),
+                        )}
                     </span>
                     {task.responsible && (
-                        <span className="flex items-center gap-1 max-w-[110px] truncate">
+                        <span className="flex max-w-[110px] items-center gap-1 truncate">
                             <User className="h-3 w-3 shrink-0" />
                             <span className="truncate">{task.responsible}</span>
                         </span>
@@ -772,11 +1030,16 @@ function TaskCard({
                         <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 flex-1 bg-background border-border text-muted-foreground hover:bg-foreground/5 hover:text-foreground hover:border-border text-[11px] font-bold"
-                            onClick={(e) => { e.stopPropagation(); onStatusChange(task, prevCol.key); }}
+                            className="h-7 flex-1 border-border bg-background text-[11px] font-bold text-muted-foreground hover:border-border hover:bg-foreground/5 hover:text-foreground"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onStatusChange(task, prevCol.key);
+                            }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
-                            aria-label={`Mover a ${prevCol.label}`}
+                            aria-label={t('freelance.taskBoard.moveTo', {
+                                column: prevCol.label,
+                            })}
                         >
                             <ChevronLeft className="h-3 w-3" /> {prevCol.label}
                         </Button>
@@ -786,17 +1049,26 @@ function TaskCard({
                     {nextCol ? (
                         <Button
                             size="sm"
-                            className="h-7 flex-1 bg-primary text-primary-foreground hover:bg-primary/90 glow-primary text-[11px] font-black"
-                            onClick={(e) => { e.stopPropagation(); onStatusChange(task, nextCol.key); }}
+                            className="glow-primary h-7 flex-1 bg-primary text-[11px] font-black text-primary-foreground hover:bg-primary/90"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onStatusChange(task, nextCol.key);
+                            }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
-                            aria-label={`Mover a ${nextCol.label}`}
+                            aria-label={t('freelance.taskBoard.moveTo', {
+                                column: nextCol.label,
+                            })}
                         >
                             {nextCol.label} <ChevronRight className="h-3 w-3" />
                         </Button>
                     ) : (
-                        <Badge variant="outline" className={`flex-1 justify-center h-7 text-[10px] font-black uppercase tracking-wider ${currentCol?.is_done ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-muted border-border text-muted-foreground'}`}>
-                            {currentCol?.is_done ? '✓ ' : ''}{currentCol?.label ?? '—'}
+                        <Badge
+                            variant="outline"
+                            className={`h-7 flex-1 justify-center text-[10px] font-black tracking-wider uppercase ${currentCol?.is_done ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' : 'border-border bg-muted text-muted-foreground'}`}
+                        >
+                            {currentCol?.is_done ? '✓ ' : ''}
+                            {currentCol?.label ?? '—'}
                         </Badge>
                     )}
                 </div>
@@ -806,6 +1078,7 @@ function TaskCard({
 }
 
 function TaskOverlay({ task }: { task: Task }) {
+    const { t } = useTranslation();
     const priorityMap: Record<string, string> = {
         High: 'text-primary bg-primary/10 border-primary/20',
         Alta: 'text-primary bg-primary/10 border-primary/20',
@@ -814,20 +1087,31 @@ function TaskOverlay({ task }: { task: Task }) {
     };
 
     return (
-        <Card className="bg-card border-primary/50 shadow-2xl rotate-2 opacity-90 w-[280px]">
-            <CardContent className="p-3 space-y-2">
+        <Card className="w-[280px] rotate-2 border-primary/50 bg-card opacity-90 shadow-2xl">
+            <CardContent className="space-y-2 p-3">
                 <div className="flex items-center gap-2">
                     <GripVertical className="h-3.5 w-3.5 text-primary" />
-                    <p className="font-semibold text-sm leading-tight text-foreground">{task.title}</p>
+                    <p className="text-sm leading-tight font-semibold text-foreground">
+                        {task.title}
+                    </p>
                 </div>
-                <div className="flex gap-1.5 flex-wrap pl-5">
+                <div className="flex flex-wrap gap-1.5 pl-5">
                     {task.priority && (
-                        <Badge variant="outline" className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0 h-5 border ${priorityMap[task.priority] ?? 'text-muted-foreground bg-muted border-border'}`}>
-                            {task.priority}
+                        <Badge
+                            variant="outline"
+                            className={`h-5 border px-1.5 py-0 text-[10px] font-black tracking-wider uppercase ${priorityMap[task.priority] ?? 'border-border bg-muted text-muted-foreground'}`}
+                        >
+                            {PRIORITY_KEYS[task.priority]
+                                ? t(PRIORITY_KEYS[task.priority])
+                                : task.priority}
                         </Badge>
                     )}
                     {task.tags?.slice(0, 2).map((tag) => (
-                        <Badge key={tag} variant="secondary" className="bg-background border border-border text-muted-foreground text-[10px] px-1.5 h-5 font-medium">
+                        <Badge
+                            key={tag}
+                            variant="secondary"
+                            className="h-5 border border-border bg-background px-1.5 text-[10px] font-medium text-muted-foreground"
+                        >
                             {tag}
                         </Badge>
                     ))}

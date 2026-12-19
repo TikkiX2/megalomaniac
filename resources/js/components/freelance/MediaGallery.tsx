@@ -3,6 +3,7 @@ import { FileIcon, UploadCloud, X, Download } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface MediaGalleryProps {
@@ -20,8 +21,9 @@ export default function MediaGallery({
     uploadUrl,
     deleteUrl,
     downloadUrl,
-    readOnly = false
+    readOnly = false,
 }: MediaGalleryProps) {
+    const { t } = useTranslation();
     const [uploading, setUploading] = useState(false);
 
     const onDrop = useCallback(
@@ -61,11 +63,14 @@ export default function MediaGallery({
         [onUpload, uploadUrl],
     );
 
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, disabled: readOnly });
+    const { getRootProps, getInputProps, isDragActive } = useDropzone({
+        onDrop,
+        disabled: readOnly,
+    });
 
     const handleDelete = (file: any) => {
         if (!deleteUrl) return;
-        if (confirm('¿Estás seguro de eliminar este archivo?')) {
+        if (confirm(t('freelance.media.deleteConfirm'))) {
             router.delete(deleteUrl.replace('__ID__', String(file.id)), {
                 preserveScroll: true,
             });
@@ -83,45 +88,57 @@ export default function MediaGallery({
                 <div
                     {...getRootProps()}
                     className={cn(
-                        "group relative grid w-full cursor-pointer place-items-center rounded-lg border-2 border-dashed border-border bg-background px-5 py-10 text-center transition hover:bg-card/50 hover:border-primary/30",
-                        isDragActive && "border-primary/50 bg-card",
-                        uploading && "pointer-events-none opacity-60"
+                        'group relative grid w-full cursor-pointer place-items-center rounded-lg border-2 border-dashed border-border bg-background px-5 py-10 text-center transition hover:border-primary/30 hover:bg-card/50',
+                        isDragActive && 'border-primary/50 bg-card',
+                        uploading && 'pointer-events-none opacity-60',
                     )}
                 >
                     <input {...getInputProps()} />
                     <UploadCloud className="mb-2 h-7 w-7 text-muted-foreground" />
                     <div className="text-sm font-medium text-muted-foreground">
-                        {uploading ? "Subiendo..." : isDragActive ? "Suelta los archivos aquí" : "Arrastra archivos aquí o haz clic para subir"}
+                        {uploading
+                            ? t('freelance.media.uploading')
+                            : isDragActive
+                              ? t('freelance.media.dropActive')
+                              : t('freelance.media.dropPrompt')}
                     </div>
-                    <p className="text-[11px] text-muted-foreground/60 mt-1">Backend espera `file` singular (ProjectController@uploadFile) — 1 archivo por request.</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground/60">
+                        {t('freelance.media.backendNote')}
+                    </p>
                 </div>
             )}
 
             {files.length > 0 && (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {files.map((file) => (
-                        <div key={file.id} className="relative aspect-square rounded-md border border-border bg-card p-2 group overflow-hidden">
+                        <div
+                            key={file.id}
+                            className="group relative aspect-square overflow-hidden rounded-md border border-border bg-card p-2"
+                        >
                             <div className="flex h-full w-full flex-col items-center justify-center gap-2">
                                 {file.mime_type?.startsWith('image/') ? (
                                     <img
                                         src={file.original_url}
                                         alt={file.file_name}
-                                        className="h-full w-full object-cover rounded-sm absolute inset-0 z-0 opacity-80 group-hover:opacity-100 transition-opacity"
+                                        className="absolute inset-0 z-0 h-full w-full rounded-sm object-cover opacity-80 transition-opacity group-hover:opacity-100"
                                     />
                                 ) : (
-                                    <FileIcon className="h-8 w-8 text-muted-foreground z-10" />
+                                    <FileIcon className="z-10 h-8 w-8 text-muted-foreground" />
                                 )}
-                                <div className="z-10 bg-background/80 p-1 rounded w-full text-center truncate text-xs font-medium text-foreground border border-border">
+                                <div className="z-10 w-full truncate rounded border border-border bg-background/80 p-1 text-center text-xs font-medium text-foreground">
                                     {file.file_name}
                                 </div>
                             </div>
 
-                            <div className="absolute top-1 right-1 flex gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute top-1 right-1 z-20 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                                 <Button
                                     variant="secondary"
                                     size="icon"
-                                    className="h-6 w-6 bg-background border border-border text-foreground hover:bg-foreground/10"
-                                    onClick={(e) => { e.stopPropagation(); handleDownload(file); }}
+                                    className="h-6 w-6 border border-border bg-background text-foreground hover:bg-foreground/10"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDownload(file);
+                                    }}
                                 >
                                     <Download className="h-3 w-3" />
                                 </Button>
@@ -130,7 +147,10 @@ export default function MediaGallery({
                                         variant="destructive"
                                         size="icon"
                                         className="h-6 w-6"
-                                        onClick={(e) => { e.stopPropagation(); handleDelete(file); }}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDelete(file);
+                                        }}
                                     >
                                         <X className="h-3 w-3" />
                                     </Button>
