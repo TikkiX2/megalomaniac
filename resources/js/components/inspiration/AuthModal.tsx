@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslation } from '@/lib/i18n';
 import inspiration from '@/routes/inspiration';
 
 /**
@@ -30,6 +31,7 @@ export default function AuthModal({
     hasAuth: boolean;
     onClose: () => void;
 }) {
+    const { t } = useTranslation();
     const [method, setMethod] = useState<'cookie' | 'login'>('cookie');
     const [cookie, setCookie] = useState('');
     const [email, setEmail] = useState('');
@@ -45,20 +47,21 @@ export default function AuthModal({
         const payload =
             method === 'cookie'
                 ? { method: 'cookie', cookie }
-                : { method: 'login', email, password, acknowledged_login: accepted };
+                : {
+                      method: 'login',
+                      email,
+                      password,
+                      acknowledged_login: accepted,
+                  };
 
-        router.post(
-            inspiration.sources.auth.store.url(sourceKey),
-            payload,
-            {
-                preserveScroll: true,
-                onSuccess: () => onClose(),
-                onError: (errors) => {
-                    setMessage(errors.message ?? 'No se pudo guardar la credencial.');
-                    setSaving(false);
-                },
+        router.post(inspiration.sources.auth.store.url(sourceKey), payload, {
+            preserveScroll: true,
+            onSuccess: () => onClose(),
+            onError: (errors) => {
+                setMessage(errors.message ?? t('inspiration.auth.saveError'));
+                setSaving(false);
             },
-        );
+        });
     };
 
     const disconnect = () => {
@@ -69,7 +72,7 @@ export default function AuthModal({
             onSuccess: () => onClose(),
             onError: () => {
                 setSaving(false);
-                setMessage('No se pudo desconectar la cuenta.');
+                setMessage(t('inspiration.auth.disconnectError'));
             },
         });
     };
@@ -78,10 +81,11 @@ export default function AuthModal({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Conectar cuenta — {sourceLabel}</DialogTitle>
+                    <DialogTitle>
+                        {t('inspiration.auth.title', { source: sourceLabel })}
+                    </DialogTitle>
                     <DialogDescription>
-                        Pegá la cookie de sesión que tenés en tu navegador (principal) o usá el
-                        login simulado (alternativa).
+                        {t('inspiration.auth.description')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -92,7 +96,7 @@ export default function AuthModal({
                         size="sm"
                         onClick={() => setMethod('cookie')}
                     >
-                        Pegar cookie
+                        {t('inspiration.auth.pasteCookie')}
                     </Button>
                     <Button
                         type="button"
@@ -100,62 +104,102 @@ export default function AuthModal({
                         size="sm"
                         onClick={() => setMethod('login')}
                     >
-                        Login simulado
+                        {t('inspiration.auth.simulatedLogin')}
                     </Button>
                 </div>
 
                 {method === 'cookie' ? (
                     <div className="space-y-2">
-                        <Label htmlFor="auth-cookie">Cookie de sesión</Label>
+                        <Label htmlFor="auth-cookie">
+                            {t('inspiration.auth.cookieLabel')}
+                        </Label>
                         <textarea
                             id="auth-cookie"
                             value={cookie}
                             onChange={(event) => setCookie(event.target.value)}
                             rows={5}
                             className="w-full rounded-md border border-border bg-background p-2 font-mono text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary"
-                            placeholder="nombre1=valor1; nombre2=valor2"
-                            aria-label="Cookie de sesión"
+                            placeholder={t(
+                                'inspiration.auth.cookiePlaceholder',
+                            )}
+                            aria-label={t('inspiration.auth.cookieLabel')}
                         />
                         <p className="text-[11px] text-muted-foreground">
-                            Guardada cifrada; se envía como header Cookie solo en esta fuente.
+                            {t('inspiration.auth.cookieHelp')}
                         </p>
                     </div>
                 ) : (
                     <div className="space-y-3">
                         <div className="space-y-1.5">
-                            <Label htmlFor="auth-email">Email</Label>
-                            <Input id="auth-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" />
+                            <Label htmlFor="auth-email">
+                                {t('inspiration.auth.email')}
+                            </Label>
+                            <Input
+                                id="auth-email"
+                                type="email"
+                                value={email}
+                                onChange={(event) =>
+                                    setEmail(event.target.value)
+                                }
+                                autoComplete="off"
+                            />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="auth-password">Contraseña</Label>
-                            <Input id="auth-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" />
+                            <Label htmlFor="auth-password">
+                                {t('inspiration.auth.password')}
+                            </Label>
+                            <Input
+                                id="auth-password"
+                                type="password"
+                                value={password}
+                                onChange={(event) =>
+                                    setPassword(event.target.value)
+                                }
+                                autoComplete="off"
+                            />
                         </div>
                         <label className="flex items-start gap-2 text-xs text-muted-foreground">
                             <input
                                 type="checkbox"
                                 checked={accepted}
-                                onChange={(event) => setAccepted(event.target.checked)}
+                                onChange={(event) =>
+                                    setAccepted(event.target.checked)
+                                }
                                 className="mt-0.5"
                             />
-                            <span>
-                                Entiendo que el login automatizado puede violar los términos del
-                                servicio y exponer mi cuenta a un bloqueo. Prefiero la cookie cuando
-                                sea posible.
-                            </span>
+                            <span>{t('inspiration.auth.loginRisk')}</span>
                         </label>
                     </div>
                 )}
 
-                {message && <p className="text-xs text-destructive">{message}</p>}
+                {message && (
+                    <p className="text-xs text-destructive">{message}</p>
+                )}
 
                 <DialogFooter className="gap-2">
                     {hasAuth && (
-                        <Button type="button" variant="destructive" onClick={disconnect} disabled={saving}>
-                            {saving ? <Spinner className="size-3.5" /> : null} Desconectar
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={disconnect}
+                            disabled={saving}
+                        >
+                            {saving ? <Spinner className="size-3.5" /> : null}{' '}
+                            {t('inspiration.auth.disconnect')}
                         </Button>
                     )}
-                    <Button type="button" onClick={submit} disabled={saving || (method === 'login' && (!accepted || !email || !password)) || (method === 'cookie' && cookie.trim().length < 5)}>
-                        {saving ? <Spinner className="size-3.5" /> : null} Guardar
+                    <Button
+                        type="button"
+                        onClick={submit}
+                        disabled={
+                            saving ||
+                            (method === 'login' &&
+                                (!accepted || !email || !password)) ||
+                            (method === 'cookie' && cookie.trim().length < 5)
+                        }
+                    >
+                        {saving ? <Spinner className="size-3.5" /> : null}{' '}
+                        {t('common.save')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

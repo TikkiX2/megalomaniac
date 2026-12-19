@@ -1,3 +1,5 @@
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+
 /**
  * Shared types and small helpers for the inspiration surface.
  *
@@ -181,14 +183,21 @@ export function sourceColorClass(key: string): string {
 /**
  * Relative cache age for a source chip: `hace 3h` / `hace 25m`.
  */
-export function formatCacheAge(minutes: number | null): string | null {
+export function formatCacheAge(
+    minutes: number | null,
+    t: (key: TranslationKey, replacements?: TranslationReplacements) => string,
+): string | null {
     if (minutes === null) {
         return null;
     }
 
     if (minutes < 60) {
-        return `hace ${Math.max(1, Math.round(minutes))}m`;
+        return t('inspiration.cacheAge.minutes', {
+            count: Math.max(1, Math.round(minutes)),
+        });
     }
 
-    return `hace ${Math.round(minutes / 60)}h`;
+    return t('inspiration.cacheAge.hours', {
+        count: Math.round(minutes / 60),
+    });
 }

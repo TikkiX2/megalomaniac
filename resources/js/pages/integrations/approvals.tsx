@@ -3,6 +3,7 @@ import Heading from '@/components/heading';
 import ApprovalCard from '@/components/integrations/ApprovalCard';
 import EmptyState from '@/components/integrations/EmptyState';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 import type { ApprovalRow, FlashProps } from '@/types/integrations';
 
@@ -13,16 +14,19 @@ interface ApprovalsPageProps {
 }
 
 export default function Approvals() {
-    const { pending, history, flash } = usePage<SharedData & ApprovalsPageProps>().props;
+    const { t } = useTranslation();
+    const { pending, history, flash } = usePage<
+        SharedData & ApprovalsPageProps
+    >().props;
 
     return (
         <>
-            <Head title="Aprobaciones" />
+            <Head title={t('integrations.approvals.title')} />
 
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
                 <Heading
-                    title="Aprobaciones"
-                    description="Acciones de escritura o destructivas que el agente quiere ejecutar."
+                    title={t('integrations.approvals.title')}
+                    description={t('integrations.approvals.description')}
                 />
 
                 {flash?.success && (
@@ -37,22 +41,35 @@ export default function Approvals() {
                 )}
 
                 <Tabs defaultValue="pending" className="space-y-4">
-                    <TabsList className="bg-card border border-border">
+                    <TabsList className="border border-border bg-card">
                         <TabsTrigger value="pending">
-                            Pendientes{pending.length > 0 ? ` (${pending.length})` : ''}
+                            {pending.length > 0
+                                ? t('integrations.approvals.tabPendingCount', {
+                                      count: pending.length,
+                                  })
+                                : t('integrations.approvals.tabPending')}
                         </TabsTrigger>
-                        <TabsTrigger value="history">Historial</TabsTrigger>
+                        <TabsTrigger value="history">
+                            {t('integrations.approvals.tabHistory')}
+                        </TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="pending" className="space-y-3">
                         {pending.length === 0 ? (
                             <EmptyState
-                                title="Sin aprobaciones pendientes"
-                                description="Cuando el agente proponga una acción de escritura, aparecerá acá para que la apruebes o rechaces."
+                                title={t(
+                                    'integrations.approvals.emptyPendingTitle',
+                                )}
+                                description={t(
+                                    'integrations.approvals.emptyPendingDescription',
+                                )}
                             />
                         ) : (
                             pending.map((approval) => (
-                                <ApprovalCard key={approval.id} approval={approval} />
+                                <ApprovalCard
+                                    key={approval.id}
+                                    approval={approval}
+                                />
                             ))
                         )}
                     </TabsContent>
@@ -60,8 +77,12 @@ export default function Approvals() {
                     <TabsContent value="history" className="space-y-3">
                         {history.length === 0 ? (
                             <EmptyState
-                                title="Sin historial"
-                                description="Las decisiones que tomes sobre las aprobaciones quedan registradas acá."
+                                title={t(
+                                    'integrations.approvals.emptyHistoryTitle',
+                                )}
+                                description={t(
+                                    'integrations.approvals.emptyHistoryDescription',
+                                )}
                             />
                         ) : (
                             history.map((approval) => (

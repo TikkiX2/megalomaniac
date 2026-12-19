@@ -1,6 +1,18 @@
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, Loader2, RefreshCw, X } from 'lucide-react';
+import {
+    Bookmark,
+    BookmarkCheck,
+    ChevronLeft,
+    ChevronRight,
+    Download,
+    ExternalLink,
+    ImageOff,
+    Loader2,
+    RefreshCw,
+    X,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from '@/lib/i18n';
 import inspiration from '@/routes/inspiration';
 import {
     sourceColorClass,
@@ -52,6 +64,7 @@ export default function Lightbox({
     onRefresh,
     returnFocusTo,
 }: LightboxProps) {
+    const { t } = useTranslation();
     const open = index !== null && items.length > 0;
 
     const panelRef = useRef<HTMLDivElement>(null);
@@ -136,16 +149,21 @@ export default function Lightbox({
     const downloadState: DownloadState =
         item.id !== undefined ? (downloadStates?.[item.id] ?? 'idle') : 'idle';
     const isFull = item.download_status === 'full' && item.full_url !== null;
-    const isFailed = downloadState === 'failed' || item.download_status === 'failed';
+    const isFailed =
+        downloadState === 'failed' || item.download_status === 'failed';
     const maturityLabel =
-        item.maturity && !['safe', 'sfw'].includes(item.maturity) ? item.maturity : null;
+        item.maturity && !['safe', 'sfw'].includes(item.maturity)
+            ? item.maturity
+            : null;
 
     const trapFocus = (event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key !== 'Tab' || panelRef.current === null) {
             return;
         }
 
-        const nodes = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+        const nodes = Array.from(
+            panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
+        );
 
         if (nodes.length === 0) {
             event.preventDefault();
@@ -181,17 +199,22 @@ export default function Lightbox({
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label={item.title ?? `Imagen de ${sourceLabel(item.source)}`}
+            aria-label={
+                item.title ??
+                t('inspiration.lightbox.imageAria', {
+                    source: sourceLabel(item.source),
+                })
+            }
             tabIndex={-1}
             onKeyDown={trapFocus}
-            className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-0 outline-none duration-200 sm:p-6"
+            className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/90 p-0 duration-200 outline-none fade-in sm:p-6"
         >
             <div className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden sm:max-h-[90vh] sm:flex-row sm:rounded-2xl sm:border sm:border-border sm:bg-card sm:shadow-2xl">
                 <button
                     type="button"
                     onClick={onClose}
-                    className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    aria-label="Cerrar visor"
+                    className="absolute top-3 right-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                    aria-label={t('inspiration.lightbox.close')}
                 >
                     <X className="h-5 w-5" />
                 </button>
@@ -201,14 +224,19 @@ export default function Lightbox({
                         <div className="flex flex-col items-center gap-2 p-10 text-center">
                             <ImageOff className="h-8 w-8 text-muted-foreground" />
                             <p className="text-sm text-muted-foreground">
-                                No se pudo cargar la imagen completa.
+                                {t('inspiration.lightbox.loadError')}
                             </p>
                         </div>
                     ) : (
                         <img
                             key={`${item.source}:${item.source_id}`}
                             src={item.image_url}
-                            alt={item.title ?? `${sourceLabel(item.source)} image`}
+                            alt={
+                                item.title ??
+                                t('inspiration.imageAlt', {
+                                    source: sourceLabel(item.source),
+                                })
+                            }
                             onError={() => setImageFailed(true)}
                             className="max-h-[45vh] w-auto max-w-full object-contain sm:max-h-[85vh]"
                         />
@@ -219,48 +247,48 @@ export default function Lightbox({
                             <button
                                 type="button"
                                 onClick={() => go(-1)}
-                                className="absolute left-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:left-4"
-                                aria-label="Imagen anterior"
+                                className="absolute top-1/2 left-2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:left-4"
+                                aria-label={t('inspiration.lightbox.previous')}
                             >
                                 <ChevronLeft className="h-6 w-6" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => go(1)}
-                                className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-4"
-                                aria-label="Imagen siguiente"
+                                className="absolute top-1/2 right-2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:right-4"
+                                aria-label={t('inspiration.lightbox.next')}
                             >
                                 <ChevronRight className="h-6 w-6" />
                             </button>
-                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-0.5 text-[11px] font-bold tabular-nums text-white/90">
+                            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-0.5 text-[11px] font-bold text-white/90 tabular-nums">
                                 {index + 1} / {items.length}
                             </span>
                         </>
                     )}
                 </div>
 
-                <div className="w-full shrink-0 space-y-4 overflow-y-auto border-t border-border bg-card p-4 sm:w-80 sm:border-l sm:border-t-0">
+                <div className="w-full shrink-0 space-y-4 overflow-y-auto border-t border-border bg-card p-4 sm:w-80 sm:border-t-0 sm:border-l">
                     <div className="flex flex-wrap items-center gap-2">
                         <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${sourceColorClass(item.source)}`}
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-black tracking-widest uppercase ${sourceColorClass(item.source)}`}
                         >
                             {sourceLabel(item.source)}
                         </span>
                         {item.license && (
-                            <span className="rounded-md border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                            <span className="rounded-md border border-border px-2 py-0.5 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
                                 {item.license}
                             </span>
                         )}
                         {maturityLabel && (
-                            <span className="rounded-md border border-destructive/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-destructive">
+                            <span className="rounded-md border border-destructive/40 px-2 py-0.5 text-[10px] font-bold tracking-widest text-destructive uppercase">
                                 {maturityLabel}
                             </span>
                         )}
                     </div>
 
                     <div className="space-y-1">
-                        <h2 className="text-lg font-black leading-tight tracking-tight text-foreground">
-                            {item.title ?? 'Sin título'}
+                        <h2 className="text-lg leading-tight font-black tracking-tight text-foreground">
+                            {item.title ?? t('inspiration.lightbox.untitled')}
                         </h2>
                         {item.author &&
                             (item.author_url ? (
@@ -273,7 +301,9 @@ export default function Lightbox({
                                     {item.author}
                                 </a>
                             ) : (
-                                <p className="text-sm text-muted-foreground">{item.author}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {item.author}
+                                </p>
                             ))}
                     </div>
 
@@ -295,20 +325,23 @@ export default function Lightbox({
                             <button
                                 type="button"
                                 onClick={() => onSave(item)}
-                                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
                             >
                                 <Bookmark className="h-3.5 w-3.5" />
-                                Guardar
+                                {t('common.save')}
                             </button>
                         )}
 
                         {savedBoardId !== undefined && (
                             <a
-                                href={inspiration.moodboards.show(savedBoardId).url}
-                                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                href={
+                                    inspiration.moodboards.show(savedBoardId)
+                                        .url
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
                             >
                                 <BookmarkCheck className="h-3.5 w-3.5" />
-                                Ver moodboard
+                                {t('inspiration.lightbox.viewMoodboard')}
                             </a>
                         )}
 
@@ -317,40 +350,45 @@ export default function Lightbox({
                                 href={item.full_url}
                                 target="_blank"
                                 rel="noopener"
-                                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300 transition-colors hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300 transition-colors hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
                             >
                                 <Download className="h-3.5 w-3.5" />
-                                Full
+                                {t('inspiration.full')}
                             </a>
                         )}
 
-                        {onDownload && !isFull && !isFailed && downloadState === 'idle' && (
-                            <button
-                                type="button"
-                                onClick={() => onDownload(item)}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                            >
-                                <Download className="h-3.5 w-3.5" />
-                                Descargar full
-                            </button>
-                        )}
+                        {onDownload &&
+                            !isFull &&
+                            !isFailed &&
+                            downloadState === 'idle' && (
+                                <button
+                                    type="button"
+                                    onClick={() => onDownload(item)}
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+                                >
+                                    <Download className="h-3.5 w-3.5" />
+                                    {t('inspiration.lightbox.downloadFull')}
+                                </button>
+                            )}
 
                         {onDownload && downloadState === 'downloading' && (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground">
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                Descargando…
+                                {t('inspiration.downloading')}
                             </span>
                         )}
 
                         {onDownload && downloadState === 'queued' && (
                             <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 px-3 py-1.5 text-xs font-bold text-amber-300">
-                                En cola
+                                {t('inspiration.queued')}
                                 {onRefresh && (
                                     <button
                                         type="button"
-                                        aria-label="Refrescar estado de descarga"
+                                        aria-label={t(
+                                            'inspiration.refreshDownloadStatus',
+                                        )}
                                         onClick={onRefresh}
-                                        className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                        className="inline-flex items-center focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                                     >
                                         <RefreshCw className="h-3.5 w-3.5" />
                                     </button>
@@ -362,10 +400,10 @@ export default function Lightbox({
                             <button
                                 type="button"
                                 onClick={() => onDownload(item)}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-destructive/50 px-3 py-1.5 text-xs font-bold text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                className="inline-flex items-center gap-1.5 rounded-md border border-destructive/50 px-3 py-1.5 text-xs font-bold text-destructive transition-colors hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
                             >
                                 <RefreshCw className="h-3.5 w-3.5" />
-                                Reintentar
+                                {t('inspiration.retry')}
                             </button>
                         )}
 
@@ -373,10 +411,10 @@ export default function Lightbox({
                             href={item.page_url}
                             target="_blank"
                             rel="noopener"
-                            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
                         >
                             <ExternalLink className="h-3.5 w-3.5" />
-                            Abrir en fuente
+                            {t('inspiration.lightbox.openSource')}
                         </a>
                     </div>
                 </div>

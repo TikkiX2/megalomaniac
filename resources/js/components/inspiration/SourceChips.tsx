@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { formatCacheAge, sourceLabel, type SourceStatus } from './shared';
 
 interface SourceChipsProps {
@@ -23,7 +24,10 @@ function chipClass(kind: 'active' | 'ok' | 'down' | 'disabled'): string {
     }
 }
 
-function statusKind(status: SourceStatus | undefined, isActive: boolean): 'active' | 'ok' | 'down' | 'disabled' {
+function statusKind(
+    status: SourceStatus | undefined,
+    isActive: boolean,
+): 'active' | 'ok' | 'down' | 'disabled' {
     if (isActive) {
         return 'active';
     }
@@ -40,10 +44,13 @@ function statusKind(status: SourceStatus | undefined, isActive: boolean): 'activ
  * registry order) with a fixed "Todo" chip first. Chips carry the health of
  * each source so a dead adapter is visible before the user clicks it.
  */
-export default function SourceChips({ sources, active, onSelect, onConfigure }: SourceChipsProps) {
-    const needsKeys = Object.entries(sources).some(([key, status]) =>
-        key !== 'deviantart' ? status?.configured === false && status?.enabled === false : false,
-    );
+export default function SourceChips({
+    sources,
+    active,
+    onSelect,
+    onConfigure,
+}: SourceChipsProps) {
+    const { t } = useTranslation();
 
     return (
         <div className="flex flex-wrap items-center gap-2">
@@ -53,14 +60,17 @@ export default function SourceChips({ sources, active, onSelect, onConfigure }: 
                 className={chipClass(active === 'all' ? 'active' : 'ok')}
                 aria-pressed={active === 'all'}
             >
-                Todo
+                {t('inspiration.chips.all')}
             </button>
 
             {Object.entries(sources).map(([key, status]) => {
                 const isActive = active === key;
                 const kind = statusKind(status, isActive);
-                const cache = status.down ? formatCacheAge(status.cache_age_minutes) : null;
-                const missingKey = !status.configured && status.enabled === false;
+                const cache = status.down
+                    ? formatCacheAge(status.cache_age_minutes, t)
+                    : null;
+                const missingKey =
+                    !status.configured && status.enabled === false;
 
                 return (
                     <button
@@ -72,9 +82,9 @@ export default function SourceChips({ sources, active, onSelect, onConfigure }: 
                         aria-pressed={isActive}
                         title={
                             missingKey
-                                ? 'Falta configurar — entrá a Ajustes de fuentes'
+                                ? t('inspiration.chips.missingKeyTitle')
                                 : status.down
-                                  ? 'Fuente caída'
+                                  ? t('inspiration.chips.downTitle')
                                   : undefined
                         }
                     >
@@ -92,8 +102,16 @@ export default function SourceChips({ sources, active, onSelect, onConfigure }: 
                             />
                         )}
                         {sourceLabel(key)}
-                        {missingKey && <span className="font-normal opacity-80">· key</span>}
-                        {cache && <span className="font-normal opacity-80">· caché {cache}</span>}
+                        {missingKey && (
+                            <span className="font-normal opacity-80">
+                                {t('inspiration.chips.keySuffix')}
+                            </span>
+                        )}
+                        {cache && (
+                            <span className="font-normal opacity-80">
+                                {t('inspiration.chips.cache', { age: cache })}
+                            </span>
+                        )}
                     </button>
                 );
             })}
@@ -104,8 +122,10 @@ export default function SourceChips({ sources, active, onSelect, onConfigure }: 
                     onClick={onConfigure}
                     className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-bold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                 >
-                    <span className="material-symbols-outlined text-[16px]">tune</span>
-                    Ajustes
+                    <span className="material-symbols-outlined text-[16px]">
+                        tune
+                    </span>
+                    {t('inspiration.chips.settings')}
                 </button>
             )}
         </div>

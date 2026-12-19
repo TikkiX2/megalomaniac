@@ -19,6 +19,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 import type { ActivityLogRow } from '@/types/integrations';
 
@@ -45,8 +47,33 @@ const statusStyles: Record<string, string> = {
     running: 'text-muted-foreground',
 };
 
+const statusLabels: Record<string, TranslationKey> = {
+    success: 'integrations.activity.status.success',
+    failed: 'integrations.activity.status.failed',
+    denied: 'integrations.activity.status.denied',
+    pending: 'integrations.activity.status.pending',
+    running: 'integrations.activity.status.running',
+};
+
+const accessLabels: Record<string, TranslationKey> = {
+    read: 'integrations.access.read',
+    write: 'integrations.access.write',
+    destructive: 'integrations.access.destructive',
+};
+
+const statusFilterOptions: { value: string; labelKey: TranslationKey }[] = [
+    { value: 'success', labelKey: 'integrations.activity.status.success' },
+    { value: 'failed', labelKey: 'integrations.activity.status.failed' },
+    { value: 'denied', labelKey: 'integrations.activity.status.denied' },
+    { value: 'pending', labelKey: 'integrations.activity.status.pending' },
+];
+
 export default function Activity() {
-    const { logs, connections, filters } = usePage<SharedData & ActivityPageProps>().props;
+    const { t, locale } = useTranslation();
+    const { logs, connections, filters } = usePage<
+        SharedData & ActivityPageProps
+    >().props;
+    const dateLocale = locale === 'en' ? 'en-US' : 'es-AR';
     const [actionKey, setActionKey] = useState(filters.action_key ?? '');
     const [expanded, setExpanded] = useState<number | null>(null);
 
@@ -64,30 +91,44 @@ export default function Activity() {
 
     return (
         <>
-            <Head title="Actividad de integraciones" />
+            <Head title={t('integrations.activity.metaTitle')} />
 
             <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
                 <Heading
-                    title="Actividad"
-                    description="Auditoría de cada acción ejecutada contra tus conexiones."
+                    title={t('integrations.activity.title')}
+                    description={t('integrations.activity.description')}
                 />
 
                 <div className="flex flex-wrap items-center gap-2">
                     <Select
-                        value={filters.connection_id ? String(filters.connection_id) : 'all'}
+                        value={
+                            filters.connection_id
+                                ? String(filters.connection_id)
+                                : 'all'
+                        }
                         onValueChange={(value) =>
                             applyFilters({
-                                connection_id: value === 'all' ? undefined : Number(value),
+                                connection_id:
+                                    value === 'all' ? undefined : Number(value),
                             })
                         }
                     >
-                        <SelectTrigger className="w-52 bg-card border-border">
-                            <SelectValue placeholder="Conexión" />
+                        <SelectTrigger className="w-52 border-border bg-card">
+                            <SelectValue
+                                placeholder={t(
+                                    'integrations.activity.connectionPlaceholder',
+                                )}
+                            />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">Todas las conexiones</SelectItem>
+                            <SelectItem value="all">
+                                {t('integrations.activity.allConnections')}
+                            </SelectItem>
                             {connections.map((connection) => (
-                                <SelectItem key={connection.id} value={String(connection.id)}>
+                                <SelectItem
+                                    key={connection.id}
+                                    value={String(connection.id)}
+                                >
                                     {connection.name}
                                 </SelectItem>
                             ))}
@@ -97,18 +138,30 @@ export default function Activity() {
                     <Select
                         value={filters.status ?? 'all'}
                         onValueChange={(value) =>
-                            applyFilters({ status: value === 'all' ? undefined : value })
+                            applyFilters({
+                                status: value === 'all' ? undefined : value,
+                            })
                         }
                     >
-                        <SelectTrigger className="w-40 bg-card border-border">
-                            <SelectValue placeholder="Estado" />
+                        <SelectTrigger className="w-40 border-border bg-card">
+                            <SelectValue
+                                placeholder={t(
+                                    'integrations.activity.statusPlaceholder',
+                                )}
+                            />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">Todos</SelectItem>
-                            <SelectItem value="success">Success</SelectItem>
-                            <SelectItem value="failed">Failed</SelectItem>
-                            <SelectItem value="denied">Denied</SelectItem>
-                            <SelectItem value="pending">Pending</SelectItem>
+                            <SelectItem value="all">
+                                {t('integrations.activity.allStatuses')}
+                            </SelectItem>
+                            {statusFilterOptions.map((option) => (
+                                <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                >
+                                    {t(option.labelKey)}
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
 
@@ -117,36 +170,68 @@ export default function Activity() {
                         onChange={(e) => setActionKey(e.target.value)}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') {
-                                applyFilters({ action_key: actionKey || undefined });
+                                applyFilters({
+                                    action_key: actionKey || undefined,
+                                });
                             }
                         }}
-                        placeholder="Filtrar por acción..."
-                        className="w-56 bg-card border-border"
+                        placeholder={t(
+                            'integrations.activity.actionFilterPlaceholder',
+                        )}
+                        className="w-56 border-border bg-card"
                     />
                     <Button
                         variant="outline"
-                        onClick={() => applyFilters({ action_key: actionKey || undefined })}
+                        onClick={() =>
+                            applyFilters({ action_key: actionKey || undefined })
+                        }
                     >
-                        Filtrar
+                        {t('integrations.activity.filter')}
                     </Button>
                 </div>
 
                 {logs.data.length === 0 ? (
                     <EmptyState
-                        title="Sin actividad"
-                        description="Acá se registra cada acción que el agente o vos ejecuten sobre una conexión."
+                        title={t('integrations.activity.emptyTitle')}
+                        description={t(
+                            'integrations.activity.emptyDescription',
+                        )}
                     />
                 ) : (
                     <div className="overflow-hidden rounded-xl border border-border bg-card">
                         <Table>
                             <TableHeader>
                                 <TableRow className="border-border hover:bg-transparent">
-                                    <TableHead>Fecha</TableHead>
-                                    <TableHead>Conexión</TableHead>
-                                    <TableHead>Acción</TableHead>
-                                    <TableHead>Acceso</TableHead>
-                                    <TableHead>Estado</TableHead>
-                                    <TableHead className="text-right">Duración</TableHead>
+                                    <TableHead>
+                                        {t(
+                                            'integrations.activity.columns.date',
+                                        )}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t(
+                                            'integrations.activity.columns.connection',
+                                        )}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t(
+                                            'integrations.activity.columns.action',
+                                        )}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t(
+                                            'integrations.activity.columns.access',
+                                        )}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t(
+                                            'integrations.activity.columns.status',
+                                        )}
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                        {t(
+                                            'integrations.activity.columns.duration',
+                                        )}
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -155,12 +240,20 @@ export default function Activity() {
                                         <TableRow
                                             className="cursor-pointer border-border"
                                             onClick={() =>
-                                                setExpanded(expanded === log.id ? null : log.id)
+                                                setExpanded(
+                                                    expanded === log.id
+                                                        ? null
+                                                        : log.id,
+                                                )
                                             }
                                         >
                                             <TableCell className="text-xs text-muted-foreground">
                                                 {log.created_at
-                                                    ? new Date(log.created_at).toLocaleString()
+                                                    ? new Date(
+                                                          log.created_at,
+                                                      ).toLocaleString(
+                                                          dateLocale,
+                                                      )
                                                     : '—'}
                                             </TableCell>
                                             <TableCell className="text-xs">
@@ -170,12 +263,24 @@ export default function Activity() {
                                                 {log.action_key}
                                             </TableCell>
                                             <TableCell className="text-xs text-muted-foreground">
-                                                {log.access}
+                                                {accessLabels[log.access]
+                                                    ? t(
+                                                          accessLabels[
+                                                              log.access
+                                                          ],
+                                                      )
+                                                    : log.access}
                                             </TableCell>
                                             <TableCell
                                                 className={`text-xs font-bold uppercase ${statusStyles[log.status] ?? ''}`}
                                             >
-                                                {log.status}
+                                                {statusLabels[log.status]
+                                                    ? t(
+                                                          statusLabels[
+                                                              log.status
+                                                          ],
+                                                      )
+                                                    : log.status}
                                             </TableCell>
                                             <TableCell className="text-right text-xs text-muted-foreground">
                                                 {log.duration_ms !== null
@@ -185,7 +290,10 @@ export default function Activity() {
                                         </TableRow>
                                         {expanded === log.id && (
                                             <TableRow className="border-border">
-                                                <TableCell colSpan={6} className="bg-background/40">
+                                                <TableCell
+                                                    colSpan={6}
+                                                    className="bg-background/40"
+                                                >
                                                     <pre className="max-h-48 overflow-auto text-[11px] text-muted-foreground">
                                                         {JSON.stringify(
                                                             {
@@ -220,12 +328,23 @@ export default function Activity() {
                                 >
                                     <a
                                         href={link.url}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                        dangerouslySetInnerHTML={{
+                                            __html: link.label,
+                                        }}
                                     />
                                 </Button>
                             ) : (
-                                <Button key={link.label} size="sm" variant="ghost" disabled>
-                                    <span dangerouslySetInnerHTML={{ __html: link.label }} />
+                                <Button
+                                    key={link.label}
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled
+                                >
+                                    <span
+                                        dangerouslySetInnerHTML={{
+                                            __html: link.label,
+                                        }}
+                                    />
                                 </Button>
                             ),
                         )}

@@ -6,11 +6,21 @@ import ImageCard from '@/components/inspiration/ImageCard';
 import Lightbox from '@/components/inspiration/Lightbox';
 import MasonryGrid from '@/components/inspiration/MasonryGrid';
 import SaveModal from '@/components/inspiration/SaveModal';
-import { formatCacheAge, sourceLabel, type BoardOption, type InspirationItem, type LightboxItem, type ProjectOption, type ResultGroup, type SourceStatus } from '@/components/inspiration/shared';
+import {
+    formatCacheAge,
+    sourceLabel,
+    type BoardOption,
+    type InspirationItem,
+    type LightboxItem,
+    type ProjectOption,
+    type ResultGroup,
+    type SourceStatus,
+} from '@/components/inspiration/shared';
 import SourceChips from '@/components/inspiration/SourceChips';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTranslation } from '@/lib/i18n';
 import inspiration from '@/routes/inspiration';
 import type { SharedData } from '@/types';
 
@@ -24,7 +34,15 @@ interface ExploreProps {
     source?: string;
 }
 
-const PARTIAL_PROPS = ['results', 'search', 'source', 'sources', 'boards', 'projects', 'saved'];
+const PARTIAL_PROPS = [
+    'results',
+    'search',
+    'source',
+    'sources',
+    'boards',
+    'projects',
+    'saved',
+];
 const PAGINATION_PROPS = ['results', 'search', 'source'];
 const SKELETON_HEIGHTS = [220, 320, 180, 280, 360, 240, 300, 200];
 
@@ -32,13 +50,18 @@ function SkeletonGrid() {
     return (
         <div className="columns-2 gap-3 sm:columns-3 xl:columns-4" aria-hidden>
             {SKELETON_HEIGHTS.map((height, index) => (
-                <Skeleton key={index} className="mb-3 w-full break-inside-avoid rounded-xl" style={{ height }} />
+                <Skeleton
+                    key={index}
+                    className="mb-3 w-full break-inside-avoid rounded-xl"
+                    style={{ height }}
+                />
             ))}
         </div>
     );
 }
 
 export default function Explore() {
+    const { t } = useTranslation();
     const props = usePage<SharedData & ExploreProps>().props;
     const sources = props.sources ?? {};
     const boards = props.boards ?? [];
@@ -50,10 +73,13 @@ export default function Explore() {
 
     const [query, setQuery] = useState(search);
     const [base, setBase] = useState<ResultGroup[]>(results);
-    const [appended, setAppended] = useState<Record<string, InspirationItem[]>>({});
+    const [appended, setAppended] = useState<Record<string, InspirationItem[]>>(
+        {},
+    );
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(
-        () => results.find((group) => group.source === source)?.has_more ?? false,
+        () =>
+            results.find((group) => group.source === source)?.has_more ?? false,
     );
     const [searching, setSearching] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -64,9 +90,15 @@ export default function Explore() {
     } | null>(null);
     // Separate from `lightbox` so the origin survives the closing render: the
     // same update that closes the viewer must not null the element to refocus.
-    const [lightboxOrigin, setLightboxOrigin] = useState<HTMLElement | null>(null);
+    const [lightboxOrigin, setLightboxOrigin] = useState<HTMLElement | null>(
+        null,
+    );
 
-    const openLightbox = (items: LightboxItem[], itemIndex: number, origin: HTMLElement) => {
+    const openLightbox = (
+        items: LightboxItem[],
+        itemIndex: number,
+        origin: HTMLElement,
+    ) => {
         setLightboxOrigin(origin);
         setLightbox({ items, index: itemIndex });
     };
@@ -87,7 +119,9 @@ export default function Explore() {
         setBase(results);
         setAppended({});
         setPage(1);
-        setHasMore(results.find((group) => group.source === source)?.has_more ?? false);
+        setHasMore(
+            results.find((group) => group.source === source)?.has_more ?? false,
+        );
     }, [signature, results, source]);
 
     const runSearch = (q: string, target: string) => {
@@ -128,9 +162,9 @@ export default function Explore() {
                 preserveScroll: true,
                 only: PAGINATION_PROPS,
                 onSuccess: (response) => {
-                    const group = (response.props.results as ResultGroup[] | undefined)?.find(
-                        (candidate) => candidate.source === source,
-                    );
+                    const group = (
+                        response.props.results as ResultGroup[] | undefined
+                    )?.find((candidate) => candidate.source === source);
 
                     if (!group) {
                         return;
@@ -157,12 +191,12 @@ export default function Explore() {
 
     return (
         <>
-            <Head title="Inspiración" />
+            <Head title={t('inspiration.explore.title')} />
 
             <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6">
                 <Heading
-                    title="Inspiración"
-                    description="Explorá y buscá referencias visuales en todas tus fuentes. Guardalas en moodboards por proyecto."
+                    title={t('inspiration.explore.title')}
+                    description={t('inspiration.explore.description')}
                 />
 
                 <form
@@ -173,24 +207,34 @@ export default function Explore() {
                     className="flex gap-2"
                 >
                     <div className="relative flex-1">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Buscar referencias…"
+                            placeholder={t(
+                                'inspiration.explore.searchPlaceholder',
+                            )}
                             className="border-border bg-card pl-9"
-                            aria-label="Buscar referencias"
+                            aria-label={t('inspiration.explore.searchAria')}
                         />
                     </div>
-                    <Button type="submit">Buscar</Button>
+                    <Button type="submit">
+                        {t('inspiration.explore.search')}
+                    </Button>
                     <Button
                         type="button"
                         variant="outline"
                         className="border-border"
-                        onClick={() => router.visit(inspiration.settings.index())}
-                        aria-label="Ajustes de fuentes"
+                        onClick={() =>
+                            router.visit(inspiration.settings.index())
+                        }
+                        aria-label={t(
+                            'inspiration.explore.sourcesSettingsAria',
+                        )}
                     >
-                        <span className="material-symbols-outlined text-[16px]">tune</span>
+                        <span className="material-symbols-outlined text-[16px]">
+                            tune
+                        </span>
                     </Button>
                 </form>
 
@@ -198,21 +242,29 @@ export default function Explore() {
                     sources={sources}
                     active={source}
                     onSelect={selectSource}
-                    onConfigure={() => router.visit(inspiration.settings.index())}
+                    onConfigure={() =>
+                        router.visit(inspiration.settings.index())
+                    }
                 />
 
                 {searching ? (
                     <SkeletonGrid />
                 ) : base.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
-                        <p className="text-sm font-bold uppercase tracking-widest text-foreground">
-                            Nada por acá todavía
+                        <p className="text-sm font-bold tracking-widest text-foreground uppercase">
+                            {t('inspiration.explore.emptyTitle')}
                         </p>
                         <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                            Buscá otro término o activá más fuentes en Ajustes.
+                            {t('inspiration.explore.emptyDescription')}
                         </p>
-                        <Button asChild variant="outline" className="mt-3 border-border">
-                            <Link href={inspiration.settings.index()}>Ajustes de fuentes</Link>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="mt-3 border-border"
+                        >
+                            <Link href={inspiration.settings.index()}>
+                                {t('inspiration.explore.sourcesSettings')}
+                            </Link>
                         </Button>
                     </div>
                 ) : source === 'all' ? (
@@ -221,12 +273,15 @@ export default function Explore() {
                             const items = itemsFor(group);
 
                             return (
-                                <section key={group.source} className="space-y-3">
+                                <section
+                                    key={group.source}
+                                    className="space-y-3"
+                                >
                                     <div className="flex items-center gap-2">
-                                        <h3 className="text-sm font-black uppercase tracking-widest text-foreground">
+                                        <h3 className="text-sm font-black tracking-widest text-foreground uppercase">
                                             {sourceLabel(group.source)}
                                         </h3>
-                                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                                        <span className="text-[10px] text-muted-foreground tabular-nums">
                                             {items.length}
                                         </span>
                                         {group.from_cache && (
@@ -236,9 +291,31 @@ export default function Explore() {
                                                         ? 'border-amber-400/40 text-amber-300'
                                                         : 'border-border text-muted-foreground'
                                                 }`}
-                                                title={group.stale ? 'Resultado de caché vencida — se está refrescando en segundo plano' : undefined}
+                                                title={
+                                                    group.stale
+                                                        ? t(
+                                                              'inspiration.explore.staleTitle',
+                                                          )
+                                                        : undefined
+                                                }
                                             >
-                                                {group.stale ? 'refrescando…' : `caché · ${formatCacheAge(group.age_minutes) ?? 'hace un rato'}`}
+                                                {group.stale
+                                                    ? t(
+                                                          'inspiration.explore.refreshing',
+                                                      )
+                                                    : t(
+                                                          'inspiration.explore.cache',
+                                                          {
+                                                              age:
+                                                                  formatCacheAge(
+                                                                      group.age_minutes,
+                                                                      t,
+                                                                  ) ??
+                                                                  t(
+                                                                      'inspiration.explore.cacheJustNow',
+                                                                  ),
+                                                          },
+                                                      )}
                                             </span>
                                         )}
                                     </div>
@@ -246,8 +323,22 @@ export default function Explore() {
                                     {items.length === 0 ? (
                                         <p className="rounded-lg border border-border bg-card/50 px-3 py-2 text-xs text-muted-foreground">
                                             {isDown(group.source)
-                                                ? `${sourceLabel(group.source)} está caída — probá más tarde o mirá otra fuente.`
-                                                : `${sourceLabel(group.source)} no devolvió nada para esta búsqueda.`}
+                                                ? t(
+                                                      'inspiration.explore.sourceDown',
+                                                      {
+                                                          source: sourceLabel(
+                                                              group.source,
+                                                          ),
+                                                      },
+                                                  )
+                                                : t(
+                                                      'inspiration.explore.sourceEmpty',
+                                                      {
+                                                          source: sourceLabel(
+                                                              group.source,
+                                                          ),
+                                                      },
+                                                  )}
                                         </p>
                                     ) : (
                                         <MasonryGrid>
@@ -255,9 +346,19 @@ export default function Explore() {
                                                 <ImageCard
                                                     key={`${item.source}:${item.source_id}`}
                                                     item={item}
-                                                    savedBoardId={saved[`${item.source}:${item.source_id}`]}
+                                                    savedBoardId={
+                                                        saved[
+                                                            `${item.source}:${item.source_id}`
+                                                        ]
+                                                    }
                                                     onSave={setSaveItem}
-                                                    onExpand={(origin) => openLightbox(items, itemIndex, origin)}
+                                                    onExpand={(origin) =>
+                                                        openLightbox(
+                                                            items,
+                                                            itemIndex,
+                                                            origin,
+                                                        )
+                                                    }
                                                 />
                                             ))}
                                         </MasonryGrid>
@@ -268,34 +369,70 @@ export default function Explore() {
                     </div>
                 ) : (
                     (() => {
-                        const group = base.find((candidate) => candidate.source === source);
+                        const group = base.find(
+                            (candidate) => candidate.source === source,
+                        );
                         const items = group ? itemsFor(group) : [];
                         const down = isDown(source);
 
                         if (items.length === 0) {
                             return (
                                 <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
-                                    <p className="text-sm font-bold uppercase tracking-widest text-foreground">
-                                        {down ? 'Fuente caída' : `Sin resultados en ${sourceLabel(source)}`}
+                                    <p className="text-sm font-bold tracking-widest text-foreground uppercase">
+                                        {down
+                                            ? t(
+                                                  'inspiration.explore.sourceDownTitle',
+                                              )
+                                            : t(
+                                                  'inspiration.explore.noResultsIn',
+                                                  {
+                                                      source: sourceLabel(
+                                                          source,
+                                                      ),
+                                                  },
+                                              )}
                                     </p>
                                     <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                                         {down
-                                            ? `${sourceLabel(source)} no está respondiendo ahora. Probá más tarde o elegí otra fuente.`
-                                            : 'Probá otro término, cambiá de fuente o volvé a Todo.'}
+                                            ? t(
+                                                  'inspiration.explore.sourceDownDescription',
+                                                  {
+                                                      source: sourceLabel(
+                                                          source,
+                                                      ),
+                                                  },
+                                              )
+                                            : t(
+                                                  'inspiration.explore.noResultsDescription',
+                                              )}
                                     </p>
                                 </div>
                             );
                         }
 
                         return (
-                            <MasonryGrid onLoadMore={loadMore} hasMore={hasMore} loading={loadingMore}>
+                            <MasonryGrid
+                                onLoadMore={loadMore}
+                                hasMore={hasMore}
+                                loading={loadingMore}
+                            >
                                 {items.map((item, itemIndex) => (
                                     <ImageCard
                                         key={`${item.source}:${item.source_id}`}
                                         item={item}
-                                        savedBoardId={saved[`${item.source}:${item.source_id}`]}
+                                        savedBoardId={
+                                            saved[
+                                                `${item.source}:${item.source_id}`
+                                            ]
+                                        }
                                         onSave={setSaveItem}
-                                        onExpand={(origin) => openLightbox(items, itemIndex, origin)}
+                                        onExpand={(origin) =>
+                                            openLightbox(
+                                                items,
+                                                itemIndex,
+                                                origin,
+                                            )
+                                        }
                                     />
                                 ))}
                             </MasonryGrid>
@@ -309,13 +446,17 @@ export default function Explore() {
                 index={lightbox?.index ?? null}
                 onClose={closeLightbox}
                 onNavigate={(next) =>
-                    setLightbox((current) => (current ? { ...current, index: next } : current))
+                    setLightbox((current) =>
+                        current ? { ...current, index: next } : current,
+                    )
                 }
                 onSave={(item) => {
                     closeLightbox();
                     setSaveItem(item as InspirationItem);
                 }}
-                savedBoardIdFor={(item) => saved[`${item.source}:${item.source_id}`]}
+                savedBoardIdFor={(item) =>
+                    saved[`${item.source}:${item.source_id}`]
+                }
                 returnFocusTo={lightboxOrigin}
             />
 

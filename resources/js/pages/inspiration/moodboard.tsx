@@ -1,11 +1,25 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Download, ExternalLink, Loader2, Maximize2, RefreshCw, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    Download,
+    ExternalLink,
+    Loader2,
+    Maximize2,
+    RefreshCw,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import Lightbox from '@/components/inspiration/Lightbox';
 import MasonryGrid from '@/components/inspiration/MasonryGrid';
-import { sourceColorClass, sourceLabel, type DownloadState, type SavedMoodboardItem } from '@/components/inspiration/shared';
+import {
+    sourceColorClass,
+    sourceLabel,
+    type DownloadState,
+    type SavedMoodboardItem,
+} from '@/components/inspiration/shared';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/lib/csrf';
+import { useTranslation } from '@/lib/i18n';
 import inspiration from '@/routes/inspiration';
 import type { SharedData } from '@/types';
 
@@ -17,6 +31,7 @@ interface MoodboardProps {
 }
 
 export default function Moodboard() {
+    const { t } = useTranslation();
     const {
         board,
         items = [],
@@ -24,40 +39,56 @@ export default function Moodboard() {
         sources = {},
     } = usePage<SharedData & MoodboardProps>().props;
 
-    const [downloads, setDownloads] = useState<Record<number, DownloadState>>({});
+    const [downloads, setDownloads] = useState<Record<number, DownloadState>>(
+        {},
+    );
     const [error, setError] = useState<string | null>(null);
     const [lightbox, setLightbox] = useState<{ index: number } | null>(null);
     // Kept outside `lightbox` so the origin element survives the render that
     // closes the viewer and the focus can actually be restored.
-    const [lightboxOrigin, setLightboxOrigin] = useState<HTMLElement | null>(null);
+    const [lightboxOrigin, setLightboxOrigin] = useState<HTMLElement | null>(
+        null,
+    );
 
     const download = async (item: SavedMoodboardItem) => {
         setError(null);
         setDownloads((previous) => ({ ...previous, [item.id]: 'downloading' }));
 
         try {
-            const response = await fetch(inspiration.saved.download.url(item.id), {
-                method: 'POST',
-                headers: { Accept: 'application/json', ...csrfHeaders() },
-            });
+            const response = await fetch(
+                inspiration.saved.download.url(item.id),
+                {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', ...csrfHeaders() },
+                },
+            );
 
             if (response.status === 200) {
-                setDownloads((previous) => ({ ...previous, [item.id]: 'idle' }));
+                setDownloads((previous) => ({
+                    ...previous,
+                    [item.id]: 'idle',
+                }));
                 router.reload({ only: ['items', 'total', 'sources'] });
 
                 return;
             }
 
             if (response.status === 202) {
-                setDownloads((previous) => ({ ...previous, [item.id]: 'queued' }));
+                setDownloads((previous) => ({
+                    ...previous,
+                    [item.id]: 'queued',
+                }));
 
                 return;
             }
 
             if (response.status === 429) {
                 const data = (await response.json()) as { message?: string };
-                setError(data.message ?? 'Límite diario de descargas alcanzado.');
-                setDownloads((previous) => ({ ...previous, [item.id]: 'failed' }));
+                setError(data.message ?? t('inspiration.moodboard.dailyLimit'));
+                setDownloads((previous) => ({
+                    ...previous,
+                    [item.id]: 'failed',
+                }));
 
                 return;
             }
@@ -72,18 +103,21 @@ export default function Moodboard() {
         setError(null);
 
         try {
-            const response = await fetch(inspiration.saved.destroy.url(item.id), {
-                method: 'DELETE',
-                headers: { Accept: 'application/json', ...csrfHeaders() },
-            });
+            const response = await fetch(
+                inspiration.saved.destroy.url(item.id),
+                {
+                    method: 'DELETE',
+                    headers: { Accept: 'application/json', ...csrfHeaders() },
+                },
+            );
 
             if (response.ok || response.status === 204) {
                 router.reload({ only: ['items', 'total', 'sources'] });
             } else {
-                setError('No se pudo quitar la imagen.');
+                setError(t('inspiration.moodboard.removeError'));
             }
         } catch {
-            setError('No se pudo conectar con el servidor.');
+            setError(t('inspiration.save.connectionError'));
         }
     };
 
@@ -96,15 +130,24 @@ export default function Moodboard() {
                     <div className="space-y-1">
                         <Link
                             href={inspiration.explore()}
-                            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary"
+                            className="inline-flex items-center gap-1 text-xs font-bold tracking-widest text-muted-foreground uppercase hover:text-primary"
                         >
                             <ArrowLeft className="h-3.5 w-3.5" />
-                            Inspiración
+                            {t('inspiration.moodboard.backToExplore')}
                         </Link>
-                        <h1 className="text-2xl font-black tracking-tight text-foreground">{board.name}</h1>
+                        <h1 className="text-2xl font-black tracking-tight text-foreground">
+                            {board.name}
+                        </h1>
                         <p className="text-sm text-muted-foreground">
-                            {board.project_name ? `${board.project_name} · ` : ''}
-                            {total} {total === 1 ? 'imagen' : 'imágenes'}
+                            {board.project_name
+                                ? `${board.project_name} · `
+                                : ''}
+                            {t(
+                                total === 1
+                                    ? 'inspiration.moodboard.imageCountOne'
+                                    : 'inspiration.moodboard.imageCountOther',
+                                { count: total },
+                            )}
                         </p>
                     </div>
 
@@ -113,7 +156,7 @@ export default function Moodboard() {
                             {Object.entries(sources).map(([key, count]) => (
                                 <span
                                     key={key}
-                                    className="rounded-full border border-border bg-card px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                                    className="rounded-full border border-border bg-card px-3 py-1 text-[10px] font-bold tracking-widest text-muted-foreground uppercase"
                                 >
                                     {sourceLabel(key)} · {count}
                                 </span>
@@ -130,14 +173,16 @@ export default function Moodboard() {
 
                 {items.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
-                        <p className="text-sm font-bold uppercase tracking-widest text-foreground">
-                            Tu moodboard está vacío
+                        <p className="text-sm font-bold tracking-widest text-foreground uppercase">
+                            {t('inspiration.moodboard.emptyTitle')}
                         </p>
                         <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                            Guardá referencias desde Explorar para armar el muro del proyecto.
+                            {t('inspiration.moodboard.emptyDescription')}
                         </p>
                         <Button asChild className="mt-3">
-                            <Link href={inspiration.explore()}>Volver a Explorar</Link>
+                            <Link href={inspiration.explore()}>
+                                {t('inspiration.moodboard.backToExploreButton')}
+                            </Link>
                         </Button>
                     </div>
                 ) : (
@@ -146,8 +191,12 @@ export default function Moodboard() {
                             const state = downloads[item.id] ?? 'idle';
                             const isDownloading = state === 'downloading';
                             const isQueued = state === 'queued';
-                            const isFailed = state === 'failed' || item.download_status === 'failed';
-                            const isFull = item.download_status === 'full' && item.full_url !== null;
+                            const isFailed =
+                                state === 'failed' ||
+                                item.download_status === 'failed';
+                            const isFull =
+                                item.download_status === 'full' &&
+                                item.full_url !== null;
 
                             return (
                                 <article
@@ -157,37 +206,52 @@ export default function Moodboard() {
                                     <div className="relative">
                                         <img
                                             src={item.thumb_url}
-                                            alt={item.title ?? `${sourceLabel(item.source)} image`}
+                                            alt={
+                                                item.title ??
+                                                t('inspiration.imageAlt', {
+                                                    source: sourceLabel(
+                                                        item.source,
+                                                    ),
+                                                })
+                                            }
                                             loading="lazy"
                                             className="h-auto w-full bg-muted object-cover"
                                         />
 
                                         <span
-                                            className={`absolute left-2 top-2 rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-widest shadow-sm ${sourceColorClass(item.source)}`}
+                                            className={`absolute top-2 left-2 rounded-md px-2 py-0.5 text-[10px] font-black tracking-widest uppercase shadow-sm ${sourceColorClass(item.source)}`}
                                         >
                                             {sourceLabel(item.source)}
                                         </span>
 
                                         {item.download_status === 'full' && (
-                                            <span className="absolute right-2 top-2 rounded-md bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
-                                                Full
+                                            <span className="absolute top-2 right-2 rounded-md bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold tracking-widest text-white uppercase">
+                                                {t('inspiration.full')}
                                             </span>
                                         )}
 
                                         {item.download_status === 'failed' && (
-                                            <span className="absolute right-2 top-2 rounded-md bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-destructive-foreground">
-                                                Error
+                                            <span className="absolute top-2 right-2 rounded-md bg-destructive px-2 py-0.5 text-[10px] font-bold tracking-widest text-destructive-foreground uppercase">
+                                                {t(
+                                                    'inspiration.moodboard.errorBadge',
+                                                )}
                                             </span>
                                         )}
 
                                         <button
                                             type="button"
                                             onClick={(event) => {
-                                                setLightboxOrigin(event.currentTarget);
-                                                setLightbox({ index: itemIndex });
+                                                setLightboxOrigin(
+                                                    event.currentTarget,
+                                                );
+                                                setLightbox({
+                                                    index: itemIndex,
+                                                });
                                             }}
-                                            aria-label="Expandir imagen"
-                                            className="absolute inset-0 flex cursor-zoom-in items-center justify-center opacity-0 transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary group-hover:opacity-100 group-focus-within:opacity-100"
+                                            aria-label={t(
+                                                'inspiration.expandImage',
+                                            )}
+                                            className="absolute inset-0 flex cursor-zoom-in items-center justify-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
                                         >
                                             <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white">
                                                 <Maximize2 className="h-5 w-5" />
@@ -213,14 +277,16 @@ export default function Moodboard() {
 
                                         {item.tags.length > 0 && (
                                             <div className="flex flex-wrap gap-1">
-                                                {item.tags.slice(0, 4).map((tag) => (
-                                                    <span
-                                                        key={tag}
-                                                        className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground"
-                                                    >
-                                                        {tag}
-                                                    </span>
-                                                ))}
+                                                {item.tags
+                                                    .slice(0, 4)
+                                                    .map((tag) => (
+                                                        <span
+                                                            key={tag}
+                                                            className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground"
+                                                        >
+                                                            {tag}
+                                                        </span>
+                                                    ))}
                                             </div>
                                         )}
 
@@ -229,11 +295,15 @@ export default function Moodboard() {
                                                 href={item.page_url}
                                                 target="_blank"
                                                 rel="noopener"
-                                                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                                aria-label="Abrir original"
+                                                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                                                aria-label={t(
+                                                    'inspiration.openOriginal',
+                                                )}
                                             >
                                                 <ExternalLink className="h-3.5 w-3.5" />
-                                                Original
+                                                {t(
+                                                    'inspiration.moodboard.original',
+                                                )}
                                             </a>
 
                                             {isFull && item.full_url && (
@@ -241,41 +311,64 @@ export default function Moodboard() {
                                                     href={item.full_url}
                                                     target="_blank"
                                                     rel="noopener"
-                                                    className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 px-2 py-1 text-[11px] font-bold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                                    aria-label="Abrir imagen en tamaño completo"
+                                                    className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 px-2 py-1 text-[11px] font-bold text-emerald-300 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                                                    aria-label={t(
+                                                        'inspiration.moodboard.openFullAria',
+                                                    )}
                                                 >
                                                     <Download className="h-3.5 w-3.5" />
-                                                    Full
+                                                    {t('inspiration.full')}
                                                 </a>
                                             )}
 
-                                            {!isFull && !isDownloading && !isQueued && !isFailed && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => download(item)}
-                                                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                                    aria-label="Descargar en tamaño completo"
-                                                >
-                                                    <Download className="h-3.5 w-3.5" />
-                                                    Descargar
-                                                </button>
-                                            )}
+                                            {!isFull &&
+                                                !isDownloading &&
+                                                !isQueued &&
+                                                !isFailed && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            download(item)
+                                                        }
+                                                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                                                        aria-label={t(
+                                                            'inspiration.moodboard.downloadFullAria',
+                                                        )}
+                                                    >
+                                                        <Download className="h-3.5 w-3.5" />
+                                                        {t(
+                                                            'inspiration.moodboard.download',
+                                                        )}
+                                                    </button>
+                                                )}
 
                                             {isDownloading && (
                                                 <span className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-muted-foreground">
                                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                                    Descargando…
+                                                    {t(
+                                                        'inspiration.downloading',
+                                                    )}
                                                 </span>
                                             )}
 
                                             {isQueued && (
                                                 <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 px-2 py-1 text-[11px] font-bold text-amber-300">
-                                                    En cola
+                                                    {t('inspiration.queued')}
                                                     <button
                                                         type="button"
-                                                        onClick={() => router.reload({ only: ['items', 'total', 'sources'] })}
-                                                        aria-label="Refrescar estado de descarga"
-                                                        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                        onClick={() =>
+                                                            router.reload({
+                                                                only: [
+                                                                    'items',
+                                                                    'total',
+                                                                    'sources',
+                                                                ],
+                                                            })
+                                                        }
+                                                        aria-label={t(
+                                                            'inspiration.refreshDownloadStatus',
+                                                        )}
+                                                        className="focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                                                     >
                                                         <RefreshCw className="h-3.5 w-3.5" />
                                                     </button>
@@ -285,20 +378,26 @@ export default function Moodboard() {
                                             {isFailed && !isDownloading && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => download(item)}
-                                                    className="inline-flex items-center gap-1 rounded-md border border-destructive/50 px-2 py-1 text-[11px] font-bold text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                                    aria-label="Reintentar descarga"
+                                                    onClick={() =>
+                                                        download(item)
+                                                    }
+                                                    className="inline-flex items-center gap-1 rounded-md border border-destructive/50 px-2 py-1 text-[11px] font-bold text-destructive focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                                                    aria-label={t(
+                                                        'inspiration.retryDownload',
+                                                    )}
                                                 >
                                                     <RefreshCw className="h-3.5 w-3.5" />
-                                                    Reintentar
+                                                    {t('inspiration.retry')}
                                                 </button>
                                             )}
 
                                             <button
                                                 type="button"
                                                 onClick={() => remove(item)}
-                                                className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                                aria-label="Quitar del moodboard"
+                                                className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                                                aria-label={t(
+                                                    'inspiration.moodboard.removeAria',
+                                                )}
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </button>
@@ -316,11 +415,15 @@ export default function Moodboard() {
                 index={lightbox?.index ?? null}
                 onClose={() => setLightbox(null)}
                 onNavigate={(next) =>
-                    setLightbox((current) => (current ? { ...current, index: next } : current))
+                    setLightbox((current) =>
+                        current ? { ...current, index: next } : current,
+                    )
                 }
                 onDownload={(item) => void download(item as SavedMoodboardItem)}
                 downloadStates={downloads}
-                onRefresh={() => router.reload({ only: ['items', 'total', 'sources'] })}
+                onRefresh={() =>
+                    router.reload({ only: ['items', 'total', 'sources'] })
+                }
                 returnFocusTo={lightboxOrigin}
             />
         </>

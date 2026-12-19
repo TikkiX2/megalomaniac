@@ -2,14 +2,15 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import AuthModal from '@/components/inspiration/AuthModal';
+import { sourceLabel } from '@/components/inspiration/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import AuthModal from '@/components/inspiration/AuthModal';
-import { sourceLabel } from '@/components/inspiration/shared';
 import { Spinner } from '@/components/ui/spinner';
 import { csrfHeaders } from '@/lib/csrf';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import inspiration from '@/routes/inspiration';
 import type { SharedData } from '@/types';
@@ -126,6 +127,7 @@ export default function InspirationSettings() {
     const { sources, settings, flash, auth_sources } = usePage<
         SharedData & InspirationSettingsPageProps
     >().props;
+    const { t } = useTranslation();
 
     const [authSource, setAuthSource] = useState<string | null>(null);
     const authSources = auth_sources ?? [];
@@ -241,7 +243,7 @@ export default function InspirationSettings() {
                         [source.key]:
                             fieldError ??
                             Object.values(validationErrors)[0] ??
-                            'No se pudo guardar la credencial de esta fuente.',
+                            t('inspiration.settings.saveCredentialError'),
                     }));
                 },
             },
@@ -286,7 +288,9 @@ export default function InspirationSettings() {
                               ok: false,
                               message:
                                   payload?.message ??
-                                  `Error ${response.status}`,
+                                  t('inspiration.settings.httpError', {
+                                      status: response.status,
+                                  }),
                           },
             }));
         } catch {
@@ -294,7 +298,7 @@ export default function InspirationSettings() {
                 ...current,
                 [source.key]: {
                     ok: false,
-                    message: 'No se pudo contactar al servidor.',
+                    message: t('inspiration.settings.contactServerError'),
                 },
             }));
         } finally {
@@ -304,12 +308,12 @@ export default function InspirationSettings() {
 
     return (
         <>
-            <Head title="Ajustes de inspiración" />
+            <Head title={t('inspiration.settings.title')} />
 
             <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6">
                 <Heading
-                    title="Ajustes de inspiración"
-                    description="Elegí qué fuentes usar, guardá tus credenciales y controlá el contenido adulto."
+                    title={t('inspiration.settings.title')}
+                    description={t('inspiration.settings.description')}
                 />
 
                 {flash?.success && (
@@ -330,12 +334,10 @@ export default function InspirationSettings() {
                             <span className="material-symbols-outlined text-[18px] text-primary">
                                 hub
                             </span>
-                            Fuentes
+                            {t('inspiration.settings.sourcesTitle')}
                         </h3>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Las fuentes que requieren key sólo se activan una
-                            vez configuradas. La key se guarda en el servidor y
-                            nunca se vuelve a mostrar.
+                            {t('inspiration.settings.sourcesDescription')}
                         </p>
                     </div>
 
@@ -343,10 +345,24 @@ export default function InspirationSettings() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                                    <th className="pr-4 pb-2">Fuente</th>
-                                    <th className="pr-4 pb-2">Activa</th>
-                                    <th className="pr-4 pb-2">Credencial</th>
-                                    <th className="pb-2">Probar</th>
+                                    <th className="pr-4 pb-2">
+                                        {t(
+                                            'inspiration.settings.columns.source',
+                                        )}
+                                    </th>
+                                    <th className="pr-4 pb-2">
+                                        {t(
+                                            'inspiration.settings.columns.active',
+                                        )}
+                                    </th>
+                                    <th className="pr-4 pb-2">
+                                        {t(
+                                            'inspiration.settings.columns.credential',
+                                        )}
+                                    </th>
+                                    <th className="pb-2">
+                                        {t('inspiration.settings.test')}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -374,7 +390,9 @@ export default function InspirationSettings() {
                                                             variant="outline"
                                                             className="border-primary/40 text-primary"
                                                         >
-                                                            Tier 3
+                                                            {t(
+                                                                'inspiration.settings.tier3Badge',
+                                                            )}
                                                         </Badge>
                                                     )}
                                                     {source.needs_key &&
@@ -383,7 +401,9 @@ export default function InspirationSettings() {
                                                                 variant="outline"
                                                                 className="border-destructive/40 text-destructive"
                                                             >
-                                                                falta key
+                                                                {t(
+                                                                    'inspiration.settings.missingKeyBadge',
+                                                                )}
                                                             </Badge>
                                                         )}
                                                     {source.has_key && (
@@ -391,7 +411,9 @@ export default function InspirationSettings() {
                                                             variant="outline"
                                                             className="border-primary/40 text-primary"
                                                         >
-                                                            key guardada
+                                                            {t(
+                                                                'inspiration.settings.keySavedBadge',
+                                                            )}
                                                         </Badge>
                                                     )}
                                                     {!source.configured && (
@@ -399,7 +421,9 @@ export default function InspirationSettings() {
                                                             variant="outline"
                                                             className="text-muted-foreground"
                                                         >
-                                                            sin configurar
+                                                            {t(
+                                                                'inspiration.settings.unconfiguredBadge',
+                                                            )}
                                                         </Badge>
                                                     )}
                                                     {source.has_auth && (
@@ -412,18 +436,21 @@ export default function InspirationSettings() {
                                                             }
                                                         >
                                                             {source.auth_invalid
-                                                                ? 'sesión vencida'
-                                                                : 'sesión guardada'}
+                                                                ? t(
+                                                                      'inspiration.settings.sessionExpiredBadge',
+                                                                  )
+                                                                : t(
+                                                                      'inspiration.settings.sessionSavedBadge',
+                                                                  )}
                                                         </Badge>
                                                     )}
-                                                    {source.key === 'deviantart' &&
+                                                    {source.key ===
+                                                        'deviantart' &&
                                                         !source.configured && (
                                                             <span className="mt-1 block text-[10px] text-muted-foreground">
-                                                                Requiere
-                                                                DEVIANTART_CLIENT_ID/SECRET
-                                                                en el .env del
-                                                                servidor (creds
-                                                                de app).
+                                                                {t(
+                                                                    'inspiration.settings.deviantArtRequirement',
+                                                                )}
                                                             </span>
                                                         )}
                                                 </span>
@@ -433,7 +460,12 @@ export default function InspirationSettings() {
                                                 <Switch
                                                     checked={source.enabled}
                                                     disabled={gated}
-                                                    label={`Activar ${source.label}`}
+                                                    label={t(
+                                                        'inspiration.settings.toggleSource',
+                                                        {
+                                                            source: source.label,
+                                                        },
+                                                    )}
                                                     onCheckedChange={(
                                                         checked,
                                                     ) =>
@@ -445,8 +477,9 @@ export default function InspirationSettings() {
                                                 />
                                                 {gated && (
                                                     <span className="mt-1 block text-[10px] text-muted-foreground">
-                                                        Aceptá los riesgos de
-                                                        Tier 3 para activarla.
+                                                        {t(
+                                                            'inspiration.settings.tier3Gated',
+                                                        )}
                                                     </span>
                                                 )}
                                             </td>
@@ -486,10 +519,26 @@ export default function InspirationSettings() {
                                                                         autoComplete="off"
                                                                         placeholder={
                                                                             source.has_key
-                                                                                ? `•••••••• (${field} guardada)`
-                                                                                : `Pegá ${field}`
+                                                                                ? t(
+                                                                                      'inspiration.settings.fieldSavedPlaceholder',
+                                                                                      {
+                                                                                          field,
+                                                                                      },
+                                                                                  )
+                                                                                : t(
+                                                                                      'inspiration.settings.fieldPastePlaceholder',
+                                                                                      {
+                                                                                          field,
+                                                                                      },
+                                                                                  )
                                                                         }
-                                                                        aria-label={`${field} de ${source.label}`}
+                                                                        aria-label={t(
+                                                                            'inspiration.settings.fieldAria',
+                                                                            {
+                                                                                field,
+                                                                                source: source.label,
+                                                                            },
+                                                                        )}
                                                                         className="h-8 w-44 bg-background font-mono text-xs"
                                                                         onChange={(
                                                                             event,
@@ -516,8 +565,18 @@ export default function InspirationSettings() {
                                                                             revealed[
                                                                                 fieldKey
                                                                             ]
-                                                                                ? `Ocultar ${field}`
-                                                                                : `Mostrar ${field}`
+                                                                                ? t(
+                                                                                      'inspiration.settings.hideField',
+                                                                                      {
+                                                                                          field,
+                                                                                      },
+                                                                                  )
+                                                                                : t(
+                                                                                      'inspiration.settings.showField',
+                                                                                      {
+                                                                                          field,
+                                                                                      },
+                                                                                  )
                                                                         }
                                                                         onClick={() =>
                                                                             setRevealed(
@@ -546,11 +605,9 @@ export default function InspirationSettings() {
                                                         })}
                                                         {!source.needs_key && (
                                                             <span className="block text-[10px] text-muted-foreground">
-                                                                Opcional — con
-                                                                el toggle de
-                                                                madurez
-                                                                desbloquea
-                                                                sketchy/NSFW.
+                                                                {t(
+                                                                    'inspiration.settings.optionalNote',
+                                                                )}
                                                             </span>
                                                         )}
                                                         <div className="flex items-center gap-1.5">
@@ -572,7 +629,9 @@ export default function InspirationSettings() {
                                                                     source.key && (
                                                                     <Spinner className="size-3.5" />
                                                                 )}
-                                                                Guardar
+                                                                {t(
+                                                                    'common.save',
+                                                                )}
                                                             </Button>
                                                             <InputError
                                                                 message={
@@ -587,29 +646,43 @@ export default function InspirationSettings() {
                                                     </div>
                                                 ) : (
                                                     <span className="text-xs text-muted-foreground">
-                                                        No requiere key
+                                                        {t(
+                                                            'inspiration.settings.noKeyRequired',
+                                                        )}
                                                     </span>
                                                 )}
                                             </td>
 
                                             <td className="py-3">
                                                 <div className="flex flex-col items-start gap-1">
-                                                    {authSources.includes(source.key) && (
+                                                    {authSources.includes(
+                                                        source.key,
+                                                    ) && (
                                                         <Button
                                                             type="button"
                                                             variant="outline"
                                                             size="sm"
                                                             className="h-8"
-                                                            onClick={() => setAuthSource(source.key)}
+                                                            onClick={() =>
+                                                                setAuthSource(
+                                                                    source.key,
+                                                                )
+                                                            }
                                                         >
                                                             <span className="material-symbols-outlined text-[16px]">
                                                                 vpn_key
                                                             </span>
                                                             {source.has_auth
                                                                 ? source.auth_invalid
-                                                                    ? 'Reconectar'
-                                                                    : 'Cuenta'
-                                                                : 'Conectar'}
+                                                                    ? t(
+                                                                          'inspiration.settings.reconnect',
+                                                                      )
+                                                                    : t(
+                                                                          'inspiration.settings.account',
+                                                                      )
+                                                                : t(
+                                                                      'inspiration.settings.connect',
+                                                                  )}
                                                         </Button>
                                                     )}
                                                     <Button
@@ -633,12 +706,16 @@ export default function InspirationSettings() {
                                                                 wifi_tethering
                                                             </span>
                                                         )}
-                                                        Probar
+                                                        {t(
+                                                            'inspiration.settings.test',
+                                                        )}
                                                     </Button>
                                                     {result &&
                                                         (result.ok ? (
                                                             <span className="text-xs text-primary">
-                                                                Conexión OK
+                                                                {t(
+                                                                    'inspiration.settings.connectionOk',
+                                                                )}
                                                             </span>
                                                         ) : (
                                                             <span className="max-w-[220px] text-xs text-destructive">
@@ -662,17 +739,15 @@ export default function InspirationSettings() {
                                 <span className="material-symbols-outlined text-[18px] text-primary">
                                     no_adult_content
                                 </span>
-                                Contenido para adultos
+                                {t('inspiration.settings.adultTitle')}
                             </h3>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Al activarlo, las búsquedas pueden devolver
-                                resultados con niveles de madurez. Queda bajo tu
-                                responsabilidad.
+                                {t('inspiration.settings.adultDescription')}
                             </p>
                         </div>
                         <Switch
                             checked={settings.maturity}
-                            label="Permitir contenido para adultos"
+                            label={t('inspiration.settings.adultToggle')}
                             onCheckedChange={toggleMaturity}
                         />
                     </div>
@@ -683,20 +758,27 @@ export default function InspirationSettings() {
                         <span className="material-symbols-outlined text-[18px] text-primary">
                             badge
                         </span>
-                        User-Agent de Zerochan
+                        {t('inspiration.settings.zerochanUaTitle')}
                     </h3>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Zerochan exige un User-Agent propio del formato{' '}
-                        <span className="font-mono">proyecto-usuario</span> (por
-                        ejemplo, <span className="font-mono">Megalomaniac-ricky</span>).
-                        Sin él, Zerochan puede rechazar las búsquedas.
+                        {t('inspiration.settings.zerochanUaFormat')}{' '}
+                        <span className="font-mono">proyecto-usuario</span>{' '}
+                        {t('inspiration.settings.zerochanUaExample')}{' '}
+                        <span className="font-mono">Megalomaniac-ricky</span>
+                        {t('inspiration.settings.zerochanUaEnd')}
                     </p>
                     <div className="mt-3 flex items-center gap-2">
                         <Input
                             value={zerochanUa}
-                            onChange={(event) => setZerochanUa(event.target.value)}
-                            placeholder="Megalomaniac-tuUsuario"
-                            aria-label="User-Agent de Zerochan"
+                            onChange={(event) =>
+                                setZerochanUa(event.target.value)
+                            }
+                            placeholder={t(
+                                'inspiration.settings.zerochanUaPlaceholder',
+                            )}
+                            aria-label={t(
+                                'inspiration.settings.zerochanUaTitle',
+                            )}
                             className="h-8 w-64 bg-background font-mono text-xs"
                         />
                         <Button
@@ -706,8 +788,10 @@ export default function InspirationSettings() {
                             disabled={savingZerochanUa}
                             onClick={saveZerochanUa}
                         >
-                            {savingZerochanUa && <Spinner className="size-3.5" />}
-                            Guardar
+                            {savingZerochanUa && (
+                                <Spinner className="size-3.5" />
+                            )}
+                            {t('common.save')}
                         </Button>
                     </div>
                 </section>
@@ -719,12 +803,10 @@ export default function InspirationSettings() {
                                 <span className="material-symbols-outlined text-[18px]">
                                     gpp_maybe
                                 </span>
-                                Fuentes Tier 3
+                                {t('inspiration.settings.tier3Title')}
                             </h3>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Estas fuentes pueden operar fuera de las APIs
-                                oficiales. Aceptá los riesgos para poder
-                                activarlas.
+                                {t('inspiration.settings.tier3Description')}
                             </p>
                         </div>
 
@@ -745,7 +827,9 @@ export default function InspirationSettings() {
                                         className="mt-0.5"
                                     />
                                     <span>
-                                        Entiendo los riesgos de usar{' '}
+                                        {t(
+                                            'inspiration.settings.tier3AcceptPrefix',
+                                        )}{' '}
                                         <span className="font-medium">
                                             {source.label}
                                         </span>
@@ -758,9 +842,7 @@ export default function InspirationSettings() {
                 )}
 
                 <p className="text-xs text-muted-foreground">
-                    Los cambios se guardan automáticamente. Las credenciales se
-                    almacenan por usuario y no se incluyen en las respuestas de
-                    esta página.
+                    {t('inspiration.settings.footerNote')}
                 </p>
             </div>
 
@@ -768,7 +850,10 @@ export default function InspirationSettings() {
                 <AuthModal
                     sourceKey={authSource}
                     sourceLabel={authSourceLabel(authSource)}
-                    hasAuth={sources.find((source) => source.key === authSource)?.has_auth ?? false}
+                    hasAuth={
+                        sources.find((source) => source.key === authSource)
+                            ?.has_auth ?? false
+                    }
                     onClose={() => setAuthSource(null)}
                 />
             )}
