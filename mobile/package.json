@@ -1,0 +1,23 @@
+{
+  "name": "megalomaniac-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Internal Android shell for Megalomaniac Pro (Capacitor)",
+  "scripts": {
+    "types": "tsc --noEmit",
+    "cap:sync": "cap sync android",
+    "android:debug": "cd android && ./gradlew assembleDebug",
+    "icons:pwa": "node scripts/generate-pwa-icons.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0",
+    "typescript": "^5.9.3",
+    "@types/node": "^22.0.0",
+    "sharp": "0.35.6"
+  }
+}

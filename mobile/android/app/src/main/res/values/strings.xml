@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Megalomaniac</string>
+    <string name="title_activity_main">Megalomaniac</string>
+    <string name="package_name">space.tikkix2.megalomaniac</string>
+    <string name="custom_url_scheme">space.tikkix2.megalomaniac</string>
+</resources>

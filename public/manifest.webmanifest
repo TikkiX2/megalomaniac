@@ -1,7 +1,7 @@
 {
   "name": "Megalomaniac Pro",
   "short_name": "Megalomaniac",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "background_color": "#1C0F0F",

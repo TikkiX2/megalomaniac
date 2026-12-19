@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" role="img" aria-label="Megalomaniac Pro">
+  <circle cx="50" cy="50" r="48" fill="#C62828"/>
+  <circle cx="50" cy="50" r="42" fill="none" stroke="#0B0806" stroke-width="4"/>
+  <path d="M32 70 V30 H41 L50 47 L59 30 H68 V70 H59 V46 L50 62 L41 46 V70 Z" fill="#F2E4C8"/>
+</svg>
