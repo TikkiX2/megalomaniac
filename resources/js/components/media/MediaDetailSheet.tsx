@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { csrfHeaders } from '@/lib/csrf';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import type {
@@ -56,6 +57,8 @@ export default function MediaDetailSheet({
     onClose,
     onFlashConsumed,
 }: MediaDetailSheetProps) {
+    const { t } = useTranslation();
+
     return (
         <Sheet
             open={open}
@@ -71,7 +74,7 @@ export default function MediaDetailSheet({
             >
                 {entryId === null ? (
                     <SheetTitle className="sr-only">
-                        Detalle de la obra
+                        {t('media.detail.title')}
                     </SheetTitle>
                 ) : (
                     <MediaDetailPane
@@ -251,6 +254,7 @@ function MediaDetailPane({
     onClose,
     onFlashConsumed,
 }: MediaDetailPaneProps) {
+    const { t } = useTranslation();
     const [detail, setDetail] = useState<MediaEntryDetail | null>(null);
     const [draft, setDraft] = useState<MediaDraft | null>(null);
     const [loading, setLoading] = useState(true);
@@ -539,16 +543,12 @@ function MediaDetailPane({
                 reseedRef.current = false;
 
                 if (loadedRef.current) {
-                    setRefreshError(
-                        'No se pudo actualizar la ficha. Los datos en pantalla siguen siendo válidos.',
-                    );
+                    setRefreshError(t('media.detail.refreshError'));
 
                     return;
                 }
 
-                setLoadError(
-                    'No se pudo cargar la obra. Revisa la conexión e inténtalo de nuevo.',
-                );
+                setLoadError(t('media.detail.loadError'));
             })
             .finally(() => {
                 if (!controller.signal.aborted) {
@@ -687,7 +687,7 @@ function MediaDetailPane({
         const title = draft.title.trim();
 
         if (title === '') {
-            setTitleError('El título no puede quedar vacío.');
+            setTitleError(t('media.detail.titleEmpty'));
             document.getElementById('media-detail-title')?.focus();
 
             return;
@@ -724,14 +724,14 @@ function MediaDetailPane({
             preserveState: true,
             onSuccess: (page) => {
                 consumeFlash(page.props.flash);
-                setNotice('Cambios guardados.');
+                setNotice(t('media.detail.saved'));
                 // The server stored this document with the rest of the sheet:
                 // an unchanged editor must not trigger another autosave.
                 reviewSavedRef.current = reviewSignature(review);
                 refresh();
             },
             onError: () => {
-                setFormError('No se pudieron guardar los cambios.');
+                setFormError(t('media.detail.saveError'));
             },
             onFinish: () => setSaving(false),
         });
@@ -769,11 +769,11 @@ function MediaDetailPane({
                 onSuccess: (page) => {
                     consumeFlash(page.props.flash);
                     reseedRef.current = true;
-                    setNotice('Nuevo ciclo iniciado.');
+                    setNotice(t('media.detail.repeatStarted'));
                     refresh();
                 },
                 onError: () => {
-                    setFormError('No se pudo iniciar un nuevo ciclo.');
+                    setFormError(t('media.detail.repeatError'));
                 },
                 onFinish: () => setRepeating(false),
             },
@@ -810,9 +810,7 @@ function MediaDetailPane({
                 scheduleAutosave();
                 // The confirmation stays open so the user can retry or back
                 // out without losing the context of what is being deleted.
-                setDeleteError(
-                    'No se pudo eliminar la obra. Inténtalo de nuevo.',
-                );
+                setDeleteError(t('media.delete.error'));
             },
             onFinish: () => setDeleting(false),
         });
@@ -823,13 +821,13 @@ function MediaDetailPane({
         setConfirmOpen(true);
     };
 
-    const title = detail?.title ?? 'Detalle de la obra';
+    const title = detail?.title ?? t('media.detail.title');
     const canRepeat = detail?.status === 'completed';
     const meta =
         loadError !== null
-            ? 'No se pudo cargar la ficha.'
+            ? t('media.detail.metaLoadError')
             : detail === null
-              ? 'Cargando los datos de la biblioteca…'
+              ? t('media.detail.metaLoading')
               : [
                     detail.type_label,
                     detail.year === null ? null : String(detail.year),
@@ -856,7 +854,7 @@ function MediaDetailPane({
                         className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
                     >
                         <p className="font-bold text-foreground">
-                            No pudimos cargar la obra
+                            {t('media.detail.loadErrorTitle')}
                         </p>
                         <p className="mt-1 text-muted-foreground">
                             {loadError}
@@ -880,7 +878,7 @@ function MediaDetailPane({
                                     className="h-3.5 w-3.5"
                                 />
                             )}
-                            Reintentar
+                            {t('media.actions.retry')}
                         </Button>
                     </div>
                 ) : detail !== null && draft !== null ? (
@@ -921,7 +919,7 @@ function MediaDetailPane({
                                 id="media-status-label"
                                 className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                             >
-                                Estado
+                                {t('media.fields.status')}
                             </span>
                             <div
                                 role="group"
@@ -996,7 +994,7 @@ function MediaDetailPane({
                                 id="media-review-label"
                                 className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                             >
-                                Reseña
+                                {t('media.fields.review')}
                             </span>
                             <RichTextEditor
                                 key={entryId}
@@ -1029,8 +1027,8 @@ function MediaDetailPane({
                                 )}
                             />
                             {draft.favorite
-                                ? 'Está en favoritas'
-                                : 'Marcar como favorita'}
+                                ? t('media.favorite.active')
+                                : t('media.favorite.mark')}
                         </Button>
 
                         <div className="border-t border-border pt-3">
@@ -1042,7 +1040,7 @@ function MediaDetailPane({
                                 className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                                 <Trash2 aria-hidden className="h-4 w-4" />
-                                Eliminar obra
+                                {t('media.delete.title')}
                             </Button>
                         </div>
                     </div>
@@ -1078,10 +1076,12 @@ function MediaDetailPane({
 
 /** Placeholder of the first load: same silhouette as the loaded sheet. */
 function DetailSkeleton() {
+    const { t } = useTranslation();
+
     return (
         <div aria-busy="true" className="space-y-6">
             <span role="status" className="sr-only">
-                Cargando la obra…
+                {t('media.detail.loading')}
             </span>
 
             <div className="flex items-start gap-4" aria-hidden>

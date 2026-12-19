@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { Progress } from '@/components/ui/progress';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
 import MediaTagList from './MediaTagList';
@@ -101,6 +102,7 @@ export default function MediaPoster({
     caption = true,
     className,
 }: MediaPosterProps) {
+    const { t, locale } = useTranslation();
     const hasProgress =
         entry.progress_percent > 0 || entry.progress_current > 0;
     const showIncrement =
@@ -119,10 +121,10 @@ export default function MediaPoster({
             <button
                 type="button"
                 onClick={() => onSelect(entry.id)}
-                aria-label={cardAriaLabel(entry)}
+                aria-label={cardAriaLabel(entry, t, locale)}
                 aria-current={selected ? 'true' : undefined}
                 data-media-open={entry.id}
-                title={cardTagsTitle(entry)}
+                title={cardTagsTitle(entry, t)}
                 className="absolute inset-0 z-0 cursor-pointer outline-none"
             />
 
@@ -146,7 +148,7 @@ export default function MediaPoster({
                         {hasProgress && (
                             <Progress
                                 value={entry.progress_percent}
-                                aria-label={progressAriaLabel(entry)}
+                                aria-label={progressAriaLabel(entry, t)}
                                 aria-valuenow={entry.progress_percent}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
@@ -176,7 +178,10 @@ export default function MediaPoster({
                                             aria-hidden
                                             className="h-3 w-3 fill-primary text-primary"
                                         />
-                                        {formatRatingValue(entry.rating)}
+                                        {formatRatingValue(
+                                            entry.rating,
+                                            locale,
+                                        )}
                                     </span>
                                 )}
                             </span>
@@ -204,7 +209,7 @@ export default function MediaPoster({
                         event.stopPropagation();
                         onIncrement(entry);
                     }}
-                    aria-label={incrementAriaLabel(entry)}
+                    aria-label={incrementAriaLabel(entry, t)}
                     aria-busy={incrementing || undefined}
                     disabled={incrementing}
                     className={cn(

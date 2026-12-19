@@ -1,6 +1,7 @@
 import { ArrowRight, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Progress } from '@/components/ui/progress';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary } from '@/types/media';
 import { CoverImage } from './MediaPoster';
@@ -35,6 +36,8 @@ export default function MediaHero({
     onOpen,
     selected = false,
 }: MediaHeroProps) {
+    const { t, locale } = useTranslation();
+
     if (hero === null) {
         return null;
     }
@@ -43,10 +46,14 @@ export default function MediaHero({
     const reviewLabel = heroReviewLabel(hero.review_excerpt);
     // The whole band is the button, so the quote has to travel inside the
     // accessible name; otherwise the visible review panel is skipped.
+    const cardLabel = cardAriaLabel(hero, t, locale);
     const ariaLabel =
         reviewLabel === null
-            ? `Continuar: ${cardAriaLabel(hero)}`
-            : `Continuar: ${cardAriaLabel(hero)} — «${reviewLabel}»`;
+            ? t('media.hero.ariaLabel', { label: cardLabel })
+            : t('media.hero.ariaLabelWithReview', {
+                  label: cardLabel,
+                  review: reviewLabel,
+              });
 
     return (
         <button
@@ -82,7 +89,7 @@ export default function MediaHero({
                 <div className="min-w-0 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-[0.25em] text-primary uppercase">
-                            Continuar
+                            {t('media.hero.continue')}
                             <ArrowRight
                                 aria-hidden
                                 className="h-3 w-3 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
@@ -117,7 +124,7 @@ export default function MediaHero({
                                     aria-hidden
                                     className="h-3 w-3 fill-primary text-primary"
                                 />
-                                Favorita
+                                {t('media.favorite.badge')}
                             </span>
                         )}
                     </div>
@@ -125,7 +132,7 @@ export default function MediaHero({
                     <div className="max-w-sm space-y-1.5">
                         <Progress
                             value={hero.progress_percent}
-                            aria-label={progressAriaLabel(hero)}
+                            aria-label={progressAriaLabel(hero, t)}
                             aria-valuenow={hero.progress_percent}
                             aria-valuemin={0}
                             aria-valuemax={100}
@@ -136,7 +143,8 @@ export default function MediaHero({
                         />
                         <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground">
                             <span className="truncate">
-                                {formatProgress(hero) || 'Sin progreso'}
+                                {formatProgress(hero) ||
+                                    t('media.progress.none')}
                             </span>
                             <span className="tabular-nums">
                                 {hero.progress_percent}%
@@ -154,15 +162,15 @@ export default function MediaHero({
                             />
                             {hero.rating === null ? (
                                 <span className="text-xs font-bold text-muted-foreground">
-                                    Sin puntuar
+                                    {t('media.rating.unrated')}
                                 </span>
                             ) : (
                                 <>
                                     <span className="text-lg font-extrabold text-foreground tabular-nums">
-                                        {formatRatingValue(hero.rating)}
+                                        {formatRatingValue(hero.rating, locale)}
                                     </span>
                                     <span className="text-[11px] font-bold text-muted-foreground">
-                                        / 10
+                                        {t('media.rating.outOf')}
                                     </span>
                                 </>
                             )}
@@ -171,7 +179,7 @@ export default function MediaHero({
                         {hero.review_excerpt !== null && (
                             <div className="space-y-1">
                                 <p className="text-[10px] font-black tracking-[0.2em] text-muted-foreground/80 uppercase">
-                                    Tu reseña
+                                    {t('media.hero.yourReview')}
                                 </p>
                                 <p className="line-clamp-4 text-xs leading-relaxed text-muted-foreground italic">
                                     {hero.review_excerpt}

@@ -1,4 +1,5 @@
 import { ExternalLink, Heart } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import type { MediaEntryDetail } from '@/types/media';
 import { CoverImage } from './MediaPoster';
 import { formatDateLabel } from './shared';
@@ -16,6 +17,8 @@ interface MediaDetailSummaryProps {
 export default function MediaDetailSummary({
     detail,
 }: MediaDetailSummaryProps) {
+    const { t, locale } = useTranslation();
+
     return (
         <div className="flex items-start gap-4">
             <div className="group relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-black/30">
@@ -34,7 +37,7 @@ export default function MediaDetailSummary({
                                 aria-hidden
                                 className="h-3 w-3 fill-primary text-primary"
                             />
-                            Favorita
+                            {t('media.favorite.badge')}
                         </span>
                     )}
                 </div>
@@ -50,7 +53,9 @@ export default function MediaDetailSummary({
                         href={detail.external_url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Abrir la ficha en ${detail.external_source_label} (se abre en una pestaña nueva)`}
+                        aria-label={t('media.detail.openExternal', {
+                            source: detail.external_source_label,
+                        })}
                         className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-black tracking-widest text-muted-foreground uppercase transition-colors outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                     >
                         {detail.external_source_label}
@@ -60,10 +65,17 @@ export default function MediaDetailSummary({
 
                 {detail.started_at !== null && (
                     <p className="text-[11px] text-muted-foreground">
-                        Empezada el {formatDateLabel(detail.started_at)}
+                        {t('media.detail.started', {
+                            date: formatDateLabel(detail.started_at, locale),
+                        })}
                         {detail.finished_at === null
                             ? ''
-                            : ` · Terminada el ${formatDateLabel(detail.finished_at)}`}
+                            : ` · ${t('media.detail.finished', {
+                                  date: formatDateLabel(
+                                      detail.finished_at,
+                                      locale,
+                                  ),
+                              })}`}
                     </p>
                 )}
             </div>

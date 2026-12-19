@@ -11,6 +11,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import type {
@@ -18,6 +20,7 @@ import type {
     MediaProgressUnit,
     MediaTypeValue,
 } from '@/types/media';
+import type { MediaLocale } from './shared';
 import { formatDateLabel } from './shared';
 
 /** Mirrors the `body` rule of `StoreMediaProgressNoteRequest`. */
@@ -49,46 +52,73 @@ function supportsUnitNotes(type: MediaTypeValue): boolean {
     return type === 'anime' || type === 'manga' || type === 'book';
 }
 
-/** `episodio`, `capítulo` or `página`; the entry's label is the authority. */
-function noteNoun(
+type NoteKind = 'episode' | 'chapter' | 'page';
+
+/** `episode`, `chapter` or `page`; the entry's label is the authority. */
+function noteKind(
     type: MediaTypeValue,
     progressUnit: MediaProgressUnit | null,
-): string {
+): NoteKind {
     switch (progressUnit) {
         case 'episodes':
-            return 'episodio';
+            return 'episode';
         case 'chapters':
-            return 'capítulo';
+            return 'chapter';
         case 'pages':
-            return 'página';
+            return 'page';
         default:
             break;
     }
 
     switch (type) {
         case 'manga':
-            return 'capítulo';
+            return 'chapter';
         case 'book':
-            return 'página';
+            return 'page';
         default:
-            return 'episodio';
+            return 'episode';
     }
 }
 
-/** `página` is the only feminine unit; the rest take the masculine copy. */
-function noteIsFeminine(noun: string): boolean {
-    return noun === 'página';
+interface NoteCopyKeys {
+    label: TranslationKey;
+    placeholder: TranslationKey;
+    empty: TranslationKey;
+    heading: TranslationKey;
+    editAria: TranslationKey;
+    deleteAria: TranslationKey;
+    deleteConfirm: TranslationKey;
 }
 
-/** `del episodio`, `del capítulo` or `de la página`. */
-function notePhrase(noun: string): string {
-    return `${noteIsFeminine(noun) ? 'de la' : 'del'} ${noun}`;
-}
-
-/** `este episodio`, `este capítulo` or `esta página`. */
-function noteDemonstrative(noun: string): string {
-    return `${noteIsFeminine(noun) ? 'esta' : 'este'} ${noun}`;
-}
+const noteCopyKeys: Record<NoteKind, NoteCopyKeys> = {
+    episode: {
+        label: 'media.notes.label.episode',
+        placeholder: 'media.notes.placeholder.episode',
+        empty: 'media.notes.empty.episode',
+        heading: 'media.notes.heading.episode',
+        editAria: 'media.notes.editAria.episode',
+        deleteAria: 'media.notes.deleteAria.episode',
+        deleteConfirm: 'media.notes.deleteConfirm.episode',
+    },
+    chapter: {
+        label: 'media.notes.label.chapter',
+        placeholder: 'media.notes.placeholder.chapter',
+        empty: 'media.notes.empty.chapter',
+        heading: 'media.notes.heading.chapter',
+        editAria: 'media.notes.editAria.chapter',
+        deleteAria: 'media.notes.deleteAria.chapter',
+        deleteConfirm: 'media.notes.deleteConfirm.chapter',
+    },
+    page: {
+        label: 'media.notes.label.page',
+        placeholder: 'media.notes.placeholder.page',
+        empty: 'media.notes.empty.page',
+        heading: 'media.notes.heading.page',
+        editAria: 'media.notes.editAria.page',
+        deleteAria: 'media.notes.deleteAria.page',
+        deleteConfirm: 'media.notes.deleteConfirm.page',
+    },
+};
 
 function findNote(
     notes: MediaProgressNoteItem[],
@@ -98,8 +128,8 @@ function findNote(
 }
 
 /** `15 nov 2026`, accepting the ISO timestamp of the payload. */
-function noteDate(value: string | null): string | null {
-    return value === null ? null : formatDateLabel(value.slice(0, 10));
+function noteDate(value: string | null, locale: MediaLocale): string | null {
+    return value === null ? null : formatDateLabel(value.slice(0, 10), locale);
 }
 
 /**
@@ -125,8 +155,8 @@ export default function MediaNotes({
     onBusyChange,
     onChanged,
 }: MediaNotesProps) {
-    const noun = noteNoun(type, progressUnit);
-    const phrase = notePhrase(noun);
+    const { t, locale } = useTranslation();
+    const keys = noteCopyKeys[noteKind(type, progressUnit)];
     const currentUnit = Math.max(1, Math.trunc(current));
 
     // `null` means "the editor follows the current unit".
@@ -198,7 +228,7 @@ export default function MediaNotes({
         const trimmed = body.trim();
 
         if (trimmed === '') {
-            setError('Escribí la nota antes de guardarla.');
+            setError(t('media.notes.emptyError'));
             textareaRef.current?.focus();
 
             return;
@@ -225,14 +255,14 @@ export default function MediaNotes({
                         setPinnedUnit(null);
                     }
 
-                    onChanged(page.props.flash, 'Nota guardada.');
+                    onChanged(page.props.flash, t('media.notes.savedNotice'));
                     focusEditor();
                 },
                 onError: (errors) => {
                     setError(
                         errors.body ??
                             errors.unit_index ??
-                            'No se pudo guardar la nota. Inténtalo de nuevo.',
+                            t('media.notes.saveError'),
                     );
                 },
                 onFinish: () => {
@@ -288,15 +318,14 @@ export default function MediaNotes({
                     }
 
                     setConfirmUnit(null);
-                    onChanged(page.props.flash, 'Nota eliminada.');
+                    onChanged(page.props.flash, t('media.notes.deletedNotice'));
                     focusEditor();
                 },
                 onError: (errors) => {
                     // The dialog stays open with the error so the user can
                     // retry or cancel without losing the target unit.
                     setDeleteError(
-                        errors.unit_index ??
-                            'No se pudo eliminar la nota. Inténtalo de nuevo.',
+                        errors.unit_index ?? t('media.notes.deleteError'),
                     );
                 },
                 onFinish: () => {
@@ -315,15 +344,16 @@ export default function MediaNotes({
                         id="media-notes-label"
                         className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                     >
-                        Notas
+                        {t('media.notes.title')}
                     </span>
                     <span
                         className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-black text-muted-foreground"
-                        aria-label={`${sortedNotes.length} ${
+                        aria-label={t(
                             sortedNotes.length === 1
-                                ? 'nota guardada'
-                                : 'notas guardadas'
-                        }`}
+                                ? 'media.notes.savedCountOne'
+                                : 'media.notes.savedCountMany',
+                            { count: sortedNotes.length },
+                        )}
                     >
                         {sortedNotes.length}
                     </span>
@@ -335,7 +365,7 @@ export default function MediaNotes({
                             htmlFor={textareaId}
                             className="text-[11px] font-bold text-foreground"
                         >
-                            Nota {phrase} {selectedUnit}
+                            {t(keys.label, { unit: selectedUnit })}
                         </label>
 
                         {selectedUnit !== currentUnit && (
@@ -351,7 +381,9 @@ export default function MediaNotes({
                                 disabled={locked}
                                 className="rounded text-[11px] font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                Ir a la unidad actual ({currentUnit})
+                                {t('media.notes.goToCurrent', {
+                                    unit: currentUnit,
+                                })}
                             </button>
                         )}
                     </div>
@@ -373,7 +405,7 @@ export default function MediaNotes({
                         rows={3}
                         maxLength={NOTE_BODY_LIMIT}
                         disabled={locked}
-                        placeholder={`Qué te pareció ${noteDemonstrative(noun)}…`}
+                        placeholder={t(keys.placeholder)}
                         aria-invalid={error === null ? undefined : true}
                         aria-describedby={
                             error === null
@@ -402,7 +434,7 @@ export default function MediaNotes({
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
                                     <Trash2 aria-hidden className="h-4 w-4" />
-                                    Eliminar
+                                    {t('common.delete')}
                                 </Button>
                             )}
 
@@ -421,7 +453,7 @@ export default function MediaNotes({
                                 ) : (
                                     <Save aria-hidden className="h-4 w-4" />
                                 )}
-                                Guardar
+                                {t('common.save')}
                             </Button>
                         </div>
                     </div>
@@ -439,12 +471,12 @@ export default function MediaNotes({
 
                 {sortedNotes.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border bg-card/40 px-3 py-4 text-center text-xs text-muted-foreground">
-                        {`Todavía no hay notas. Escribí la nota ${phrase} ${currentUnit}.`}
+                        {t(keys.empty, { unit: currentUnit })}
                     </p>
                 ) : (
                     <ol className="space-y-2">
                         {sortedNotes.map((note) => {
-                            const date = noteDate(note.updated_at);
+                            const date = noteDate(note.updated_at, locale);
                             const selected = note.unit_index === selectedUnit;
 
                             return (
@@ -459,9 +491,9 @@ export default function MediaNotes({
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <p className="text-[11px] font-black tracking-wide text-foreground uppercase">
-                                            {noun.charAt(0).toUpperCase() +
-                                                noun.slice(1)}{' '}
-                                            {note.unit_index}
+                                            {t(keys.heading, {
+                                                unit: note.unit_index,
+                                            })}
                                         </p>
 
                                         <div className="flex shrink-0 items-center gap-1">
@@ -476,7 +508,9 @@ export default function MediaNotes({
                                                     )
                                                 }
                                                 disabled={locked}
-                                                aria-label={`Editar la nota ${phrase} ${note.unit_index}`}
+                                                aria-label={t(keys.editAria, {
+                                                    unit: note.unit_index,
+                                                })}
                                                 className="h-8 w-8 text-muted-foreground hover:text-foreground"
                                             >
                                                 <Pencil
@@ -495,7 +529,9 @@ export default function MediaNotes({
                                                     )
                                                 }
                                                 disabled={locked}
-                                                aria-label={`Eliminar la nota ${phrase} ${note.unit_index}`}
+                                                aria-label={t(keys.deleteAria, {
+                                                    unit: note.unit_index,
+                                                })}
                                                 className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                             >
                                                 <Trash2
@@ -512,7 +548,9 @@ export default function MediaNotes({
 
                                     {date !== null && (
                                         <p className="mt-1 text-[10px] text-muted-foreground/70">
-                                            Actualizada el {date}
+                                            {t('media.notes.updatedAt', {
+                                                date,
+                                            })}
                                         </p>
                                     )}
                                 </li>
@@ -528,11 +566,15 @@ export default function MediaNotes({
             >
                 <DialogContent className="border-border bg-card sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Eliminar nota</DialogTitle>
+                        <DialogTitle>
+                            {t('media.notes.deleteTitle')}
+                        </DialogTitle>
                         <DialogDescription>
                             {confirmUnit === null
-                                ? 'Se eliminará la nota seleccionada.'
-                                : `Se eliminará la nota ${phrase} ${confirmUnit}. Esta acción no se puede deshacer.`}
+                                ? t('media.notes.deleteDescriptionFallback')
+                                : t(keys.deleteConfirm, {
+                                      unit: confirmUnit,
+                                  })}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -558,7 +600,7 @@ export default function MediaNotes({
                             onClick={() => handleConfirmOpenChange(false)}
                             disabled={deletingUnit !== null}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             type="button"
@@ -574,7 +616,7 @@ export default function MediaNotes({
                                     className="h-4 w-4 animate-spin"
                                 />
                             )}
-                            Eliminar
+                            {t('common.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

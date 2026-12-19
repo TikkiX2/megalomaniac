@@ -1,4 +1,5 @@
 import { Star, X } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import { formatRating, RATING_MAX, RATING_MIN, RATING_STEP } from './shared';
 
 interface RatingInputProps {
@@ -21,6 +22,7 @@ export default function RatingInput({
     onChange,
     disabled = false,
 }: RatingInputProps) {
+    const { t, locale } = useTranslation();
     const filledPercent =
         value === null
             ? 0
@@ -33,7 +35,7 @@ export default function RatingInput({
                     id="media-rating-label"
                     className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                 >
-                    Puntuación
+                    {t('media.rating.title')}
                 </span>
 
                 <div className="flex items-center gap-2">
@@ -41,14 +43,14 @@ export default function RatingInput({
                         aria-live="polite"
                         className="text-sm font-bold text-foreground tabular-nums"
                     >
-                        {formatRating(value)}
+                        {formatRating(value, t, locale)}
                     </span>
                     <button
                         type="button"
                         onClick={() => onChange(null)}
                         disabled={disabled || value === null}
-                        aria-label="Quitar puntuación"
-                        title="Quitar puntuación"
+                        aria-label={t('media.rating.clear')}
+                        title={t('media.rating.clear')}
                         className="rounded-full p-1 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none"
                     >
                         <X aria-hidden className="h-3.5 w-3.5" />
@@ -85,8 +87,8 @@ export default function RatingInput({
                 value={value ?? RATING_MIN}
                 disabled={disabled}
                 onChange={(event) => onChange(Number(event.target.value))}
-                aria-label="Puntuación de 0 a 10 en pasos de 0,1"
-                aria-valuetext={formatRating(value)}
+                aria-label={t('media.rating.rangeLabel')}
+                aria-valuetext={formatRating(value, t, locale)}
                 className="h-9 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
             />
         </section>

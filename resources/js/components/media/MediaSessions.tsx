@@ -1,5 +1,6 @@
 import { Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import type { MediaSessionItem } from '@/types/media';
 import MediaSessionRow from './MediaSessionRow';
 
@@ -31,6 +32,8 @@ export default function MediaSessions({
     disabled,
     onRepeat,
 }: MediaSessionsProps) {
+    const { t } = useTranslation();
+
     return (
         <section className="space-y-2" aria-labelledby="media-sessions-label">
             <div className="flex items-center justify-between gap-2">
@@ -38,11 +41,16 @@ export default function MediaSessions({
                     id="media-sessions-label"
                     className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                 >
-                    Historial
+                    {t('media.sessions.title')}
                 </span>
                 <span
                     className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-black text-muted-foreground"
-                    aria-label={`${sessionCount} ${sessionCount === 1 ? 'ciclo terminado' : 'ciclos terminados'}`}
+                    aria-label={t(
+                        sessionCount === 1
+                            ? 'media.sessions.countOne'
+                            : 'media.sessions.countMany',
+                        { count: sessionCount },
+                    )}
                 >
                     {sessionCount}
                 </span>
@@ -62,13 +70,13 @@ export default function MediaSessions({
                     ) : (
                         <RotateCcw aria-hidden className="h-4 w-4" />
                     )}
-                    Volver a ver/leer
+                    {t('media.sessions.repeat')}
                 </Button>
             )}
 
             {sessions.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border bg-card/40 px-3 py-4 text-center text-xs text-muted-foreground">
-                    Todavía no repetiste esta obra.
+                    {t('media.sessions.empty')}
                 </p>
             ) : (
                 <ol className="space-y-2">

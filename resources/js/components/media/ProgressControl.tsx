@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import { clampProgress, progressFillMotion } from './shared';
@@ -41,6 +42,7 @@ export default function ProgressControl({
     onTotalChange,
     onChanged,
 }: ProgressControlProps) {
+    const { t } = useTranslation();
     const [posting, setPosting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [resetToken, setResetToken] = useState(0);
@@ -72,9 +74,7 @@ export default function ProgressControl({
                 onError: () => {
                     // The field is keyed by `resetToken`, so a failure snaps
                     // it back to the last value the server confirmed.
-                    setError(
-                        'No se pudo actualizar el progreso. Inténtalo de nuevo.',
-                    );
+                    setError(t('media.progress.updateError'));
                     setResetToken((token) => token + 1);
                 },
                 onFinish: () => setPosting(false),
@@ -93,7 +93,7 @@ export default function ProgressControl({
                     id="media-progress-label"
                     className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                 >
-                    Progreso
+                    {t('media.progress.title')}
                 </span>
                 <span className="text-sm font-bold text-foreground tabular-nums">
                     {percent}%
@@ -113,7 +113,7 @@ export default function ProgressControl({
             />
             <Progress
                 value={percent}
-                aria-label={`Progreso de la obra: ${percent}%`}
+                aria-label={t('media.progress.aria', { percent })}
                 aria-valuenow={percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -155,6 +155,7 @@ function ProgressField({
     onSend,
     onTotalChange,
 }: ProgressFieldProps) {
+    const { t } = useTranslation();
     const [draft, setDraft] = useState(String(current));
     const inputId = `media-progress-${entryId}`;
     const totalId = `media-progress-total-${entryId}`;
@@ -187,14 +188,16 @@ function ProgressField({
                 size="icon"
                 onClick={() => onSend(current - 1)}
                 disabled={locked || current <= 0}
-                aria-label="Restar uno al progreso"
+                aria-label={t('media.progress.decrease')}
                 className="h-9 w-9 shrink-0 border-border bg-card"
             >
                 <Minus aria-hidden className="h-4 w-4" />
             </Button>
 
             <label htmlFor={inputId} className="sr-only">
-                Progreso actual{unit === '' ? '' : ` en ${unit}`}
+                {unit === ''
+                    ? t('media.progress.currentLabel')
+                    : t('media.progress.currentLabelUnit', { unit })}
             </label>
             <Input
                 id={inputId}
@@ -224,7 +227,7 @@ function ProgressField({
                 disabled={
                     locked || (total !== null && total > 0 && current >= total)
                 }
-                aria-label="Sumar uno al progreso"
+                aria-label={t('media.progress.increase')}
                 className="h-9 w-9 shrink-0 border-border bg-card"
             >
                 <Plus aria-hidden className="h-4 w-4" />
@@ -238,7 +241,9 @@ function ProgressField({
             </span>
 
             <label htmlFor={totalId} className="sr-only">
-                Total de la obra{unit === '' ? '' : ` en ${unit}`}
+                {unit === ''
+                    ? t('media.progress.totalLabel')
+                    : t('media.progress.totalLabelUnit', { unit })}
             </label>
             <Input
                 id={totalId}

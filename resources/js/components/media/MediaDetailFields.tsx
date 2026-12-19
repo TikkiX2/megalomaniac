@@ -1,6 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/lib/i18n';
 
 interface MediaDetailFieldsProps {
     title: string;
@@ -28,13 +29,15 @@ export default function MediaDetailFields({
     disabled = false,
     onChange,
 }: MediaDetailFieldsProps) {
+    const { t } = useTranslation();
+
     return (
         <section className="space-y-3" aria-labelledby="media-details-label">
             <h3
                 id="media-details-label"
                 className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
             >
-                Ficha
+                {t('media.detail.fieldsTitle')}
             </h3>
 
             <div className="space-y-1.5">
@@ -42,7 +45,7 @@ export default function MediaDetailFields({
                     htmlFor="media-detail-title"
                     className="text-xs text-muted-foreground"
                 >
-                    Título
+                    {t('media.fields.title')}
                 </Label>
                 <Input
                     id="media-detail-title"
@@ -76,7 +79,7 @@ export default function MediaDetailFields({
                     htmlFor="media-detail-creator"
                     className="text-xs text-muted-foreground"
                 >
-                    Autoría
+                    {t('media.fields.creator')}
                 </Label>
                 <Input
                     id="media-detail-creator"
@@ -95,7 +98,7 @@ export default function MediaDetailFields({
                     htmlFor="media-detail-synopsis"
                     className="text-xs text-muted-foreground"
                 >
-                    Sinopsis
+                    {t('media.fields.synopsis')}
                 </Label>
                 <Textarea
                     id="media-detail-synopsis"

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
 import type {
     MediaCandidate,
     MediaEntrySummary,
@@ -24,6 +25,13 @@ import type {
 } from '@/types/media';
 
 /** `localStorage` slot that keeps the last view mode between visits. */
+export type MediaLocale = 'es' | 'en';
+
+export type MediaTranslate = (
+    key: TranslationKey,
+    replacements?: TranslationReplacements,
+) => string;
+
 export const MEDIA_VIEW_STORAGE_KEY = 'media-view';
 
 export const DEFAULT_MEDIA_VIEW: MediaViewMode = 'console';
@@ -58,19 +66,29 @@ export const RATING_MAX = 10;
 export const RATING_STEP = 0.1;
 
 /**
- * `8,5` / `9`: Spanish decimal comma, no forced decimal for whole ratings.
- * `Intl` also keeps the minus sign and other locales out of the payload.
+ * `8,5` / `9`: locale-aware decimal separator, no forced decimal for whole
+ * ratings. `Intl` also keeps the minus sign and other locales out of the
+ * payload.
  */
-export function formatRatingValue(value: number): string {
-    return value.toLocaleString('es-AR', {
+export function formatRatingValue(
+    value: number,
+    locale: MediaLocale = 'es',
+): string {
+    return value.toLocaleString(locale === 'en' ? 'en-US' : 'es-AR', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 1,
     });
 }
 
 /** `8,5 / 10`, or the explicit "not rated" copy. */
-export function formatRating(value: number | null): string {
-    return value === null ? 'Sin puntuar' : `${formatRatingValue(value)} / 10`;
+export function formatRating(
+    value: number | null,
+    t: MediaTranslate,
+    locale: MediaLocale = 'es',
+): string {
+    return value === null
+        ? t('media.rating.unrated')
+        : `${formatRatingValue(value, locale)} ${t('media.rating.outOf')}`;
 }
 
 /**
@@ -89,15 +107,15 @@ export function clampProgress(value: number, total: number | null): number {
 
 export interface MediaViewModeOption {
     value: MediaViewMode;
-    label: string;
+    labelKey: TranslationKey;
     icon: LucideIcon;
 }
 
 export const viewModes: MediaViewModeOption[] = [
-    { value: 'console', label: 'Consola', icon: MonitorPlay },
-    { value: 'grid', label: 'Cuadrícula', icon: LayoutGrid },
-    { value: 'shelf', label: 'Estantería', icon: LibraryBig },
-    { value: 'list', label: 'Lista', icon: List },
+    { value: 'console', labelKey: 'media.view.console', icon: MonitorPlay },
+    { value: 'grid', labelKey: 'media.view.grid', icon: LayoutGrid },
+    { value: 'shelf', labelKey: 'media.view.shelf', icon: LibraryBig },
+    { value: 'list', labelKey: 'media.view.list', icon: List },
 ];
 
 export const typeIcon: Record<MediaTypeValue, LucideIcon> = {
@@ -130,13 +148,13 @@ export const typePrimarySource: Record<MediaTypeValue, MediaSourceValue> = {
 };
 
 /** Short copy for the add dialog: which source answers for the chosen type. */
-export const typeSourceHint: Record<MediaTypeValue, string> = {
-    movie: `Las películas se buscan en ${sourceLabel.tmdb}.`,
-    album: `Los álbumes se buscan en ${sourceLabel.musicbrainz}.`,
-    book: `Los libros se buscan en ${sourceLabel.openlibrary}.`,
-    manga: `El manga se busca en ${sourceLabel.anilist}.`,
-    anime: `El anime se busca en ${sourceLabel.anilist}.`,
-    game: `Los juegos se buscan en ${sourceLabel.igdb}.`,
+export const typeSourceHintKey: Record<MediaTypeValue, TranslationKey> = {
+    movie: 'media.sourceHint.movie',
+    album: 'media.sourceHint.album',
+    book: 'media.sourceHint.book',
+    manga: 'media.sourceHint.manga',
+    anime: 'media.sourceHint.anime',
+    game: 'media.sourceHint.game',
 };
 
 /**
@@ -199,10 +217,19 @@ export function formatProgress(entry: MediaEntrySummary): string {
  * stale merge could otherwise claim more rows than the library holds. The
  * singular keeps the copy grammatical for a one-entry library.
  */
-export function paginationSummary(loaded: number, total: number): string {
+export function paginationSummary(
+    loaded: number,
+    total: number,
+    t: MediaTranslate,
+): string {
     const shown = Math.max(0, Math.min(loaded, total));
 
-    return `${shown} de ${total} ${total === 1 ? 'obra' : 'obras'}`;
+    return t(
+        total === 1
+            ? 'media.pagination.summaryOne'
+            : 'media.pagination.summaryMany',
+        { shown, total },
+    );
 }
 
 /** `1999 · Eiichiro Oda`, dropping whichever half is missing. */
@@ -239,26 +266,38 @@ export function visibleTags(
 }
 
 /** `15 nov 2026`: short label for the started/finished dates. */
-export function formatDateLabel(value: string): string {
+export function formatDateLabel(
+    value: string,
+    locale: MediaLocale = 'es',
+): string {
     const [year, month, day] = value.split('-').map(Number);
 
     if (!year || !month || !day) {
         return value;
     }
 
-    return new Date(year, month - 1, day).toLocaleDateString('es-AR', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
+    return new Date(year, month - 1, day).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        },
+    );
+}
+
+export function progressAriaLabel(
+    entry: MediaEntrySummary,
+    t: MediaTranslate,
+): string {
+    return t('media.a11y.progressOf', {
+        title: entry.title,
+        percent: entry.progress_percent,
     });
 }
 
-export function progressAriaLabel(entry: MediaEntrySummary): string {
-    return `Progreso de ${entry.title}: ${entry.progress_percent}%`;
-}
-
 /** `19 de 28 episodios`: the same counter as `formatProgress`, spoken form. */
-function spokenProgress(entry: MediaEntrySummary): string {
+function spokenProgress(entry: MediaEntrySummary, t: MediaTranslate): string {
     const unit =
         entry.unit_label === null || entry.unit_label === ''
             ? ''
@@ -271,7 +310,11 @@ function spokenProgress(entry: MediaEntrySummary): string {
             : '';
     }
 
-    return `${entry.progress_current} de ${total}${unit}`;
+    return t('media.progress.spoken', {
+        current: entry.progress_current,
+        total,
+        unit,
+    });
 }
 
 /**
@@ -282,9 +325,13 @@ function spokenProgress(entry: MediaEntrySummary): string {
  * label. Example: `Frieren — Anime, En curso, 19 de 28 episodios, 68%, 9,2 de
  * 10, etiquetas: ópera, favorita`.
  */
-export function cardAriaLabel(entry: MediaEntrySummary): string {
+export function cardAriaLabel(
+    entry: MediaEntrySummary,
+    t: MediaTranslate,
+    locale: MediaLocale = 'es',
+): string {
     const parts = [`${entry.title} — ${entry.type_label}`, entry.status_label];
-    const progress = spokenProgress(entry);
+    const progress = spokenProgress(entry, t);
 
     if (progress !== '') {
         parts.push(progress);
@@ -295,7 +342,11 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
     }
 
     if (entry.rating !== null) {
-        parts.push(`${formatRatingValue(entry.rating)} de 10`);
+        parts.push(
+            t('media.a11y.ratingOf', {
+                value: formatRatingValue(entry.rating, locale),
+            }),
+        );
     }
 
     const { visible, hidden } = visibleTags(entry.tags);
@@ -305,8 +356,8 @@ export function cardAriaLabel(entry: MediaEntrySummary): string {
 
         parts.push(
             hidden > 0
-                ? `etiquetas: ${names} y ${hidden} más`
-                : `etiquetas: ${names}`,
+                ? t('media.a11y.tagsMore', { names, count: hidden })
+                : t('media.a11y.tags', { names }),
         );
     }
 
@@ -333,13 +384,13 @@ export function canIncrementProgress(entry: MediaEntrySummary): boolean {
 }
 
 /** Singular of each unit: `+1` advances “un episodio”, never “un episodios”. */
-const unitSingular: Record<MediaProgressUnit, string> = {
-    views: 'vista',
-    tracks: 'pista',
-    pages: 'página',
-    chapters: 'capítulo',
-    episodes: 'episodio',
-    hours: 'hora',
+const unitSingularKey: Record<MediaProgressUnit, TranslationKey> = {
+    views: 'media.unit.views',
+    tracks: 'media.unit.tracks',
+    pages: 'media.unit.pages',
+    chapters: 'media.unit.chapters',
+    episodes: 'media.unit.episodes',
+    hours: 'media.unit.hours',
 };
 
 /**
@@ -347,13 +398,18 @@ const unitSingular: Record<MediaProgressUnit, string> = {
  * Frieren`. The unit is part of the name because the visible chip is only
  * `+1`; entries without a known unit fall back to the generic copy.
  */
-export function incrementAriaLabel(entry: MediaEntrySummary): string {
-    const unit =
-        entry.progress_unit === null ? null : unitSingular[entry.progress_unit];
+export function incrementAriaLabel(
+    entry: MediaEntrySummary,
+    t: MediaTranslate,
+): string {
+    if (entry.progress_unit === null) {
+        return t('media.a11y.increment', { title: entry.title });
+    }
 
-    return unit === null
-        ? `Avanzar el progreso de ${entry.title}`
-        : `Avanzar un ${unit} de ${entry.title}`;
+    return t('media.a11y.incrementUnit', {
+        unit: t(unitSingularKey[entry.progress_unit]),
+        title: entry.title,
+    });
 }
 
 /**
@@ -374,6 +430,7 @@ export const quickIncrementClass =
  */
 export function cardTagsTitle(
     entry: MediaEntrySummary,
+    t: MediaTranslate,
     limit = CARD_TAG_LIMIT,
 ): string | undefined {
     const { hidden } = visibleTags(entry.tags, limit);
@@ -382,7 +439,9 @@ export function cardTagsTitle(
         return undefined;
     }
 
-    return `Etiquetas: ${entry.tags.map((tag) => tag.name).join(', ')}`;
+    return t('media.a11y.tagsTitle', {
+        names: entry.tags.map((tag) => tag.name).join(', '),
+    });
 }
 
 /**
@@ -390,20 +449,39 @@ export function cardTagsTitle(
  * episodios de Frieren`. The optimistic counter matches the value the card
  * just sent; the server clamps it with the same bounds.
  */
-export function incrementAnnouncement(entry: MediaEntrySummary): string {
+export function incrementAnnouncement(
+    entry: MediaEntrySummary,
+    t: MediaTranslate,
+): string {
     const current = entry.progress_current + 1;
     const total = entry.progress_total;
     const unit = entry.unit_label;
 
     if (total === null || total <= 0) {
         return unit === null
-            ? `Progreso actualizado: ${current} en ${entry.title}`
-            : `Progreso actualizado: ${current} ${unit} de ${entry.title}`;
+            ? t('media.a11y.incrementAnnouncement.count', {
+                  current,
+                  title: entry.title,
+              })
+            : t('media.a11y.incrementAnnouncement.unit', {
+                  current,
+                  unit,
+                  title: entry.title,
+              });
     }
 
     return unit === null
-        ? `Progreso actualizado: ${current} de ${total} en ${entry.title}`
-        : `Progreso actualizado: ${current} de ${total} ${unit} de ${entry.title}`;
+        ? t('media.a11y.incrementAnnouncement.total', {
+              current,
+              total,
+              title: entry.title,
+          })
+        : t('media.a11y.incrementAnnouncement.totalUnit', {
+              current,
+              total,
+              unit,
+              title: entry.title,
+          });
 }
 
 /** Characters of the hero review quoted in its accessible name. */

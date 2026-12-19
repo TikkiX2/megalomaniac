@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /**
@@ -47,6 +48,7 @@ export default function MediaTagsInput({
     onChange,
     disabled = false,
 }: MediaTagsInputProps) {
+    const { t } = useTranslation();
     const inputId = useId();
     const hintId = `${inputId}-hint`;
     const errorId = `${inputId}-error`;
@@ -73,20 +75,21 @@ export default function MediaTagsInput({
             }
 
             if (next.length >= MAX_TAGS) {
-                rejection = `Puedes guardar hasta ${MAX_TAGS} etiquetas.`;
+                rejection = t('media.tags.maxTags', { count: MAX_TAGS });
 
                 break;
             }
 
             if (name.length > MAX_TAG_LENGTH) {
-                rejection = `Cada etiqueta puede tener hasta ${MAX_TAG_LENGTH} caracteres.`;
+                rejection = t('media.tags.maxLength', {
+                    count: MAX_TAG_LENGTH,
+                });
 
                 continue;
             }
 
             if (isIdShaped(name)) {
-                rejection =
-                    'Una etiqueta no puede ser solo números: se confundiría con un identificador.';
+                rejection = t('media.tags.numericOnly');
 
                 continue;
             }
@@ -156,7 +159,7 @@ export default function MediaTagsInput({
                     htmlFor={inputId}
                     className="text-[11px] font-black tracking-[0.18em] text-muted-foreground uppercase"
                 >
-                    Etiquetas
+                    {t('media.fields.tags')}
                 </Label>
                 <span
                     aria-hidden
@@ -184,7 +187,9 @@ export default function MediaTagsInput({
                             type="button"
                             onClick={() => remove(index)}
                             disabled={disabled}
-                            aria-label={`Quitar etiqueta ${name}`}
+                            aria-label={t('media.tags.removeAria', {
+                                name,
+                            })}
                             className="rounded-full p-0.5 transition-colors outline-none hover:bg-primary/25 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none motion-reduce:transition-none"
                         >
                             <X aria-hidden className="h-3 w-3" />
@@ -200,8 +205,8 @@ export default function MediaTagsInput({
                     autoComplete="off"
                     placeholder={
                         value.length === 0
-                            ? 'Añadir etiqueta y pulsar Enter…'
-                            : 'Añadir otra…'
+                            ? t('media.tags.placeholderEmpty')
+                            : t('media.tags.placeholderMore')
                     }
                     disabled={disabled}
                     aria-invalid={error !== null || undefined}
@@ -232,8 +237,7 @@ export default function MediaTagsInput({
             </div>
 
             <p id={hintId} className="text-[11px] text-muted-foreground">
-                Enter o coma para añadir. Retroceso en el campo vacío quita la
-                última.
+                {t('media.tags.hint')}
             </p>
 
             {error !== null && (

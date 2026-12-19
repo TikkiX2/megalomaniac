@@ -30,6 +30,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import media from '@/routes/media';
 import type {
@@ -38,12 +39,13 @@ import type {
     MediaSearchResponse,
     MediaTypeValue,
 } from '@/types/media';
+import type { MediaTranslate } from './shared';
 import {
     formatCandidateMeta,
     sourceLabel,
     typeIcon,
     typePrimarySource,
-    typeSourceHint,
+    typeSourceHintKey,
 } from './shared';
 
 /** Debounce of the remote search: one request per pause, not per keystroke. */
@@ -221,7 +223,7 @@ function firstMessage(errors: FieldErrors, fallback: string): string {
 }
 
 /** "TMDB no respondió; podés cargarla a mano." with one or several sources. */
-function failedSourcesMessage(sources: string[]): string {
+function failedSourcesMessage(sources: string[], t: MediaTranslate): string {
     const unique = [...new Set(sources)];
 
     if (unique.length === 0) {
@@ -229,10 +231,13 @@ function failedSourcesMessage(sources: string[]): string {
     }
 
     if (unique.length === 1) {
-        return `${unique[0]} no respondió; podés cargarla a mano.`;
+        return t('media.add.failedOne', { source: unique[0] });
     }
 
-    return `${unique.slice(0, -1).join(', ')} y ${unique.at(-1)} no respondieron; podés cargarla a mano.`;
+    const joiner = t('media.add.sourcesJoiner');
+    const names = `${unique.slice(0, -1).join(', ')} ${joiner} ${unique.at(-1)}`;
+
+    return t('media.add.failedMany', { sources: names });
 }
 
 interface AddMediaDialogProps {
@@ -257,6 +262,7 @@ export default function AddMediaDialog({
     defaultType,
     onOpenChange,
 }: AddMediaDialogProps) {
+    const { t } = useTranslation();
     const [mode, setMode] = useState<DialogMode>('search');
     const [type, setType] = useState<MediaTypeValue>(defaultType);
     const [query, setQuery] = useState('');
@@ -359,12 +365,12 @@ export default function AddMediaDialog({
                     setSearched(false);
                     setSearchError(
                         status === '419'
-                            ? 'Tu sesión expiró. Recargá la página y volvé a buscar.'
+                            ? t('media.add.errors.sessionExpired')
                             : status === '422'
-                              ? 'La búsqueda no es válida. Revisá el tipo o probá con otro título.'
+                              ? t('media.add.errors.invalidSearch')
                               : status === '429'
-                                ? 'Demasiadas búsquedas seguidas. Esperá unos segundos y reintentá.'
-                                : 'No se pudo buscar. Revisá la conexión e intentá de nuevo.',
+                                ? t('media.add.errors.rateLimited')
+                                : t('media.add.errors.searchFailed'),
                     );
                 })
                 .finally(() => {
@@ -487,7 +493,7 @@ export default function AddMediaDialog({
                     setFormError(
                         firstMessage(
                             serverErrors,
-                            'No se pudo añadir la obra. Intentá de nuevo.',
+                            t('media.add.errors.addFailed'),
                         ),
                     );
                 },
@@ -507,7 +513,7 @@ export default function AddMediaDialog({
         const title = manual.title.trim();
 
         if (title === '') {
-            nextErrors.title = 'El título es obligatorio.';
+            nextErrors.title = t('media.add.errors.titleRequired');
         }
 
         const yearText = manual.year.trim();
@@ -517,14 +523,13 @@ export default function AddMediaDialog({
             year !== null &&
             (!Number.isInteger(year) || year < 1 || year > 2100)
         ) {
-            nextErrors.year = 'Usá un año entre 1 y 2100.';
+            nextErrors.year = t('media.add.errors.yearRange');
         }
 
         const cover = manual.coverUrl.trim();
 
         if (cover !== '' && !/^https?:\/\//i.test(cover)) {
-            nextErrors.cover_url =
-                'Usá una URL que empiece con http:// o https://.';
+            nextErrors.cover_url = t('media.add.errors.coverUrl');
         }
 
         setErrors(nextErrors);
@@ -556,7 +561,7 @@ export default function AddMediaDialog({
                     setFormError(
                         unmapped?.[1] ??
                             (Object.keys(serverErrors).length === 0
-                                ? 'No se pudo añadir la obra. Intentá de nuevo.'
+                                ? t('media.add.errors.addFailed')
                                 : null),
                     );
 
@@ -582,12 +587,12 @@ export default function AddMediaDialog({
             <DialogContent className="flex max-h-[92dvh] w-full flex-col gap-0 overflow-hidden border-border bg-background p-0 sm:max-w-2xl">
                 <DialogHeader className="shrink-0 gap-1 border-b border-border px-5 py-4 pr-14 text-left">
                     <DialogTitle className="text-lg font-extrabold tracking-tight text-foreground">
-                        Añadir obra
+                        {t('media.actions.add')}
                     </DialogTitle>
                     <DialogDescription className="text-xs">
                         {mode === 'search'
-                            ? 'Buscamos en la fuente de cada tipo. Si la obra no aparece, cargala a mano.'
-                            : 'Completá la ficha. La obra manual no consulta ninguna fuente externa.'}
+                            ? t('media.add.description.search')
+                            : t('media.add.description.manual')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -597,14 +602,16 @@ export default function AddMediaDialog({
                             htmlFor="media-add-type"
                             className="text-xs text-muted-foreground"
                         >
-                            Tipo
+                            {t('media.fields.type')}
                         </Label>
                         <Select value={type} onValueChange={changeType}>
                             <SelectTrigger
                                 id="media-add-type"
                                 className="border-border bg-card"
                             >
-                                <SelectValue placeholder="Elegí un tipo" />
+                                <SelectValue
+                                    placeholder={t('media.add.typePlaceholder')}
+                                />
                             </SelectTrigger>
                             <SelectContent className="border-border bg-card">
                                 {types.map((option) => (
@@ -625,8 +632,10 @@ export default function AddMediaDialog({
                                 id="media-add-source-hint"
                                 className="text-[11px] text-muted-foreground"
                             >
-                                {typeSourceHint[type]} Escribí al menos{' '}
-                                {MIN_QUERY_LENGTH} caracteres.
+                                {t(typeSourceHintKey[type], { source })}{' '}
+                                {t('media.add.minCharsHint', {
+                                    count: MIN_QUERY_LENGTH,
+                                })}
                             </p>
 
                             <div className="space-y-1.5">
@@ -634,7 +643,7 @@ export default function AddMediaDialog({
                                     htmlFor="media-add-query"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Buscar en {source}
+                                    {t('media.add.searchIn', { source })}
                                 </Label>
                                 <div className="relative">
                                     <Search
@@ -648,7 +657,9 @@ export default function AddMediaDialog({
                                         onChange={(event) =>
                                             changeQuery(event.target.value)
                                         }
-                                        placeholder="Título de la obra…"
+                                        placeholder={t(
+                                            'media.add.searchPlaceholder',
+                                        )}
                                         autoComplete="off"
                                         maxLength={120}
                                         aria-describedby="media-add-source-hint"
@@ -658,7 +669,7 @@ export default function AddMediaDialog({
                                         <button
                                             type="button"
                                             onClick={() => changeQuery('')}
-                                            aria-label="Borrar búsqueda"
+                                            aria-label={t('media.search.clear')}
                                             className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                                         >
                                             <X
@@ -688,7 +699,7 @@ export default function AddMediaDialog({
                                         aria-hidden
                                         className="h-4 w-4 animate-spin"
                                     />
-                                    Buscando en {source}…
+                                    {t('media.add.searching', { source })}
                                 </div>
                             )}
 
@@ -699,7 +710,7 @@ export default function AddMediaDialog({
                                         className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
                                     />
                                     <span>
-                                        {failedSourcesMessage(failedSources)}
+                                        {failedSourcesMessage(failedSources, t)}
                                     </span>
                                 </p>
                             )}
@@ -719,7 +730,7 @@ export default function AddMediaDialog({
                                         onClick={() => runSearch(type, query)}
                                         className="mt-2 border-border bg-card"
                                     >
-                                        Reintentar
+                                        {t('media.actions.retry')}
                                     </Button>
                                 </div>
                             )}
@@ -734,9 +745,9 @@ export default function AddMediaDialog({
                                             className="mx-auto mb-2 h-5 w-5 text-muted-foreground"
                                         />
                                         <p className="text-xs text-muted-foreground">
-                                            Escribí al menos {MIN_QUERY_LENGTH}{' '}
-                                            caracteres y elegí la obra que
-                                            coincida.
+                                            {t('media.add.emptyPrompt', {
+                                                count: MIN_QUERY_LENGTH,
+                                            })}
                                         </p>
                                     </div>
                                 )}
@@ -747,11 +758,12 @@ export default function AddMediaDialog({
                                 results.length === 0 && (
                                     <div className="rounded-xl border border-dashed border-border bg-card/60 px-4 py-8 text-center">
                                         <p className="text-sm font-bold text-foreground">
-                                            Sin resultados para «{term}»
+                                            {t('media.add.noResultsTitle', {
+                                                term,
+                                            })}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            Probá con otro título o cargala a
-                                            mano.
+                                            {t('media.add.noResultsHint')}
                                         </p>
                                         <Button
                                             type="button"
@@ -764,7 +776,7 @@ export default function AddMediaDialog({
                                                 aria-hidden
                                                 className="h-3.5 w-3.5"
                                             />
-                                            Cargar a mano
+                                            {t('media.add.manualAction')}
                                         </Button>
                                     </div>
                                 )}
@@ -778,12 +790,16 @@ export default function AddMediaDialog({
                                             className="text-[11px] text-muted-foreground"
                                         >
                                             {results.length === 1
-                                                ? '1 resultado.'
-                                                : `${results.length} resultados.`}
+                                                ? t('media.add.results.one')
+                                                : t('media.add.results.many', {
+                                                      count: results.length,
+                                                  })}
                                         </p>
                                         <ul
                                             className="space-y-2"
-                                            aria-label="Resultados de la búsqueda"
+                                            aria-label={t(
+                                                'media.add.resultsLabel',
+                                            )}
                                         >
                                             {results.map((candidate) => {
                                                 const key =
@@ -836,7 +852,12 @@ export default function AddMediaDialog({
                                                                     )
                                                                 }
                                                                 disabled={busy}
-                                                                aria-label={`Añadir ${candidate.title} a tu biblioteca`}
+                                                                aria-label={t(
+                                                                    'media.add.addToLibrary',
+                                                                    {
+                                                                        title: candidate.title,
+                                                                    },
+                                                                )}
                                                                 className="shrink-0"
                                                             >
                                                                 {submitting ? (
@@ -850,7 +871,9 @@ export default function AddMediaDialog({
                                                                         className="h-3.5 w-3.5"
                                                                     />
                                                                 )}
-                                                                Añadir
+                                                                {t(
+                                                                    'media.add.addButton',
+                                                                )}
                                                             </Button>
                                                         </div>
                                                     </li>
@@ -881,7 +904,7 @@ export default function AddMediaDialog({
                                     htmlFor="media-add-title"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Título{' '}
+                                    {t('media.fields.title')}{' '}
                                     <span aria-hidden className="text-primary">
                                         *
                                     </span>
@@ -923,7 +946,7 @@ export default function AddMediaDialog({
                                         htmlFor="media-add-year"
                                         className="text-xs text-muted-foreground"
                                     >
-                                        Año
+                                        {t('media.fields.year')}
                                     </Label>
                                     <Input
                                         id="media-add-year"
@@ -964,7 +987,7 @@ export default function AddMediaDialog({
                                         htmlFor="media-add-creator"
                                         className="text-xs text-muted-foreground"
                                     >
-                                        Autoría
+                                        {t('media.fields.creator')}
                                     </Label>
                                     <Input
                                         id="media-add-creator"
@@ -975,7 +998,9 @@ export default function AddMediaDialog({
                                             })
                                         }
                                         maxLength={255}
-                                        placeholder="Dirección, autoría, banda…"
+                                        placeholder={t(
+                                            'media.add.creatorPlaceholder',
+                                        )}
                                         aria-invalid={
                                             errors.creator !== undefined ||
                                             undefined
@@ -995,7 +1020,7 @@ export default function AddMediaDialog({
                                     htmlFor="media-add-synopsis"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Sinopsis
+                                    {t('media.fields.synopsis')}
                                 </Label>
                                 <Textarea
                                     id="media-add-synopsis"
@@ -1025,7 +1050,7 @@ export default function AddMediaDialog({
                                     htmlFor="media-add-cover-url"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Portada (URL)
+                                    {t('media.fields.coverUrl')}
                                 </Label>
                                 <Input
                                     id="media-add-cover-url"
@@ -1062,7 +1087,7 @@ export default function AddMediaDialog({
 
                             <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-[11px] text-muted-foreground">
-                                    Solo el título es obligatorio.
+                                    {t('media.add.onlyTitleRequired')}
                                 </p>
                                 <Button
                                     type="submit"
@@ -1077,7 +1102,7 @@ export default function AddMediaDialog({
                                     ) : (
                                         <Plus aria-hidden className="h-4 w-4" />
                                     )}
-                                    Añadir obra
+                                    {t('media.actions.add')}
                                 </Button>
                             </div>
                         </form>
@@ -1096,12 +1121,12 @@ export default function AddMediaDialog({
                         {mode === 'search' ? (
                             <>
                                 <PenLine aria-hidden className="h-4 w-4" />
-                                Cargar a mano
+                                {t('media.add.manualAction')}
                             </>
                         ) : (
                             <>
                                 <ArrowLeft aria-hidden className="h-4 w-4" />
-                                Volver a buscar
+                                {t('media.add.backToSearch')}
                             </>
                         )}
                     </Button>
@@ -1111,7 +1136,7 @@ export default function AddMediaDialog({
                         onClick={() => onOpenChange(false)}
                         className="border-border bg-card"
                     >
-                        Cerrar
+                        {t('common.close')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

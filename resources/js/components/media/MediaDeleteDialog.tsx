@@ -8,6 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useTranslation } from '@/lib/i18n';
 
 interface MediaDeleteDialogProps {
     open: boolean;
@@ -30,14 +31,17 @@ export default function MediaDeleteDialog({
     onOpenChange,
     onConfirm,
 }: MediaDeleteDialogProps) {
+    const { t } = useTranslation();
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="border-border bg-card sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Eliminar obra</DialogTitle>
+                    <DialogTitle>{t('media.delete.title')}</DialogTitle>
                     <DialogDescription>
-                        Se eliminará «{title}» de tu biblioteca junto con su
-                        reseña y su progreso. Esta acción no se puede deshacer.
+                        {t('media.delete.description', {
+                            title: title ?? '',
+                        })}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -57,7 +61,7 @@ export default function MediaDeleteDialog({
                         onClick={() => onOpenChange(false)}
                         disabled={deleting}
                     >
-                        Cancelar
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -71,7 +75,7 @@ export default function MediaDeleteDialog({
                                 className="h-4 w-4 animate-spin"
                             />
                         )}
-                        Eliminar
+                        {t('common.delete')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MediaCounts, MediaOption, MediaTypeValue } from '@/types/media';
 import { typeIcon } from './shared';
@@ -20,15 +21,17 @@ export default function MediaTabs({
     value,
     onChange,
 }: MediaTabsProps) {
+    const { t } = useTranslation();
+
     return (
         <div
             role="group"
-            aria-label="Filtrar por tipo"
+            aria-label={t('media.tabs.filterType')}
             className="flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden"
         >
             <TabButton
                 active={value === null}
-                label="Todas"
+                label={t('media.tabs.all')}
                 count={counts.total}
                 onClick={() => onChange(null)}
             />
@@ -68,7 +71,7 @@ function TabButton({ active, label, count, icon, onClick }: TabButtonProps) {
             className={cn(
                 'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none',
                 active
-                    ? 'border-primary bg-primary text-primary-foreground glow-primary'
+                    ? 'glow-primary border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
             )}
         >

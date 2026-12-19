@@ -7,6 +7,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     MediaCounts,
@@ -53,13 +54,15 @@ export default function MediaToolbar({
     onFavoriteChange,
     onTagChange,
 }: MediaToolbarProps) {
+    const { t } = useTranslation();
+
     return (
         <div className="space-y-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                     <div className="relative w-full sm:max-w-xs">
                         <label htmlFor="media-search" className="sr-only">
-                            Buscar en la biblioteca
+                            {t('media.toolbar.searchLabel')}
                         </label>
                         <Search
                             aria-hidden
@@ -72,19 +75,18 @@ export default function MediaToolbar({
                             onChange={(event) =>
                                 onSearchChange(event.target.value)
                             }
-                            placeholder="Buscar título, autor o reseña…"
+                            placeholder={t('media.toolbar.searchPlaceholder')}
                             aria-describedby="media-search-hint"
                             className="h-9 border-border bg-card pr-9 pl-9 text-sm placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
                         />
                         <span id="media-search-hint" className="sr-only">
-                            La búsqueda se aplica automáticamente al dejar de
-                            escribir.
+                            {t('media.toolbar.searchHint')}
                         </span>
                         {search !== '' && (
                             <button
                                 type="button"
                                 onClick={() => onSearchChange('')}
-                                aria-label="Borrar búsqueda"
+                                aria-label={t('media.search.clear')}
                                 className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                             >
                                 <X aria-hidden className="h-3.5 w-3.5" />
@@ -108,14 +110,16 @@ export default function MediaToolbar({
                             }
                         >
                             <SelectTrigger
-                                aria-label="Filtrar por etiqueta"
+                                aria-label={t('media.toolbar.filterTag')}
                                 className="h-9 w-full border-border bg-card text-sm sm:w-52"
                             >
-                                <SelectValue placeholder="Todas las etiquetas" />
+                                <SelectValue
+                                    placeholder={t('media.toolbar.allTags')}
+                                />
                             </SelectTrigger>
                             <SelectContent className="border-border">
                                 <SelectItem value="all">
-                                    Todas las etiquetas
+                                    {t('media.toolbar.allTags')}
                                 </SelectItem>
                                 {tags.map((tag) => (
                                     <SelectItem
@@ -132,12 +136,13 @@ export default function MediaToolbar({
 
                 <div
                     role="group"
-                    aria-label="Cambiar vista"
+                    aria-label={t('media.toolbar.changeView')}
                     className="flex items-center gap-1 self-start rounded-lg border border-border bg-card p-1 sm:self-auto"
                 >
                     {viewModes.map((mode) => {
                         const Icon = mode.icon;
                         const active = view === mode.value;
+                        const label = t(mode.labelKey);
 
                         return (
                             <button
@@ -145,8 +150,10 @@ export default function MediaToolbar({
                                 type="button"
                                 onClick={() => onViewChange(mode.value)}
                                 aria-pressed={active}
-                                aria-label={`Vista ${mode.label}`}
-                                title={mode.label}
+                                aria-label={t('media.toolbar.viewAria', {
+                                    view: label,
+                                })}
+                                title={label}
                                 className={cn(
                                     'inline-flex h-7 w-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
                                     active
@@ -163,12 +170,12 @@ export default function MediaToolbar({
 
             <div
                 role="group"
-                aria-label="Filtrar por estado"
+                aria-label={t('media.toolbar.filterStatus')}
                 className="flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden"
             >
                 <Chip
                     active={filters.status === null}
-                    label="Todos"
+                    label={t('media.toolbar.allStatuses')}
                     count={counts.total}
                     onClick={() => onStatusChange(null)}
                 />
@@ -201,7 +208,7 @@ export default function MediaToolbar({
                             filters.favorite && 'fill-primary',
                         )}
                     />
-                    Favoritas
+                    {t('media.toolbar.favorites')}
                 </button>
             </div>
         </div>

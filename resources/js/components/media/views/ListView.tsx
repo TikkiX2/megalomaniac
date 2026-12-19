@@ -1,4 +1,5 @@
 import { Progress } from '@/components/ui/progress';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MediaEntrySummary, MediaPaginationControls } from '@/types/media';
 import MediaLoadMore from '../MediaLoadMore';
@@ -52,6 +53,7 @@ export default function ListView({
     selectedId,
     ...pagination
 }: ListViewProps) {
+    const { t, locale } = useTranslation();
     const isIncrementing = (id: number): boolean =>
         pendingIncrementIds?.has(id) ?? false;
 
@@ -64,13 +66,13 @@ export default function ListView({
                     'hidden px-3 pb-1 text-[10px] font-black tracking-[0.15em] text-muted-foreground uppercase md:grid',
                 )}
             >
-                <span className="w-10 truncate">Portada</span>
-                <span>Título</span>
-                <span>Tipo</span>
-                <span>Estado</span>
-                <span>Progreso</span>
-                <span>Nota</span>
-                <span>Fuente</span>
+                <span className="w-10 truncate">{t('media.list.cover')}</span>
+                <span>{t('media.fields.title')}</span>
+                <span>{t('media.fields.type')}</span>
+                <span>{t('media.fields.status')}</span>
+                <span>{t('media.progress.title')}</span>
+                <span>{t('media.list.rating')}</span>
+                <span>{t('media.list.source')}</span>
             </div>
 
             <ul role="list" className="space-y-2">
@@ -91,12 +93,12 @@ export default function ListView({
                             <button
                                 type="button"
                                 onClick={() => onSelect(entry.id)}
-                                aria-label={cardAriaLabel(entry)}
+                                aria-label={cardAriaLabel(entry, t, locale)}
                                 aria-current={
                                     selectedId === entry.id ? 'true' : undefined
                                 }
                                 data-media-open={entry.id}
-                                title={cardTagsTitle(entry)}
+                                title={cardTagsTitle(entry, t)}
                                 className="absolute inset-0 z-0 cursor-pointer outline-none"
                             />
 
@@ -147,7 +149,7 @@ export default function ListView({
                                 <div className="hidden space-y-1 md:block">
                                     <Progress
                                         value={entry.progress_percent}
-                                        aria-label={progressAriaLabel(entry)}
+                                        aria-label={progressAriaLabel(entry, t)}
                                         aria-valuenow={entry.progress_percent}
                                         aria-valuemin={0}
                                         aria-valuemax={100}
@@ -164,7 +166,10 @@ export default function ListView({
                                 <span className="hidden text-xs font-bold text-foreground md:block">
                                     {entry.rating === null
                                         ? '—'
-                                        : formatRatingValue(entry.rating)}
+                                        : formatRatingValue(
+                                              entry.rating,
+                                              locale,
+                                          )}
                                 </span>
 
                                 <span className="hidden truncate text-xs text-muted-foreground md:block">
@@ -180,7 +185,10 @@ export default function ListView({
                                             event.stopPropagation();
                                             onIncrement(entry);
                                         }}
-                                        aria-label={incrementAriaLabel(entry)}
+                                        aria-label={incrementAriaLabel(
+                                            entry,
+                                            t,
+                                        )}
                                         aria-busy={
                                             isIncrementing(entry.id) ||
                                             undefined

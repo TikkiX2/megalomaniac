@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslation } from '@/lib/i18n';
 import type { MediaPaginationControls } from '@/types/media';
 import { paginationSummary } from './shared';
 
@@ -17,6 +18,8 @@ export default function MediaLoadMore({
     loading,
     onLoadMore,
 }: MediaPaginationControls) {
+    const { t } = useTranslation();
+
     if (pagination === null) {
         return null;
     }
@@ -30,7 +33,7 @@ export default function MediaLoadMore({
                 aria-live="polite"
                 className="text-[11px] font-bold tracking-wide text-muted-foreground"
             >
-                {paginationSummary(loaded, pagination.total)}
+                {paginationSummary(loaded, pagination.total, t)}
             </p>
             {!isComplete && (
                 <Button
@@ -43,11 +46,13 @@ export default function MediaLoadMore({
                 >
                     {loading && (
                         <Spinner
-                            aria-label="Cargando más obras"
+                            aria-label={t('media.loadMore.loadingLabel')}
                             className="h-4 w-4 text-primary"
                         />
                     )}
-                    {loading ? 'Cargando…' : 'Cargar más'}
+                    {loading
+                        ? t('media.loadMore.loading')
+                        : t('media.loadMore.button')}
                 </Button>
             )}
         </div>

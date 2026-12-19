@@ -1,5 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     MediaEntrySummary,
@@ -19,29 +21,32 @@ interface ConsoleViewProps {
     onSeeAll: (status: MediaStatusValue) => void;
 }
 
-const shelfOrder: { status: MediaStatusValue; title: string; hint: string }[] =
-    [
-        {
-            status: 'in_progress',
-            title: 'En curso',
-            hint: 'Retoma donde lo dejaste',
-        },
-        {
-            status: 'pending',
-            title: 'En la fila',
-            hint: 'Pendientes de empezar',
-        },
-        {
-            status: 'completed',
-            title: 'Terminadas',
-            hint: 'Ya vistas, leídas o jugadas',
-        },
-        {
-            status: 'dropped',
-            title: 'Abandonadas',
-            hint: 'Las que dejaste a medias',
-        },
-    ];
+const shelfOrder: {
+    status: MediaStatusValue;
+    titleKey: TranslationKey;
+    hintKey: TranslationKey;
+}[] = [
+    {
+        status: 'in_progress',
+        titleKey: 'media.shelves.inProgress.title',
+        hintKey: 'media.shelves.inProgress.hint',
+    },
+    {
+        status: 'pending',
+        titleKey: 'media.shelves.pending.title',
+        hintKey: 'media.shelves.pending.hint',
+    },
+    {
+        status: 'completed',
+        titleKey: 'media.shelves.completed.title',
+        hintKey: 'media.shelves.completed.hint',
+    },
+    {
+        status: 'dropped',
+        titleKey: 'media.shelves.dropped.title',
+        hintKey: 'media.shelves.dropped.hint',
+    },
+];
 
 /**
  * Default view: horizontal shelves, one per status, in reading order.
@@ -59,6 +64,7 @@ export default function ConsoleView({
     selectedId,
     onSeeAll,
 }: ConsoleViewProps) {
+    const { t } = useTranslation();
     const groups = shelfOrder.flatMap((shelf) => {
         const group = shelves?.[shelf.status];
 
@@ -81,15 +87,20 @@ export default function ConsoleView({
                                 id={`media-shelf-${group.status}`}
                                 className="text-xs font-black tracking-[0.2em] text-muted-foreground uppercase"
                             >
-                                {group.title}
+                                {t(group.titleKey)}
                             </h2>
                             <p className="text-[11px] text-muted-foreground/70">
-                                {group.hint}
+                                {t(group.hintKey)}
                             </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                             <span
-                                aria-label={`${group.total} ${group.total === 1 ? 'obra' : 'obras'}`}
+                                aria-label={t(
+                                    group.total === 1
+                                        ? 'media.shelves.countOne'
+                                        : 'media.shelves.countMany',
+                                    { count: group.total },
+                                )}
                                 className="text-[10px] font-black text-muted-foreground"
                             >
                                 {group.total}
@@ -102,10 +113,12 @@ export default function ConsoleView({
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => onSeeAll(group.status)}
-                                    aria-label={`Ver todas las obras en ${group.title}`}
+                                    aria-label={t('media.shelves.seeAllAria', {
+                                        shelf: t(group.titleKey),
+                                    })}
                                     className="h-7 gap-1 px-2 text-[11px] font-bold text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    Ver todas
+                                    {t('media.shelves.seeAll')}
                                     <ArrowRight
                                         aria-hidden
                                         className="h-3.5 w-3.5"

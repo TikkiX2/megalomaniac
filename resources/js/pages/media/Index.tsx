@@ -16,6 +16,7 @@ import GridView from '@/components/media/views/GridView';
 import ListView from '@/components/media/views/ListView';
 import ShelfView from '@/components/media/views/ShelfView';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import media from '@/routes/media';
 import type {
     MediaEntrySummary,
@@ -129,6 +130,7 @@ export default function Index({
     options,
     flash,
 }: MediaIndexProps) {
+    const { t } = useTranslation();
     const [search, setSearch] = useState(filters.q);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [addOpen, setAddOpen] = useState(false);
@@ -454,7 +456,7 @@ export default function Index({
             // change shelf, so focus is recovered from the effect below once
             // the DOM shows the refreshed entries.
             focusAfterIncrement.current = entry.id;
-            setProgressMessage(incrementAnnouncement(entry));
+            setProgressMessage(incrementAnnouncement(entry, t));
 
             router.post(
                 media.progress(entry.id).url,
@@ -472,7 +474,7 @@ export default function Index({
                         // cannot recover focus: do it here instead.
                         focusAfterIncrement.current = null;
                         setProgressMessage(
-                            'No se pudo actualizar el progreso.',
+                            t('media.progress.updateErrorShort'),
                         );
                         recoverCardFocus(entry.id);
                     },
@@ -485,7 +487,7 @@ export default function Index({
                 },
             );
         },
-        [view],
+        [view, t],
     );
 
     /**
@@ -540,7 +542,7 @@ export default function Index({
 
     return (
         <>
-            <Head title="Multimedia" />
+            <Head title={t('media.title')} />
 
             <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
                 {/* Quick `+1` confirmation: the partial reload skips `flash`
@@ -557,19 +559,24 @@ export default function Index({
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1">
                         <p className="text-[10px] font-black tracking-[0.25em] text-primary uppercase">
-                            Biblioteca
+                            {t('media.kicker')}
                         </p>
                         <h1
                             id={MEDIA_TITLE_ID}
                             tabIndex={-1}
                             className="rounded-sm text-2xl font-extrabold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-3xl"
                         >
-                            Multimedia
+                            {t('media.title')}
                         </h1>
                         <p className="text-sm text-muted-foreground">
                             {counts.total === 0
-                                ? 'Todo lo que ves, lees, escuchas y juegas, en un solo sitio.'
-                                : `${counts.total} ${counts.total === 1 ? 'obra' : 'obras'} en tu biblioteca.`}
+                                ? t('media.subtitle.empty')
+                                : t(
+                                      counts.total === 1
+                                          ? 'media.subtitle.countOne'
+                                          : 'media.subtitle.countMany',
+                                      { count: counts.total },
+                                  )}
                         </p>
                     </div>
 
@@ -578,10 +585,10 @@ export default function Index({
                         onClick={openAdd}
                         aria-haspopup="dialog"
                         aria-expanded={addOpen}
-                        className="self-start glow-primary hover:bg-primary/90 sm:self-auto"
+                        className="glow-primary self-start hover:bg-primary/90 sm:self-auto"
                     >
                         <Plus aria-hidden className="h-4 w-4" />
-                        Añadir obra
+                        {t('media.actions.add')}
                     </Button>
                 </header>
 
@@ -598,7 +605,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setDismissedFlash(flashKey)}
-                            aria-label="Descartar aviso"
+                            aria-label={t('media.flash.dismiss')}
                             className="-m-1 shrink-0 rounded-full p-1 opacity-80 transition-opacity outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                         >
                             <X aria-hidden className="h-4 w-4" />
@@ -695,6 +702,7 @@ interface EmptyStateProps {
  * first entry, a filtered miss offers a way back to the whole shelf.
  */
 function EmptyState({ hasFilters, onReset, onAdd }: EmptyStateProps) {
+    const { t } = useTranslation();
     const Icon = hasFilters ? SearchX : LibraryBig;
 
     return (
@@ -704,13 +712,13 @@ function EmptyState({ hasFilters, onReset, onAdd }: EmptyStateProps) {
             </div>
             <h2 className="text-lg font-bold text-foreground">
                 {hasFilters
-                    ? 'Ninguna obra coincide'
-                    : 'Tu biblioteca está vacía'}
+                    ? t('media.empty.noMatch.title')
+                    : t('media.empty.library.title')}
             </h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                 {hasFilters
-                    ? 'La búsqueda o los filtros activos no dejan nada en pantalla. Vuelve a la biblioteca completa para seguir explorando.'
-                    : 'Añade tu primera película, libro, manga, álbum o juego y empieza a llevar su progreso, su nota y tu reseña.'}
+                    ? t('media.empty.noMatch.description')
+                    : t('media.empty.library.description')}
             </p>
             <div className="mt-5 flex justify-center">
                 {hasFilters ? (
@@ -720,7 +728,7 @@ function EmptyState({ hasFilters, onReset, onAdd }: EmptyStateProps) {
                         onClick={onReset}
                         className="border-border bg-card focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                        Limpiar filtros
+                        {t('media.empty.clearFilters')}
                     </Button>
                 ) : (
                     <Button
@@ -729,7 +737,7 @@ function EmptyState({ hasFilters, onReset, onAdd }: EmptyStateProps) {
                         className="focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <Plus aria-hidden className="h-4 w-4" />
-                        Añadir obra
+                        {t('media.actions.add')}
                     </Button>
                 )}
             </div>

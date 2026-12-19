@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SheetFooter } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTranslation } from '@/lib/i18n';
 import type { MediaReviewAutosave } from '@/types/media';
 
 interface MediaDetailFooterProps {
@@ -44,6 +45,8 @@ export default function MediaDetailFooter({
     onClose,
     onSave,
 }: MediaDetailFooterProps) {
+    const { t } = useTranslation();
+
     return (
         <SheetFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border bg-card/60 px-4 py-3">
             <div className="min-w-0 flex-1 text-xs font-bold text-primary">
@@ -55,7 +58,7 @@ export default function MediaDetailFooter({
                         className="inline-flex items-center gap-1.5 text-muted-foreground"
                     >
                         <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
-                        Iniciando nuevo ciclo…
+                        {t('media.footer.startingCycle')}
                     </span>
                 ) : formError !== null ? (
                     <span role="alert" className="text-destructive">
@@ -67,8 +70,7 @@ export default function MediaDetailFooter({
                     </span>
                 ) : autosave === 'error' ? (
                     <span role="alert" className="text-destructive">
-                        No se pudo guardar la reseña. Se reintentará al seguir
-                        escribiendo.
+                        {t('media.footer.reviewSaveError')}
                     </span>
                 ) : refreshing ? (
                     <span
@@ -76,7 +78,7 @@ export default function MediaDetailFooter({
                         className="inline-flex items-center gap-1.5 text-muted-foreground"
                     >
                         <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
-                        Actualizando…
+                        {t('media.footer.refreshing')}
                     </span>
                 ) : notice !== null ? (
                     <span role="status">{notice}</span>
@@ -86,10 +88,10 @@ export default function MediaDetailFooter({
                         className="inline-flex items-center gap-1.5 text-muted-foreground"
                     >
                         <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
-                        Guardando…
+                        {t('media.footer.saving')}
                     </span>
                 ) : autosave === 'saved' ? (
-                    <span role="status">Guardado</span>
+                    <span role="status">{t('common.saved')}</span>
                 ) : null}
             </div>
 
@@ -100,7 +102,7 @@ export default function MediaDetailFooter({
                     onClick={onClose}
                     disabled={busy}
                 >
-                    Cancelar
+                    {t('common.cancel')}
                 </Button>
                 <Button
                     type="button"
@@ -111,7 +113,7 @@ export default function MediaDetailFooter({
                     {saving && (
                         <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
                     )}
-                    Guardar cambios
+                    {t('common.saveChanges')}
                 </Button>
             </div>
         </SheetFooter>
