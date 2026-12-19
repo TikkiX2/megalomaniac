@@ -30,8 +30,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { destroy, promote, store, update } from '@/routes/ai/memory';
 import type { SharedData } from '@/types';
 import type {
     MemoryLimits,
@@ -39,6 +39,7 @@ import type {
     MemoryScopeName,
     ThreadOption,
 } from '@/types/memory';
+import { destroy, promote, store, update } from '@/routes/ai/memory';
 
 interface MemoryPageProps {
     memories: MemoryRow[];
@@ -49,12 +50,16 @@ interface MemoryPageProps {
 }
 
 function SourceBadge({ source }: { source: MemoryRow['source'] }) {
+    const { t } = useTranslation();
+
     return (
         <Badge
             variant="outline"
             className="border-border text-[10px] text-muted-foreground"
         >
-            {source === 'agent' ? 'Agente' : 'Usuario'}
+            {source === 'agent'
+                ? t('ai.memory.sourceAgent')
+                : t('ai.memory.sourceUser')}
         </Badge>
     );
 }
@@ -72,6 +77,7 @@ function MemoryCard({
     onPromote: (memory: MemoryRow) => void;
     onDelete: (memory: MemoryRow) => void;
 }) {
+    const { t, locale } = useTranslation();
     const [editing, setEditing] = useState(false);
     const form = useForm({ content: memory.content });
 
@@ -98,7 +104,7 @@ function MemoryCard({
                                 form.setData('content', event.target.value)
                             }
                             className="bg-background text-sm"
-                            aria-label="Editar memoria"
+                            aria-label={t('ai.memory.editLabel')}
                         />
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] text-muted-foreground">
@@ -114,7 +120,7 @@ function MemoryCard({
                                         setEditing(false);
                                     }}
                                 >
-                                    Cancelar
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button
                                     type="submit"
@@ -122,7 +128,7 @@ function MemoryCard({
                                     disabled={form.processing}
                                     className="bg-primary font-bold"
                                 >
-                                    Guardar
+                                    {t('common.save')}
                                 </Button>
                             </div>
                         </div>
@@ -139,7 +145,9 @@ function MemoryCard({
                                 {memory.updated_at
                                     ? new Date(
                                           memory.updated_at,
-                                      ).toLocaleString()
+                                      ).toLocaleString(
+                                          locale === 'en' ? 'en-US' : 'es-AR',
+                                      )
                                     : '—'}
                             </span>
                             <div className="ml-auto flex items-center gap-1">
@@ -154,7 +162,7 @@ function MemoryCard({
                                     }}
                                 >
                                     <Pencil className="mr-1 h-3 w-3" />
-                                    Editar
+                                    {t('common.edit')}
                                 </Button>
                                 {memory.scope === 'thread' && (
                                     <Button
@@ -166,7 +174,7 @@ function MemoryCard({
                                         onClick={() => onPromote(memory)}
                                     >
                                         <CornerUpLeft className="mr-1 h-3 w-3" />
-                                        Pasar a general
+                                        {t('ai.memory.promote')}
                                     </Button>
                                 )}
                                 <Button
@@ -177,7 +185,7 @@ function MemoryCard({
                                     onClick={() => onDelete(memory)}
                                 >
                                     <Trash2 className="mr-1 h-3 w-3" />
-                                    Borrar
+                                    {t('ai.memory.delete')}
                                 </Button>
                             </div>
                         </div>
@@ -189,6 +197,7 @@ function MemoryCard({
 }
 
 export default function MemoryPage() {
+    const { t } = useTranslation();
     const { memories, threads, limits, selected_thread, flash } = usePage<
         SharedData & MemoryPageProps
     >().props;
@@ -260,8 +269,7 @@ export default function MemoryPage() {
                 onFinish: () => setMutatingId(null),
                 onError: (errors) =>
                     setMutationError(
-                        Object.values(errors)[0] ??
-                            'No se pudo promover la memoria.',
+                        Object.values(errors)[0] ?? t('ai.memory.promoteError'),
                     ),
             },
         );
@@ -280,20 +288,20 @@ export default function MemoryPage() {
             onSuccess: () => setDeleteTarget(null),
             onError: (errors) =>
                 setMutationError(
-                    Object.values(errors)[0] ?? 'No se pudo borrar la memoria.',
+                    Object.values(errors)[0] ?? t('ai.memory.deleteError'),
                 ),
         });
     };
 
     return (
         <>
-            <Head title="Memoria" />
+            <Head title={t('ai.memory.title')} />
 
             <div className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
                 <Heading
                     variant="small"
-                    title="Memoria"
-                    description="Lo que el asistente recuerda: hechos generales que valen en todos los hilos y detalles propios de cada conversación."
+                    title={t('ai.memory.title')}
+                    description={t('ai.memory.description')}
                 />
 
                 {flash?.success && (
@@ -316,7 +324,9 @@ export default function MemoryPage() {
                                         : 'text-muted-foreground hover:text-foreground',
                                 )}
                             >
-                                {option === 'global' ? 'General' : 'Por hilo'}
+                                {option === 'global'
+                                    ? t('ai.memory.scopeGlobal')
+                                    : t('ai.memory.scopeThread')}
                             </button>
                         ))}
                     </div>
@@ -327,7 +337,11 @@ export default function MemoryPage() {
                             onValueChange={(value) => setThreadId(value)}
                         >
                             <SelectTrigger className="w-64 border-border bg-card text-sm">
-                                <SelectValue placeholder="Elegí un hilo" />
+                                <SelectValue
+                                    placeholder={t(
+                                        'ai.memory.threadPlaceholder',
+                                    )}
+                                />
                             </SelectTrigger>
                             <SelectContent className="border-border bg-card">
                                 {threads.map((thread) => (
@@ -335,7 +349,8 @@ export default function MemoryPage() {
                                         key={thread.id}
                                         value={thread.id}
                                     >
-                                        {thread.title ?? 'Hilo sin título'}
+                                        {thread.title ??
+                                            t('ai.memory.untitledThread')}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -358,7 +373,7 @@ export default function MemoryPage() {
                         <Input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Buscar…"
+                            placeholder={t('ai.memory.searchPlaceholder')}
                             className="h-8 w-48 border-border bg-card pl-7 text-sm"
                         />
                     </div>
@@ -379,15 +394,15 @@ export default function MemoryPage() {
                                 }
                                 placeholder={
                                     scope === 'global'
-                                        ? 'Ej: prefiere entrenar a la mañana'
-                                        : 'Ej: el objetivo de este hilo es un PR de press banca'
+                                        ? t('ai.memory.exampleGlobal')
+                                        : t('ai.memory.exampleThread')
                                 }
                                 disabled={
                                     atLimit ||
                                     (scope === 'thread' && threadId === null)
                                 }
                                 className="bg-background text-sm"
-                                aria-label="Nueva memoria"
+                                aria-label={t('ai.memory.newMemoryLabel')}
                             />
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] text-muted-foreground">
@@ -406,13 +421,12 @@ export default function MemoryPage() {
                                     className="bg-primary font-bold"
                                 >
                                     <Plus className="mr-1 h-3.5 w-3.5" />
-                                    Guardar memoria
+                                    {t('ai.memory.saveNew')}
                                 </Button>
                             </div>
                             {atLimit && (
                                 <p className="text-xs text-destructive">
-                                    Límite alcanzado: borrá o promové memorias
-                                    para guardar más.
+                                    {t('ai.memory.limitReached')}
                                 </p>
                             )}
                             <InputError message={createForm.errors.content} />
@@ -433,8 +447,7 @@ export default function MemoryPage() {
                 {scope === 'thread' && threads.length === 0 ? (
                     <Card className="border-border bg-card">
                         <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                            Todavía no hay hilos de chat. La memoria por hilo se
-                            activa cuando existe una conversación.
+                            {t('ai.memory.noThreads')}
                         </CardContent>
                     </Card>
                 ) : rows.length === 0 ? (
@@ -442,10 +455,10 @@ export default function MemoryPage() {
                         <CardContent className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
                             <BrainCircuit className="h-5 w-5" />
                             {search.trim() !== ''
-                                ? 'Ninguna memoria coincide con la búsqueda.'
+                                ? t('ai.memory.noSearchResults')
                                 : scope === 'global'
-                                  ? 'Todavía no hay memoria general. El asistente la va a ir guardando, o agregala vos.'
-                                  : 'Este hilo todavía no tiene memoria propia.'}
+                                  ? t('ai.memory.emptyGlobal')
+                                  : t('ai.memory.emptyThread')}
                         </CardContent>
                     </Card>
                 ) : (
@@ -472,10 +485,11 @@ export default function MemoryPage() {
             >
                 <DialogContent className="border-border bg-card sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Borrar memoria</DialogTitle>
+                        <DialogTitle>{t('ai.memory.deleteTitle')}</DialogTitle>
                         <DialogDescription>
-                            {deleteTarget?.content} — esta acción no se puede
-                            deshacer.
+                            {t('ai.memory.deleteDescription', {
+                                content: deleteTarget?.content ?? '',
+                            })}
                         </DialogDescription>
                     </DialogHeader>
                     {mutationError && (
@@ -489,7 +503,7 @@ export default function MemoryPage() {
                             disabled={deleting}
                             onClick={() => setDeleteTarget(null)}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             disabled={deleting}
@@ -497,7 +511,7 @@ export default function MemoryPage() {
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
                             <Trash2 className="mr-1 h-3.5 w-3.5" />
-                            Borrar
+                            {t('ai.memory.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

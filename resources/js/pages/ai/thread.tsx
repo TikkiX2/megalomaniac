@@ -38,9 +38,11 @@ import {
     useAttachmentUpload,
 } from '@/hooks/use-attachment-upload';
 import { useChatStream } from '@/hooks/use-chat-stream';
+import { aiModuleUrl } from '@/lib/ai-modules';
 import { clearChatDraft, loadChatDraft, saveChatDraft } from '@/lib/chat-draft';
-import { aiModuleLabel, aiModuleUrl } from '@/lib/ai-modules';
 import { csrfHeaders } from '@/lib/csrf';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { index as memoryIndex } from '@/routes/ai/memory';
 import type {
     AiChatState,
@@ -65,6 +67,16 @@ interface ChatThreadProps {
     ai: AiChatState;
 }
 
+const AI_MODULE_LABEL_KEYS: Record<string, TranslationKey> = {
+    gym: 'ai.modules.gym',
+    nutrition: 'ai.modules.nutrition',
+    grocery: 'ai.modules.grocery',
+    finance: 'ai.modules.finance',
+    freelance: 'ai.modules.freelance',
+    health: 'ai.modules.health',
+    people: 'ai.modules.people',
+};
+
 export default function ChatThread({
     thread,
     messages,
@@ -76,6 +88,7 @@ export default function ChatThread({
     skills,
     ai,
 }: ChatThreadProps) {
+    const { t } = useTranslation();
     const [model, setModel] = useState<string | null>(
         thread.model ?? ai.defaultModel ?? models[0] ?? null,
     );
@@ -269,9 +282,7 @@ export default function ChatThread({
         });
 
         if (!succeeded) {
-            throw new Error(
-                validationError ?? 'No se pudo adjuntar la fuente.',
-            );
+            throw new Error(validationError ?? t('ai.thread.attachError'));
         }
 
         await reloadSourceProps();
@@ -298,7 +309,7 @@ export default function ChatThread({
         });
 
         if (!succeeded) {
-            throw new Error('No se pudo quitar la fuente del hilo.');
+            throw new Error(t('ai.thread.detachError'));
         }
 
         upload.removeSource(attachmentId);
@@ -324,8 +335,7 @@ export default function ChatThread({
             const payload: unknown = await response.json().catch(() => null);
 
             throw new Error(
-                errorMessageFromPayload(payload) ??
-                    'No se pudo subir el documento.',
+                errorMessageFromPayload(payload) ?? t('ai.thread.uploadError'),
             );
         }
 
@@ -507,7 +517,10 @@ export default function ChatThread({
     // `moduleTitle` is only set for a known module key, so the back link always
     // points at a real `/ai/{module}` page.
     const threadModule = thread.module ?? null;
-    const moduleTitle = aiModuleLabel(threadModule);
+    const moduleTitle =
+        threadModule !== null && AI_MODULE_LABEL_KEYS[threadModule]
+            ? t(AI_MODULE_LABEL_KEYS[threadModule])
+            : null;
 
     // The live event wins while a turn streams: the persisted `meta.ai` of the
     // last assistant message only arrives after the reload that saves it.
@@ -546,7 +559,7 @@ export default function ChatThread({
                             }
                         }}
                         className="h-8 max-w-sm border-border bg-card text-sm"
-                        aria-label="Renombrar hilo"
+                        aria-label={t('ai.chat.renameThread')}
                     />
                 ) : (
                     <button
@@ -566,10 +579,10 @@ export default function ChatThread({
                 <Link
                     href={memoryIndex.url({ query: { thread: thread.id } })}
                     className="ml-1 flex shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
-                    title="Ver la memoria de este hilo"
+                    title={t('ai.chat.viewThreadMemory')}
                 >
                     <BrainCircuit className="h-3 w-3" />
-                    Memoria
+                    {t('ai.memory.title')}
                     {thread.memories_count ? ` · ${thread.memories_count}` : ''}
                 </Link>
 
@@ -579,7 +592,7 @@ export default function ChatThread({
                         className="shrink-0 text-xs text-muted-foreground hover:text-primary"
                         data-test="thread-module-back"
                     >
-                        ← Asistente de {moduleTitle}
+                        {t('ai.chat.backToModule', { module: moduleTitle })}
                     </Link>
                 )}
 
@@ -592,7 +605,7 @@ export default function ChatThread({
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                                aria-label="Acciones del hilo"
+                                aria-label={t('ai.chat.threadActions')}
                             >
                                 <MoreHorizontal className="h-4 w-4" />
                             </Button>
@@ -604,7 +617,7 @@ export default function ChatThread({
                             <DropdownMenuItem
                                 onSelect={() => setRenaming(true)}
                             >
-                                Renombrar
+                                {t('ai.chat.rename')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={togglePinned}>
                                 {thread.is_pinned ? (
@@ -612,7 +625,9 @@ export default function ChatThread({
                                 ) : (
                                     <Pin className="mr-2 h-3.5 w-3.5" />
                                 )}
-                                {thread.is_pinned ? 'Desfijar' : 'Fijar'}
+                                {thread.is_pinned
+                                    ? t('ai.chat.unpin')
+                                    : t('ai.chat.pin')}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -620,7 +635,7 @@ export default function ChatThread({
                                 className="text-destructive focus:text-destructive"
                             >
                                 <Trash2 className="mr-2 h-3.5 w-3.5" />
-                                Eliminar
+                                {t('common.delete')}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -646,9 +661,9 @@ export default function ChatThread({
 
             {awaitingStagedRest && (
                 <div className="mx-auto w-full max-w-3xl px-4" role="status">
+                    {/* ai.chat.stagedDecisionHint — Decisión guardada: decidí las tarjetas restantes para continuar. */}
                     <p className="text-xs text-muted-foreground">
-                        Decisión guardada: decidí las tarjetas restantes para
-                        continuar.
+                        {t('ai.chat.stagedDecisionHint')}
                     </p>
                 </div>
             )}
@@ -669,7 +684,7 @@ export default function ChatThread({
                             className="h-7 shrink-0 border-border bg-card text-xs text-foreground hover:bg-muted"
                         >
                             <RotateCcw className="mr-1.5 h-3 w-3" />
-                            Reintentar
+                            {t('ai.common.retry')}
                         </Button>
                     )}
                 </div>
@@ -711,8 +726,7 @@ export default function ChatThread({
                         disabled={!ai.configured || hasPendingApprovals}
                     />
                     <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
-                        La IA puede cometer errores. Verifica la información
-                        importante.
+                        {t('ai.chat.disclaimer')}
                     </p>
 
                     <ThreadSourcesPanel
@@ -733,13 +747,23 @@ export default function ChatThread({
             <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <DialogContent className="border-border bg-card sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Eliminar hilo</DialogTitle>
+                        <DialogTitle>
+                            {t('ai.chat.deleteThreadTitle')}
+                        </DialogTitle>
                         <DialogDescription>
-                            Se eliminarán “{thread.title}” y todos sus mensajes
-                            {thread.memories_count
-                                ? ` y ${thread.memories_count} ${thread.memories_count === 1 ? 'memoria' : 'memorias'} del hilo`
-                                : ''}
-                            . No se puede deshacer.
+                            {(thread.memories_count ?? 0) > 0
+                                ? t(
+                                      thread.memories_count === 1
+                                          ? 'ai.chat.deleteThreadConfirmMemoriesOne'
+                                          : 'ai.chat.deleteThreadConfirmMemoriesOther',
+                                      {
+                                          title: thread.title,
+                                          count: thread.memories_count ?? 0,
+                                      },
+                                  )
+                                : t('ai.chat.deleteThreadConfirm', {
+                                      title: thread.title,
+                                  })}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2">
@@ -747,7 +771,7 @@ export default function ChatThread({
                             variant="ghost"
                             onClick={() => setConfirmOpen(false)}
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             onClick={() =>
@@ -757,7 +781,7 @@ export default function ChatThread({
                             }
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            Eliminar
+                            {t('common.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -1,8 +1,20 @@
 import { Head } from '@inertiajs/react';
-import { AlertCircle, Download, FileText, Image as ImageIcon, Loader2, Trash2, UploadCloud, X } from 'lucide-react';
+import {
+    AlertCircle,
+    Download,
+    FileText,
+    Image as ImageIcon,
+    Loader2,
+    Trash2,
+    UploadCloud,
+    X,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { attachmentStatusLabel, formatBytes } from '@/components/ai/chat/AttachmentChips';
+import {
+    attachmentStatusLabel,
+    formatBytes,
+} from '@/components/ai/chat/AttachmentChips';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +34,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useAttachmentUpload } from '@/hooks/use-attachment-upload';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { AiChatState, ChatAttachment } from '@/types/chat';
 
@@ -36,7 +50,9 @@ const ACCEPT = {
     'image/webp': ['.webp'],
     'text/plain': ['.txt'],
     'text/markdown': ['.md'],
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [
+        '.docx',
+    ],
     'application/pdf': ['.pdf'],
     'application/json': ['.json'],
 };
@@ -50,8 +66,15 @@ const STATUS_TONES: Record<ChatAttachment['status'], string> = {
     failed: 'border-destructive/40 bg-destructive/10 text-destructive',
 };
 
-function statusBadgeLabel(item: ChatAttachment): string {
-    return item.status === 'failed' ? 'Error' : attachmentStatusLabel(item);
+type Translator = (
+    key: TranslationKey,
+    replacements?: Record<string, string | number>,
+) => string;
+
+function statusBadgeLabel(item: ChatAttachment, t: Translator): string {
+    return item.status === 'failed'
+        ? t('ai.attachmentStatus.failed')
+        : attachmentStatusLabel(item, t);
 }
 
 function sortTimestamp(item: ChatAttachment): number {
@@ -64,7 +87,10 @@ function sortTimestamp(item: ChatAttachment): number {
     return Number.isNaN(parsed) ? Date.now() : parsed;
 }
 
-function formatDate(value: string | null | undefined): string {
+function formatDate(
+    value: string | null | undefined,
+    locale: 'es' | 'en',
+): string {
     if (value === null || value === undefined || value === '') {
         return '—';
     }
@@ -73,13 +99,20 @@ function formatDate(value: string | null | undefined): string {
 
     return Number.isNaN(date.getTime())
         ? '—'
-        : date.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' });
+        : date.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-AR', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+          });
 }
 
 export default function Sources({ items }: SourcesPageProps) {
+    const { t, locale } = useTranslation();
     const upload = useAttachmentUpload(null, items);
     const [dropError, setDropError] = useState<string | null>(null);
-    const [pendingDelete, setPendingDelete] = useState<ChatAttachment | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<ChatAttachment | null>(
+        null,
+    );
     const [deleting, setDeleting] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -93,13 +126,17 @@ export default function Sources({ items }: SourcesPageProps) {
             void upload.addFiles(files);
         },
         onDropRejected: (rejections) => {
-            const names = rejections.map((rejection) => rejection.file.name).join(', ');
+            const names = rejections
+                .map((rejection) => rejection.file.name)
+                .join(', ');
 
-            setDropError(`No se admiten: ${names}. Usa imágenes JPG, PNG o WebP, .txt, .md, .docx, .pdf o .json.`);
+            setDropError(t('ai.sources.dropRejected', { names }));
         },
     });
 
-    const rows = [...upload.attachments].sort((left, right) => sortTimestamp(right) - sortTimestamp(left));
+    const rows = [...upload.attachments].sort(
+        (left, right) => sortTimestamp(right) - sortTimestamp(left),
+    );
     const alert = dropError ?? upload.error;
 
     const confirmDelete = async (): Promise<void> => {
@@ -115,12 +152,12 @@ export default function Sources({ items }: SourcesPageProps) {
 
     return (
         <>
-            <Head title="Fuentes" />
+            <Head title={t('ai.sources.title')} />
 
             <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
                 <Heading
-                    title="Fuentes"
-                    description="Tu biblioteca de documentos e imágenes para el chat: subí archivos, adjuntá documentos a los hilos y reutilizá todo cuando quieras."
+                    title={t('ai.sources.title')}
+                    description={t('ai.sources.description')}
                 />
 
                 <div
@@ -140,9 +177,14 @@ export default function Sources({ items }: SourcesPageProps) {
                         hidden
                         accept={INPUT_ACCEPT}
                         onChange={(event) => {
-                            if (event.target.files !== null && event.target.files.length > 0) {
+                            if (
+                                event.target.files !== null &&
+                                event.target.files.length > 0
+                            ) {
                                 setDropError(null);
-                                void upload.addFiles(Array.from(event.target.files));
+                                void upload.addFiles(
+                                    Array.from(event.target.files),
+                                );
                             }
 
                             event.target.value = '';
@@ -153,14 +195,23 @@ export default function Sources({ items }: SourcesPageProps) {
                         {upload.uploading ? (
                             <Loader2 className="h-6 w-6 animate-spin text-primary" />
                         ) : (
-                            <UploadCloud className={cn('h-6 w-6', isDragActive ? 'text-primary' : 'text-muted-foreground')} />
+                            <UploadCloud
+                                className={cn(
+                                    'h-6 w-6',
+                                    isDragActive
+                                        ? 'text-primary'
+                                        : 'text-muted-foreground',
+                                )}
+                            />
                         )}
 
                         <p className="text-sm text-foreground">
-                            {upload.uploading ? 'Subiendo archivos…' : 'Arrastrá tus archivos acá'}
+                            {upload.uploading
+                                ? t('ai.sources.uploading')
+                                : t('ai.sources.dropzoneIdle')}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                            Imágenes JPG, PNG o WebP hasta 10 MB · .txt, .md, .docx, .pdf o .json hasta 25 MB
+                            {t('ai.sources.dropzoneHint')}
                         </p>
 
                         <Button
@@ -171,7 +222,7 @@ export default function Sources({ items }: SourcesPageProps) {
                             disabled={upload.uploading}
                             className="border-border"
                         >
-                            Elegir archivos
+                            {t('ai.sources.chooseFiles')}
                         </Button>
                     </div>
                 </div>
@@ -191,7 +242,7 @@ export default function Sources({ items }: SourcesPageProps) {
                                 setDropError(null);
                                 upload.dismissError();
                             }}
-                            aria-label="Descartar aviso"
+                            aria-label={t('ai.sources.dismissNotice')}
                             className="shrink-0 text-muted-foreground hover:text-foreground"
                         >
                             <X className="h-3.5 w-3.5" />
@@ -202,10 +253,11 @@ export default function Sources({ items }: SourcesPageProps) {
                 {rows.length === 0 ? (
                     <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card px-4 py-12 text-center">
                         <FileText className="h-8 w-8 text-muted-foreground" />
-                        <p className="text-sm font-medium text-foreground">Todavía no tenés fuentes</p>
+                        <p className="text-sm font-medium text-foreground">
+                            {t('ai.sources.emptyTitle')}
+                        </p>
                         <p className="max-w-md text-xs text-muted-foreground">
-                            Subí una imagen o un documento (.txt, .md, .docx, .pdf o .json) para guardarlo en tu biblioteca y reutilizarlo
-                            en el chat.
+                            {t('ai.sources.emptyDescription')}
                         </p>
                     </div>
                 ) : (
@@ -213,12 +265,24 @@ export default function Sources({ items }: SourcesPageProps) {
                         <Table>
                             <TableHeader>
                                 <TableRow className="border-border hover:bg-transparent">
-                                    <TableHead>Nombre</TableHead>
-                                    <TableHead>Tamaño</TableHead>
-                                    <TableHead>Estado</TableHead>
-                                    <TableHead>Hilos</TableHead>
-                                    <TableHead>Agregado</TableHead>
-                                    <TableHead className="text-right">Acciones</TableHead>
+                                    <TableHead>
+                                        {t('ai.sources.table.name')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('ai.sources.table.size')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('ai.sources.table.status')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('ai.sources.table.threads')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('ai.sources.table.added')}
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                        {t('ai.sources.table.actions')}
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -226,12 +290,17 @@ export default function Sources({ items }: SourcesPageProps) {
                                     const failed = item.status === 'failed';
                                     const pending = item.status === 'pending';
                                     const openable = !failed && item.url !== '';
-                                    const isImage = item.is_image || item.kind === 'image';
+                                    const isImage =
+                                        item.is_image || item.kind === 'image';
                                     const threads = item.threads ?? [];
-                                    const threadsCount = item.threads_count ?? 0;
+                                    const threadsCount =
+                                        item.threads_count ?? 0;
 
                                     return (
-                                        <TableRow key={item.id} className="border-border">
+                                        <TableRow
+                                            key={item.id}
+                                            className="border-border"
+                                        >
                                             <TableCell>
                                                 <div className="flex items-center gap-2">
                                                     {pending ? (
@@ -247,18 +316,25 @@ export default function Sources({ items }: SourcesPageProps) {
                                                         <ImageIcon
                                                             className={cn(
                                                                 'h-4 w-4 shrink-0',
-                                                                failed ? 'text-destructive' : 'text-muted-foreground',
+                                                                failed
+                                                                    ? 'text-destructive'
+                                                                    : 'text-muted-foreground',
                                                             )}
                                                         />
                                                     ) : (
                                                         <FileText
                                                             className={cn(
                                                                 'h-4 w-4 shrink-0',
-                                                                failed ? 'text-destructive' : 'text-muted-foreground',
+                                                                failed
+                                                                    ? 'text-destructive'
+                                                                    : 'text-muted-foreground',
                                                             )}
                                                         />
                                                     )}
-                                                    <span className="max-w-64 truncate text-xs text-foreground" title={item.name}>
+                                                    <span
+                                                        className="max-w-64 truncate text-xs text-foreground"
+                                                        title={item.name}
+                                                    >
                                                         {item.name}
                                                     </span>
                                                 </div>
@@ -270,46 +346,79 @@ export default function Sources({ items }: SourcesPageProps) {
 
                                             <TableCell>
                                                 <span
-                                                    title={attachmentStatusLabel(item)}
+                                                    title={attachmentStatusLabel(
+                                                        item,
+                                                        t,
+                                                    )}
                                                     className={cn(
                                                         'inline-flex rounded-full border px-1.5 py-px text-[9px] font-medium tracking-wide uppercase',
-                                                        STATUS_TONES[item.status],
+                                                        STATUS_TONES[
+                                                            item.status
+                                                        ],
                                                     )}
                                                 >
-                                                    {statusBadgeLabel(item)}
+                                                    {statusBadgeLabel(item, t)}
                                                 </span>
-                                                {failed && item.error !== null && item.error !== '' && (
-                                                    <span
-                                                        className="mt-0.5 block max-w-40 truncate text-[10px] text-destructive"
-                                                        title={item.error}
-                                                    >
-                                                        {item.error}
-                                                    </span>
-                                                )}
+                                                {failed &&
+                                                    item.error !== null &&
+                                                    item.error !== '' && (
+                                                        <span
+                                                            className="mt-0.5 block max-w-40 truncate text-[10px] text-destructive"
+                                                            title={item.error}
+                                                        >
+                                                            {item.error}
+                                                        </span>
+                                                    )}
                                             </TableCell>
 
                                             <TableCell className="text-xs">
                                                 {isImage ? (
-                                                    <span className="text-muted-foreground">—</span>
+                                                    <span className="text-muted-foreground">
+                                                        —
+                                                    </span>
                                                 ) : threadsCount > 0 ? (
-                                                    <div title={threads.join('\n')}>
+                                                    <div
+                                                        title={threads.join(
+                                                            '\n',
+                                                        )}
+                                                    >
                                                         <span className="text-foreground">
-                                                            {threadsCount} {threadsCount === 1 ? 'hilo' : 'hilos'}
+                                                            {t(
+                                                                threadsCount ===
+                                                                    1
+                                                                    ? 'ai.sources.threadCountOne'
+                                                                    : 'ai.sources.threadCountOther',
+                                                                {
+                                                                    count: threadsCount,
+                                                                },
+                                                            )}
                                                         </span>
                                                         {threads.length > 0 && (
                                                             <span className="mt-0.5 block max-w-40 truncate text-[10px] text-muted-foreground">
-                                                                {threads.slice(0, 2).join(', ')}
-                                                                {threads.length > 2 ? '…' : ''}
+                                                                {threads
+                                                                    .slice(0, 2)
+                                                                    .join(', ')}
+                                                                {threads.length >
+                                                                2
+                                                                    ? '…'
+                                                                    : ''}
                                                             </span>
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-muted-foreground">Sin adjuntar</span>
+                                                    <span className="text-muted-foreground">
+                                                        {t(
+                                                            'ai.sources.unattached',
+                                                        )}
+                                                    </span>
                                                 )}
                                             </TableCell>
 
                                             <TableCell className="text-xs text-muted-foreground">
-                                                {formatDate(item.created_at)}
+                                                {formatDate(
+                                                    item.created_at,
+                                                    locale,
+                                                )}
                                             </TableCell>
 
                                             <TableCell className="text-right">
@@ -325,8 +434,15 @@ export default function Sources({ items }: SourcesPageProps) {
                                                                 href={item.url}
                                                                 target="_blank"
                                                                 rel="noreferrer"
-                                                                aria-label={`Abrir ${item.name}`}
-                                                                title="Abrir"
+                                                                aria-label={t(
+                                                                    'ai.sources.openAria',
+                                                                    {
+                                                                        name: item.name,
+                                                                    },
+                                                                )}
+                                                                title={t(
+                                                                    'ai.sources.open',
+                                                                )}
                                                             >
                                                                 <Download className="h-3.5 w-3.5" />
                                                             </a>
@@ -337,7 +453,12 @@ export default function Sources({ items }: SourcesPageProps) {
                                                             variant="ghost"
                                                             size="icon"
                                                             disabled
-                                                            aria-label={`Abrir ${item.name}`}
+                                                            aria-label={t(
+                                                                'ai.sources.openAria',
+                                                                {
+                                                                    name: item.name,
+                                                                },
+                                                            )}
                                                             className="h-7 w-7 text-muted-foreground"
                                                         >
                                                             <Download className="h-3.5 w-3.5" />
@@ -348,9 +469,20 @@ export default function Sources({ items }: SourcesPageProps) {
                                                         type="button"
                                                         variant="ghost"
                                                         size="icon"
-                                                        onClick={() => setPendingDelete(item)}
-                                                        aria-label={`Eliminar ${item.name}`}
-                                                        title="Eliminar"
+                                                        onClick={() =>
+                                                            setPendingDelete(
+                                                                item,
+                                                            )
+                                                        }
+                                                        aria-label={t(
+                                                            'ai.sources.deleteAria',
+                                                            {
+                                                                name: item.name,
+                                                            },
+                                                        )}
+                                                        title={t(
+                                                            'common.delete',
+                                                        )}
                                                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
@@ -376,24 +508,38 @@ export default function Sources({ items }: SourcesPageProps) {
             >
                 <DialogContent className="border-border bg-card sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Eliminar fuente</DialogTitle>
+                        <DialogTitle>
+                            {t('ai.sources.deleteDialogTitle')}
+                        </DialogTitle>
                         <DialogDescription>
-                            {pendingDelete?.is_image || pendingDelete?.kind === 'image' ? (
-                                <>Se eliminará “{pendingDelete?.name}” de tu biblioteca. No se puede deshacer.</>
-                            ) : (
-                                <>
-                                    Se eliminará “{pendingDelete?.name}” de tu biblioteca
-                                    {(pendingDelete?.threads_count ?? 0) > 0
-                                        ? ` y de los ${pendingDelete?.threads_count} hilos donde está adjunta`
-                                        : ''}
-                                    . Los hilos dejarán de usar este documento como contexto. No se puede deshacer.
-                                </>
-                            )}
+                            {pendingDelete?.is_image ||
+                            pendingDelete?.kind === 'image'
+                                ? t('ai.sources.deleteImageDescription', {
+                                      name: pendingDelete?.name ?? '',
+                                  })
+                                : (pendingDelete?.threads_count ?? 0) > 0
+                                  ? t(
+                                        'ai.sources.deleteDocumentDescriptionWithThreads',
+                                        {
+                                            name: pendingDelete?.name ?? '',
+                                            count:
+                                                pendingDelete?.threads_count ??
+                                                0,
+                                        },
+                                    )
+                                  : t(
+                                        'ai.sources.deleteDocumentDescriptionNoThreads',
+                                        { name: pendingDelete?.name ?? '' },
+                                    )}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2">
-                        <Button variant="ghost" onClick={() => setPendingDelete(null)} disabled={deleting}>
-                            Cancelar
+                        <Button
+                            variant="ghost"
+                            onClick={() => setPendingDelete(null)}
+                            disabled={deleting}
+                        >
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             onClick={() => {
@@ -402,7 +548,9 @@ export default function Sources({ items }: SourcesPageProps) {
                             disabled={deleting}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            {deleting ? 'Eliminando…' : 'Eliminar'}
+                            {deleting
+                                ? t('ai.sources.deleting')
+                                : t('common.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

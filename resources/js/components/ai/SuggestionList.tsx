@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { SuggestionCard } from '@/components/ai/SuggestionCard';
+import { useTranslation } from '@/lib/i18n';
 
 interface Suggestion {
     id: number;
@@ -15,6 +16,7 @@ interface SuggestionListProps {
 }
 
 export function SuggestionList({ className }: SuggestionListProps) {
+    const { t } = useTranslation();
     const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -32,16 +34,22 @@ export function SuggestionList({ className }: SuggestionListProps) {
 
     if (loading) {
         return (
-            <div className="rounded-2xl bg-card border border-border p-6 shadow-lg">
-                <div className="flex items-center gap-3 mb-4">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                        <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-lg">
+                <div className="mb-4 flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                        <span className="material-symbols-outlined text-[20px]">
+                            lightbulb
+                        </span>
                     </span>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Sugerencias IA</h3>
+                    <h3 className="text-sm font-black tracking-widest text-foreground uppercase">
+                        {t('ai.suggestions.title')}
+                    </h3>
                 </div>
-                <div className="flex items-center gap-3 py-4 justify-center">
-                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
-                    <span className="text-xs font-bold text-muted-foreground">Cargando sugerencias...</span>
+                <div className="flex items-center justify-center gap-3 py-4">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span className="text-xs font-bold text-muted-foreground">
+                        {t('ai.suggestions.loading')}
+                    </span>
                 </div>
             </div>
         );
@@ -53,18 +61,33 @@ export function SuggestionList({ className }: SuggestionListProps) {
 
     return (
         <div className={className}>
-            <div className="flex items-center gap-3 mb-4">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                    <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+            <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                    <span className="material-symbols-outlined text-[20px]">
+                        lightbulb
+                    </span>
                 </span>
                 <div>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Sugerencias IA</h3>
-                    <p className="text-[11px] font-bold text-muted-foreground">{suggestions.length} {suggestions.length === 1 ? 'sugerencia activa' : 'sugerencias activas'}</p>
+                    <h3 className="text-sm font-black tracking-widest text-foreground uppercase">
+                        {t('ai.suggestions.title')}
+                    </h3>
+                    <p className="text-[11px] font-bold text-muted-foreground">
+                        {t(
+                            suggestions.length === 1
+                                ? 'ai.suggestions.activeOne'
+                                : 'ai.suggestions.activeOther',
+                            { count: suggestions.length },
+                        )}
+                    </p>
                 </div>
             </div>
             <div className="flex flex-col gap-3">
                 {suggestions.map((s) => (
-                    <SuggestionCard key={s.id} suggestion={s} onDismiss={handleDismiss} />
+                    <SuggestionCard
+                        key={s.id}
+                        suggestion={s}
+                        onDismiss={handleDismiss}
+                    />
                 ))}
             </div>
         </div>

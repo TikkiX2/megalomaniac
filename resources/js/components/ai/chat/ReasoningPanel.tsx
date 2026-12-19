@@ -5,6 +5,7 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface ReasoningPanelProps {
@@ -18,6 +19,7 @@ export function ReasoningPanel({
     durationMs = null,
     streaming = false,
 }: ReasoningPanelProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(streaming);
     const bodyRef = useRef<HTMLDivElement>(null);
     const followRef = useRef(true);
@@ -33,10 +35,12 @@ export function ReasoningPanel({
     if (text === '') return null;
 
     const label = streaming
-        ? 'Pensando…'
+        ? t('ai.common.thinking')
         : durationMs
-          ? `Pensó durante ${Math.max(1, Math.round(durationMs / 1000))}s`
-          : 'Razonamiento';
+          ? t('ai.reasoning.thoughtFor', {
+                seconds: Math.max(1, Math.round(durationMs / 1000)),
+            })
+          : t('ai.reasoning.label');
 
     return (
         <Collapsible

@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { csrfHeaders } from '@/lib/csrf';
 import { Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -9,6 +8,8 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { csrfHeaders } from '@/lib/csrf';
+import { useTranslation } from '@/lib/i18n';
 
 interface PromptItem {
     connection_id: number;
@@ -26,6 +27,7 @@ export function PromptsMenu({
     onInsert: (text: string) => void;
     disabled?: boolean;
 }) {
+    const { t } = useTranslation();
     const [prompts, setPrompts] = useState<PromptItem[] | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -34,7 +36,10 @@ export function PromptsMenu({
 
         try {
             const response = await fetch('/ai/mcp-prompts', {
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    Accept: 'application/json',
+                },
             });
             const payload = await response.json();
             setPrompts(payload.prompts ?? []);
@@ -49,7 +54,9 @@ export function PromptsMenu({
         const args: Record<string, string> = {};
 
         for (const argument of prompt.arguments ?? []) {
-            const value = window.prompt(`${argument.description ?? argument.name}${argument.required ? ' *' : ''}`);
+            const value = window.prompt(
+                `${argument.description ?? argument.name}${argument.required ? ' *' : ''}`,
+            );
 
             if (value === null) {
                 return;
@@ -67,7 +74,11 @@ export function PromptsMenu({
                 'X-Requested-With': 'XMLHttpRequest',
                 ...csrfHeaders(),
             },
-            body: JSON.stringify({ connection_id: prompt.connection_id, name: prompt.name, arguments: args }),
+            body: JSON.stringify({
+                connection_id: prompt.connection_id,
+                name: prompt.name,
+                arguments: args,
+            }),
         });
 
         const payload = await response.json();
@@ -75,7 +86,7 @@ export function PromptsMenu({
         if (payload.ok && payload.text) {
             onInsert(payload.text);
         } else {
-            window.alert(payload.error ?? 'No se pudo renderizar el prompt.');
+            window.alert(payload.error ?? t('ai.prompts.renderError'));
         }
     };
 
@@ -93,18 +104,24 @@ export function PromptsMenu({
                     variant="ghost"
                     size="sm"
                     disabled={disabled}
-                    aria-label="Prompts MCP"
+                    aria-label={t('ai.prompts.ariaLabel')}
                     className="h-8 gap-1.5 px-2 text-xs text-muted-foreground"
                 >
                     <Sparkles className="h-3.5 w-3.5" />
-                    Prompts
+                    {t('ai.prompts.trigger')}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-64">
-                <DropdownMenuLabel>Prompts de MCPs conectados</DropdownMenuLabel>
-                {loading && <DropdownMenuItem disabled>Cargando…</DropdownMenuItem>}
+                <DropdownMenuLabel>{t('ai.prompts.title')}</DropdownMenuLabel>
+                {loading && (
+                    <DropdownMenuItem disabled>
+                        {t('ai.prompts.loading')}
+                    </DropdownMenuItem>
+                )}
                 {!loading && (prompts?.length ?? 0) === 0 && (
-                    <DropdownMenuItem disabled>Sin prompts disponibles</DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                        {t('ai.prompts.empty')}
+                    </DropdownMenuItem>
                 )}
                 {prompts?.map((prompt) => (
                     <DropdownMenuItem
@@ -112,8 +129,12 @@ export function PromptsMenu({
                         onSelect={() => void use(prompt)}
                     >
                         <span className="flex flex-col">
-                            <span className="font-bold">{prompt.title ?? prompt.name}</span>
-                            <span className="text-xs text-muted-foreground">{prompt.connection_name}</span>
+                            <span className="font-bold">
+                                {prompt.title ?? prompt.name}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                                {prompt.connection_name}
+                            </span>
                         </span>
                     </DropdownMenuItem>
                 ))}

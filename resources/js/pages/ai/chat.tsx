@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Bot, RotateCcw } from 'lucide-react';
 import { useRef, useState } from 'react';
-import ChatController from '@/actions/App/Http/Controllers/Ai/ChatController';
 import { Composer } from '@/components/ai/chat/Composer';
 import { MobileThreadRail } from '@/components/ai/chat/MobileThreadRail';
 import { ProviderBadge } from '@/components/ai/chat/ProviderBadge';
@@ -9,9 +8,11 @@ import { ProviderNotice } from '@/components/ai/chat/ProviderNotice';
 import { Button } from '@/components/ui/button';
 import { useAttachmentUpload } from '@/hooks/use-attachment-upload';
 import { useChatStream } from '@/hooks/use-chat-stream';
-import { aiModuleLabel } from '@/lib/ai-modules';
 import { clearChatDraft, loadChatDraft, saveChatDraft } from '@/lib/chat-draft';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { AiChatState, ChatThread, ToolPolicy } from '@/types/chat';
+import ChatController from '@/actions/App/Http/Controllers/Ai/ChatController';
 
 export interface ChatIndexProps {
     threads: ChatThread[];
@@ -26,12 +27,22 @@ export interface ChatIndexProps {
     suggestions?: string[];
 }
 
-const SUGGESTIONS = [
-    '¿Cómo va mi progreso de entrenamiento este mes?',
-    'Resume mis gastos de la última semana',
-    'Sugiere una cena alta en proteína con lo que tengo en casa',
-    '¿Qué tareas tengo pendientes con fecha límite próxima?',
+const SUGGESTION_KEYS: TranslationKey[] = [
+    'ai.chat.suggestion.progress',
+    'ai.chat.suggestion.expenses',
+    'ai.chat.suggestion.dinner',
+    'ai.chat.suggestion.tasks',
 ];
+
+const AI_MODULE_LABEL_KEYS: Record<string, TranslationKey> = {
+    gym: 'ai.modules.gym',
+    nutrition: 'ai.modules.nutrition',
+    grocery: 'ai.modules.grocery',
+    finance: 'ai.modules.finance',
+    freelance: 'ai.modules.freelance',
+    health: 'ai.modules.health',
+    people: 'ai.modules.people',
+};
 
 export default function ChatIndex({
     threads,
@@ -43,6 +54,7 @@ export default function ChatIndex({
     module,
     suggestions = [],
 }: ChatIndexProps) {
+    const { t, locale } = useTranslation();
     const [model, setModel] = useState<string | null>(
         ai.defaultModel ?? models[0] ?? null,
     );
@@ -118,7 +130,12 @@ export default function ChatIndex({
 
     const paused = stream.status === 'awaiting_approval';
 
-    const moduleTitle = aiModuleLabel(module);
+    const moduleTitleKey = module ? AI_MODULE_LABEL_KEYS[module] : undefined;
+    const moduleTitle = moduleTitleKey ? t(moduleTitleKey) : null;
+    const moduleTitleLower = moduleTitle
+        ? moduleTitle.toLocaleLowerCase(locale === 'en' ? 'en-US' : 'es-AR')
+        : '';
+    const defaultSuggestions = SUGGESTION_KEYS.map((key) => t(key));
 
     // The module chips fill the composer instead of sending: they open a
     // conversation about that module, and the prompt usually needs a tweak
@@ -172,8 +189,10 @@ export default function ChatIndex({
             <Head
                 title={
                     moduleTitle !== null
-                        ? `Asistente · ${moduleTitle}`
-                        : 'Chat IA'
+                        ? t('ai.chat.moduleAssistantTitle', {
+                              module: moduleTitle,
+                          })
+                        : t('ai.chat.metaTitle')
                 }
             />
 
@@ -182,7 +201,7 @@ export default function ChatIndex({
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto flex w-full max-w-2xl flex-col px-4 pb-10 pt-10 sm:pt-16">
+                <div className="mx-auto flex w-full max-w-2xl flex-col px-4 pt-10 pb-10 sm:pt-16">
                     {moduleTitle !== null && (
                         <div className="mb-4">
                             <Link
@@ -190,7 +209,7 @@ export default function ChatIndex({
                                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
                                 data-test="module-back-to-chat"
                             >
-                                ← Volver al chat general
+                                {t('ai.chat.backToGeneral')}
                             </Link>
                         </div>
                     )}
@@ -201,13 +220,17 @@ export default function ChatIndex({
                         </div>
                         <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
                             {moduleTitle !== null
-                                ? `Asistente · ${moduleTitle}`
-                                : '¿Qué quieres saber?'}
+                                ? t('ai.chat.moduleAssistantTitle', {
+                                      module: moduleTitle,
+                                  })
+                                : t('ai.chat.heading')}
                         </h1>
                         <p className="mt-2 text-sm text-muted-foreground">
                             {moduleTitle !== null
-                                ? `Pregunta sobre ${moduleTitle.toLowerCase()}: el asistente lee tus datos de ese módulo y responde con lo que tiene.`
-                                : 'Tu asistente con acceso a entrenamientos, finanzas, nutrición y freelance.'}
+                                ? t('ai.chat.moduleDescription', {
+                                      module: moduleTitleLower,
+                                  })
+                                : t('ai.chat.description')}
                         </p>
                     </div>
 
@@ -224,7 +247,9 @@ export default function ChatIndex({
                         initialValue={composerSeed}
                         placeholder={
                             moduleTitle !== null
-                                ? `Preguntá sobre ${moduleTitle.toLowerCase()}…`
+                                ? t('ai.chat.modulePlaceholder', {
+                                      module: moduleTitleLower,
+                                  })
                                 : undefined
                         }
                         models={models}
@@ -277,7 +302,7 @@ export default function ChatIndex({
                                     className="h-7 shrink-0 border-border bg-card text-xs text-foreground hover:bg-muted"
                                 >
                                     <RotateCcw className="mr-1.5 h-3 w-3" />
-                                    Reintentar
+                                    {t('ai.common.retry')}
                                 </Button>
                             )}
                         </div>
@@ -306,7 +331,7 @@ export default function ChatIndex({
                         </div>
                     ) : (
                         <div className="mt-4 flex flex-wrap justify-center gap-2">
-                            {SUGGESTIONS.map((suggestion) => (
+                            {defaultSuggestions.map((suggestion) => (
                                 <button
                                     key={suggestion}
                                     type="button"
@@ -326,7 +351,7 @@ export default function ChatIndex({
 
                     {pendingMessage !== null && stream.status !== 'idle' && (
                         <div className="mt-6 flex justify-end">
-                            <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm border border-primary/20 bg-primary/10 px-4 py-2.5 text-sm text-foreground">
+                            <div className="max-w-[85%] rounded-2xl rounded-tr-sm border border-primary/20 bg-primary/10 px-4 py-2.5 text-sm break-words whitespace-pre-wrap text-foreground">
                                 {pendingMessage}
                             </div>
                         </div>
@@ -334,7 +359,7 @@ export default function ChatIndex({
 
                     {stream.status === 'streaming' && stream.text !== '' && (
                         <div className="mt-3 rounded-2xl border border-border bg-card p-4">
-                            <p className="whitespace-pre-wrap text-sm text-foreground">
+                            <p className="text-sm whitespace-pre-wrap text-foreground">
                                 {stream.text}
                             </p>
 
@@ -348,8 +373,8 @@ export default function ChatIndex({
 
                     {threads.length > 0 && (
                         <div className="mt-10">
-                            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                Recientes
+                            <p className="mb-2 text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                                {t('ai.chat.recent')}
                             </p>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {threads.slice(0, 6).map((thread) => (

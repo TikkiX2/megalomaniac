@@ -1,4 +1,5 @@
 import { Cpu, Repeat } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import type { ChatTurnMeta } from '@/types/chat';
 
 interface ProviderBadgeProps {
@@ -12,19 +13,22 @@ interface ProviderBadgeProps {
  * turno, no del mensaje.
  */
 export function ProviderBadge({ meta }: ProviderBadgeProps) {
+    const { t } = useTranslation();
+    const fallbackName = t('ai.provider.fallbackName');
+
     return (
         <span
             className="flex shrink-0 items-center gap-1.5"
             data-test="provider-badge"
             title={
                 meta.model
-                    ? `${meta.provider ?? 'Proveedor'} · ${meta.model}`
-                    : (meta.provider ?? 'Proveedor')
+                    ? `${meta.provider ?? fallbackName} · ${meta.model}`
+                    : (meta.provider ?? fallbackName)
             }
         >
             <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
                 <Cpu className="h-3 w-3" aria-hidden="true" />
-                {meta.provider ?? 'Proveedor'}
+                {meta.provider ?? fallbackName}
             </span>
 
             {meta.fallback && (
@@ -33,7 +37,7 @@ export function ProviderBadge({ meta }: ProviderBadgeProps) {
                     data-test="provider-fallback"
                 >
                     <Repeat className="h-3 w-3" aria-hidden="true" />
-                    Fallback: 2.º proveedor
+                    {t('ai.provider.fallbackBadge')}
                 </span>
             )}
         </span>

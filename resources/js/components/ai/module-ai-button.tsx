@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { aiModuleUrl } from '@/lib/ai-modules';
+import { useTranslation } from '@/lib/i18n';
 
 interface ModuleAiButtonProps {
     /** Key del módulo (`gym`, `nutrition`, …). */
@@ -14,19 +15,26 @@ interface ModuleAiButtonProps {
  * pantalla.
  */
 export function ModuleAiButton({ module, className }: ModuleAiButtonProps) {
+    const { t } = useTranslation();
+
     return (
         <Button
             asChild
             variant="ghost"
             size="sm"
-            className={className ?? 'shrink-0 text-muted-foreground hover:text-primary'}
+            className={
+                className ?? 'shrink-0 text-muted-foreground hover:text-primary'
+            }
             data-test={`module-ai-button-${module}`}
         >
             <Link href={aiModuleUrl(module)}>
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                <span
+                    className="material-symbols-outlined text-[18px]"
+                    aria-hidden="true"
+                >
                     smart_toy
                 </span>
-                Asistente IA
+                {t('ai.moduleButton.label')}
             </Link>
         </Button>
     );

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AssistantMessage } from '@/components/ai/chat/AssistantMessage';
 import { UserMessage } from '@/components/ai/chat/UserMessage';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import type {
     ChatMessage,
     Citation,
@@ -48,6 +49,7 @@ export function MessageList({
     onApproveAll,
     pendingUser = null,
 }: MessageListProps) {
+    const { t } = useTranslation();
     const containerRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const [pinned, setPinned] = useState(true);
@@ -213,7 +215,7 @@ export function MessageList({
                     type="button"
                     size="icon"
                     onClick={() => scrollToBottom('smooth')}
-                    aria-label="Ir al final"
+                    aria-label={t('ai.chat.scrollToBottom')}
                     className="absolute right-4 bottom-4 h-8 w-8 rounded-full border border-border bg-card text-foreground shadow-lg hover:bg-muted"
                 >
                     <ArrowDown className="h-4 w-4" />

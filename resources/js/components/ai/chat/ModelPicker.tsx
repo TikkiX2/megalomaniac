@@ -9,6 +9,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useTranslation } from '@/lib/i18n';
 
 interface ModelPickerProps {
     models: string[];
@@ -17,8 +18,14 @@ interface ModelPickerProps {
     disabled?: boolean;
 }
 
-export function ModelPicker({ models, value, onChange, disabled = false }: ModelPickerProps) {
-    const current = value ?? models[0] ?? 'Modelo';
+export function ModelPicker({
+    models,
+    value,
+    onChange,
+    disabled = false,
+}: ModelPickerProps) {
+    const { t } = useTranslation();
+    const current = value ?? models[0] ?? t('ai.chat.modelFallback');
 
     return (
         <DropdownMenu>
@@ -34,16 +41,24 @@ export function ModelPicker({ models, value, onChange, disabled = false }: Model
                     <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto border-border bg-card">
-                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Modelo
+            <DropdownMenuContent
+                align="start"
+                className="max-h-80 overflow-y-auto border-border bg-card"
+            >
+                <DropdownMenuLabel className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                    {t('ai.chat.modelLabel')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {models.map((model) => (
-                    <DropdownMenuItem key={model} onSelect={() => onChange(model)}>
+                    <DropdownMenuItem
+                        key={model}
+                        onSelect={() => onChange(model)}
+                    >
                         <Check
                             className={
-                                model === current ? 'mr-2 h-3.5 w-3.5 text-primary' : 'mr-2 h-3.5 w-3.5 opacity-0'
+                                model === current
+                                    ? 'mr-2 h-3.5 w-3.5 text-primary'
+                                    : 'mr-2 h-3.5 w-3.5 opacity-0'
                             }
                         />
                         <span className="truncate">{model}</span>
@@ -53,7 +68,7 @@ export function ModelPicker({ models, value, onChange, disabled = false }: Model
                 <DropdownMenuItem asChild>
                     <Link href="/settings/ai">
                         <Settings2 className="mr-2 h-3.5 w-3.5" />
-                        Gestionar en Settings
+                        {t('ai.chat.manageModels')}
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuContent>

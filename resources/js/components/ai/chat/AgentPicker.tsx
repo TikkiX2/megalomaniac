@@ -6,6 +6,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useTranslation } from '@/lib/i18n';
 
 export function AgentPicker({
     agents,
@@ -18,10 +19,12 @@ export function AgentPicker({
     onChange: (key: string) => void;
     disabled?: boolean;
 }) {
+    const { t } = useTranslation();
+
     return (
         <Select value={value} onValueChange={onChange} disabled={disabled}>
             <SelectTrigger
-                aria-label="Agente"
+                aria-label={t('ai.chat.agentLabel')}
                 className="h-8 w-auto gap-1.5 border-border bg-transparent px-2 text-xs text-muted-foreground"
             >
                 <Bot className="h-3.5 w-3.5" />

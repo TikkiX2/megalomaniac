@@ -8,6 +8,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useTranslation } from '@/lib/i18n';
 
 export function SkillsPicker({
     skills,
@@ -20,10 +21,18 @@ export function SkillsPicker({
     onChange: (keys: string[]) => void;
     disabled?: boolean;
 }) {
-    const label = selected.length > 0 ? `Skills: ${selected.length}` : 'Skills';
+    const { t } = useTranslation();
+    const label =
+        selected.length > 0
+            ? t('ai.skills.selectedLabel', { count: selected.length })
+            : t('ai.skills.label');
 
     const toggle = (key: string) => {
-        onChange(selected.includes(key) ? selected.filter((skill) => skill !== key) : [...selected, key]);
+        onChange(
+            selected.includes(key)
+                ? selected.filter((skill) => skill !== key)
+                : [...selected, key],
+        );
     };
 
     return (
@@ -34,7 +43,7 @@ export function SkillsPicker({
                     variant="ghost"
                     size="sm"
                     disabled={disabled}
-                    aria-label="Elegir skills"
+                    aria-label={t('ai.skills.choose')}
                     className="h-8 gap-1.5 px-2 text-xs text-muted-foreground"
                 >
                     <Sparkles className="h-3.5 w-3.5" />
@@ -42,9 +51,13 @@ export function SkillsPicker({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-64">
-                <DropdownMenuLabel>Skills de este turno</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                    {t('ai.skills.turnTitle')}
+                </DropdownMenuLabel>
                 {skills.length === 0 ? (
-                    <DropdownMenuItem disabled>No hay skills cargadas</DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                        {t('ai.skills.empty')}
+                    </DropdownMenuItem>
                 ) : (
                     skills.map((skill) => (
                         <DropdownMenuCheckboxItem

@@ -6,6 +6,8 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { groupTools } from '@/lib/chat-tools';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ToolActivity } from '@/types/chat';
 
@@ -13,7 +15,33 @@ interface ToolActivityPanelProps {
     tools: ToolActivity[];
 }
 
+const TOOL_ACTIVITY_KEYS: Record<string, TranslationKey> = {
+    GymQueryTool: 'ai.tools.activity.gymQuery',
+    GymActionTool: 'ai.tools.activity.gymAction',
+    FinanceQueryTool: 'ai.tools.activity.financeQuery',
+    NutritionQueryTool: 'ai.tools.activity.nutritionQuery',
+    GroceryQueryTool: 'ai.tools.activity.groceryQuery',
+    PeopleQueryTool: 'ai.tools.activity.peopleQuery',
+    PeopleActionTool: 'ai.tools.activity.peopleAction',
+    HealthQueryTool: 'ai.tools.activity.healthQuery',
+    HealthActionTool: 'ai.tools.activity.healthAction',
+    ActionTool: 'ai.tools.activity.action',
+};
+
+function toolActivityLabel(
+    name: string,
+    t: (
+        key: TranslationKey,
+        replacements?: Record<string, string | number>,
+    ) => string,
+): string {
+    const key = TOOL_ACTIVITY_KEYS[name];
+
+    return key ? t(key) : t('ai.tools.using', { name });
+}
+
 export function ToolActivityPanel({ tools }: ToolActivityPanelProps) {
+    const { t } = useTranslation();
     const [userOpen, setUserOpen] = useState<boolean | null>(null);
 
     const groups = groupTools(tools);
@@ -30,10 +58,12 @@ export function ToolActivityPanel({ tools }: ToolActivityPanelProps) {
 
     const header =
         runningGroup !== undefined
-            ? `${runningGroup.label}${
+            ? `${toolActivityLabel(runningGroup.name, t)}${
                   runningGroup.count > 1 ? ` ×${runningGroup.count}` : ''
               }`
-            : `Usó ${total} ${total === 1 ? 'herramienta' : 'herramientas'}`;
+            : t(total === 1 ? 'ai.tools.usedOne' : 'ai.tools.usedOther', {
+                  count: total,
+              });
 
     return (
         <Collapsible
@@ -53,13 +83,19 @@ export function ToolActivityPanel({ tools }: ToolActivityPanelProps) {
                 <span aria-live="polite">{header}</span>
 
                 {runningGroup !== undefined && groups.length > 1 && (
-                    <span>· {groups.length} herramientas</span>
+                    <span>
+                        {t('ai.tools.groupsCount', { count: groups.length })}
+                    </span>
                 )}
 
                 {runningGroup === undefined && failedTotal > 0 && (
                     <span className="text-destructive">
-                        · {failedTotal}{' '}
-                        {failedTotal === 1 ? 'falló' : 'fallaron'}
+                        {t(
+                            failedTotal === 1
+                                ? 'ai.tools.failedOne'
+                                : 'ai.tools.failedOther',
+                            { count: failedTotal },
+                        )}
                     </span>
                 )}
 
@@ -86,7 +122,7 @@ export function ToolActivityPanel({ tools }: ToolActivityPanelProps) {
                                 <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
                             )}
 
-                            {group.label}
+                            {toolActivityLabel(group.name, t)}
 
                             {group.count > 1 && (
                                 <span className="text-foreground/70">
@@ -96,10 +132,12 @@ export function ToolActivityPanel({ tools }: ToolActivityPanelProps) {
 
                             {group.failedCount > 0 && (
                                 <span className="text-destructive">
-                                    · {group.failedCount}{' '}
-                                    {group.failedCount === 1
-                                        ? 'falló'
-                                        : 'fallaron'}
+                                    {t(
+                                        group.failedCount === 1
+                                            ? 'ai.tools.failedOne'
+                                            : 'ai.tools.failedOther',
+                                        { count: group.failedCount },
+                                    )}
                                 </span>
                             )}
                         </span>

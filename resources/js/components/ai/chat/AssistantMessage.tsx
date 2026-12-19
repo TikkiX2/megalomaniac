@@ -6,6 +6,7 @@ import { ReasoningPanel } from '@/components/ai/chat/ReasoningPanel';
 import { SourcesPanel } from '@/components/ai/chat/SourcesPanel';
 import { ToolActivityPanel } from '@/components/ai/chat/ToolActivityPanel';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     Citation,
@@ -41,6 +42,7 @@ export function AssistantMessage({
     onApproveAll,
     onRegenerate,
 }: AssistantMessageProps) {
+    const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const [activeCitation, setActiveCitation] = useState<number | null>(null);
 
@@ -62,7 +64,7 @@ export function AssistantMessage({
     return (
         <article className="flex gap-3" aria-live="polite">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-black text-primary">
-                IA
+                {t('ai.common.aiLabel')}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -73,7 +75,7 @@ export function AssistantMessage({
                         className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"
                     >
                         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary motion-reduce:animate-none" />
-                        Pensando…
+                        {t('ai.common.thinking')}
                     </span>
                 )}
 
@@ -109,7 +111,7 @@ export function AssistantMessage({
                             variant="ghost"
                             size="icon"
                             onClick={copy}
-                            aria-label="Copiar respuesta"
+                            aria-label={t('ai.chat.copyResponse')}
                             className="h-7 w-7 text-muted-foreground hover:text-foreground"
                         >
                             {copied ? (
@@ -126,7 +128,7 @@ export function AssistantMessage({
                                 size="icon"
                                 onClick={onRegenerate}
                                 disabled={disabled}
-                                aria-label="Regenerar respuesta"
+                                aria-label={t('ai.chat.regenerateResponse')}
                                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
                             >
                                 <RefreshCw className="h-3.5 w-3.5" />

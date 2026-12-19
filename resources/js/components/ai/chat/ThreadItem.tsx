@@ -1,7 +1,14 @@
 import { Link, router } from '@inertiajs/react';
-import { HeartPulse, MoreHorizontal, Pencil, Pin, PinOff, Stethoscope, Trash2 } from 'lucide-react';
+import {
+    HeartPulse,
+    MoreHorizontal,
+    Pencil,
+    Pin,
+    PinOff,
+    Stethoscope,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
-import ChatController from '@/actions/App/Http/Controllers/Ai/ChatController';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -19,8 +26,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChatThread } from '@/types/chat';
+import ChatController from '@/actions/App/Http/Controllers/Ai/ChatController';
 
 interface ThreadItemProps {
     thread: ChatThread;
@@ -28,6 +37,7 @@ interface ThreadItemProps {
 }
 
 export function ThreadItem({ thread, active }: ThreadItemProps) {
+    const { t } = useTranslation();
     const [renaming, setRenaming] = useState(false);
     const [title, setTitle] = useState(thread.title);
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -43,7 +53,11 @@ export function ThreadItem({ thread, active }: ThreadItemProps) {
             return;
         }
 
-        router.patch(ChatController.update.url(thread.id), { title: trimmed }, { preserveScroll: true, preserveState: true });
+        router.patch(
+            ChatController.update.url(thread.id),
+            { title: trimmed },
+            { preserveScroll: true, preserveState: true },
+        );
     };
 
     const togglePinned = () => {
@@ -64,7 +78,9 @@ export function ThreadItem({ thread, active }: ThreadItemProps) {
 
     const destroy = () => {
         setConfirmOpen(false);
-        router.delete(ChatController.destroy.url(thread.id), { preserveScroll: true });
+        router.delete(ChatController.destroy.url(thread.id), {
+            preserveScroll: true,
+        });
     };
 
     if (renaming) {
@@ -83,13 +99,18 @@ export function ThreadItem({ thread, active }: ThreadItemProps) {
                     }
                 }}
                 className="h-8 border-border bg-card text-xs"
-                aria-label="Renombrar hilo"
+                aria-label={t('ai.chat.renameThread')}
             />
         );
     }
 
     return (
-        <div className={cn('group flex items-center gap-1 rounded-lg pr-1', active ? 'bg-primary/15' : 'hover:bg-muted/40')}>
+        <div
+            className={cn(
+                'group flex items-center gap-1 rounded-lg pr-1',
+                active ? 'bg-primary/15' : 'hover:bg-muted/40',
+            )}
+        >
             <Link
                 href={ChatController.show(thread.id).url}
                 className={cn(
@@ -97,13 +118,15 @@ export function ThreadItem({ thread, active }: ThreadItemProps) {
                     active ? 'font-bold text-primary' : 'text-foreground',
                 )}
             >
-                {thread.is_pinned && <Pin className="mr-1 inline h-3 w-3 text-primary" />}
+                {thread.is_pinned && (
+                    <Pin className="mr-1 inline h-3 w-3 text-primary" />
+                )}
                 {thread.title}
                 {thread.category === 'salud' && (
                     <>
                         {' '}
-                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-primary">
-                            Salud
+                        <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-black tracking-widest text-primary uppercase">
+                            {t('ai.chat.categorySalud')}
                         </span>
                     </>
                 )}
@@ -114,29 +137,49 @@ export function ThreadItem({ thread, active }: ThreadItemProps) {
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-6 shrink-0 text-muted-foreground opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-                        aria-label={`Acciones de ${thread.title}`}
+                        className="h-6 w-6 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        aria-label={t('ai.chat.threadActionsOf', {
+                            title: thread.title,
+                        })}
                     >
                         <MoreHorizontal className="h-3.5 w-3.5" />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="border-border bg-card">
+                <DropdownMenuContent
+                    align="end"
+                    className="border-border bg-card"
+                >
                     <DropdownMenuItem onSelect={() => setRenaming(true)}>
                         <Pencil className="mr-2 h-3.5 w-3.5" />
-                        Renombrar
+                        {t('ai.chat.rename')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={togglePinned}>
-                        {thread.is_pinned ? <PinOff className="mr-2 h-3.5 w-3.5" /> : <Pin className="mr-2 h-3.5 w-3.5" />}
-                        {thread.is_pinned ? 'Desfijar' : 'Fijar'}
+                        {thread.is_pinned ? (
+                            <PinOff className="mr-2 h-3.5 w-3.5" />
+                        ) : (
+                            <Pin className="mr-2 h-3.5 w-3.5" />
+                        )}
+                        {thread.is_pinned
+                            ? t('ai.chat.unpin')
+                            : t('ai.chat.pin')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={toggleCategory}>
-                        {thread.category === 'salud' ? <Stethoscope className="mr-2 h-3.5 w-3.5" /> : <HeartPulse className="mr-2 h-3.5 w-3.5" />}
-                        {thread.category === 'salud' ? 'Mover a general' : 'Mover a Salud'}
+                        {thread.category === 'salud' ? (
+                            <Stethoscope className="mr-2 h-3.5 w-3.5" />
+                        ) : (
+                            <HeartPulse className="mr-2 h-3.5 w-3.5" />
+                        )}
+                        {thread.category === 'salud'
+                            ? t('ai.chat.moveToGeneral')
+                            : t('ai.chat.moveToSalud')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setConfirmOpen(true)} className="text-destructive focus:text-destructive">
+                    <DropdownMenuItem
+                        onSelect={() => setConfirmOpen(true)}
+                        className="text-destructive focus:text-destructive"
+                    >
                         <Trash2 className="mr-2 h-3.5 w-3.5" />
-                        Eliminar
+                        {t('common.delete')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -144,17 +187,27 @@ export function ThreadItem({ thread, active }: ThreadItemProps) {
             <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <DialogContent className="border-border bg-card sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Eliminar hilo</DialogTitle>
+                        <DialogTitle>
+                            {t('ai.chat.deleteThreadTitle')}
+                        </DialogTitle>
                         <DialogDescription>
-                            Se eliminarán “{thread.title}” y todos sus mensajes. No se puede deshacer.
+                            {t('ai.chat.deleteThreadConfirm', {
+                                title: thread.title,
+                            })}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2">
-                        <Button variant="ghost" onClick={() => setConfirmOpen(false)}>
-                            Cancelar
+                        <Button
+                            variant="ghost"
+                            onClick={() => setConfirmOpen(false)}
+                        >
+                            {t('common.cancel')}
                         </Button>
-                        <Button onClick={destroy} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                            Eliminar
+                        <Button
+                            onClick={destroy}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                            {t('common.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
