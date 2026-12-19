@@ -4,20 +4,25 @@ import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/lib/i18n';
 
 interface LockedNoticeProps {
     expiresAt: string | null;
     action: string;
 }
 
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleTimeString('es-AR', {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+function formatTime(iso: string, locale: 'es' | 'en'): string {
+    return new Date(iso).toLocaleTimeString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        {
+            hour: '2-digit',
+            minute: '2-digit',
+        },
+    );
 }
 
 export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
+    const { t, locale } = useTranslation();
     const form = useForm({ password: '' });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -39,7 +44,7 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
     return (
         <div
             role="region"
-            aria-label="Memorias privadas bloqueadas"
+            aria-label={t('journal.locked.regionAria')}
             className="mb-6 rounded-lg border border-primary/30 bg-card px-4 py-4"
         >
             <div className="flex items-start gap-3">
@@ -48,15 +53,16 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
                 </span>
                 <div className="min-w-0 flex-1">
                     <h2 className="text-sm font-semibold text-foreground/90">
-                        Hay memorias privadas en este día
+                        {t('journal.locked.title')}
                     </h2>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Ingresá la contraseña de tu cuenta para verlas. El
-                        diario queda desbloqueado por 15 minutos.
+                        {t('journal.locked.description')}
                     </p>
                     {expiresAt !== null && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Desbloqueado hasta las {formatTime(expiresAt)}.
+                            {t('journal.locked.unlockedUntil', {
+                                time: formatTime(expiresAt, locale),
+                            })}
                         </p>
                     )}
 
@@ -69,19 +75,21 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
                                 htmlFor="journal-unlock-password"
                                 className="sr-only"
                             >
-                                Contraseña
+                                {t('journal.locked.passwordLabel')}
                             </Label>
                             <Input
                                 id="journal-unlock-password"
                                 type="password"
                                 name="password"
                                 autoComplete="current-password"
-                                placeholder="Contraseña"
+                                placeholder={t('journal.locked.passwordLabel')}
                                 value={form.data.password}
                                 onChange={(event) =>
                                     form.setData('password', event.target.value)
                                 }
-                                aria-invalid={form.errors.password ? true : undefined}
+                                aria-invalid={
+                                    form.errors.password ? true : undefined
+                                }
                                 aria-describedby={
                                     form.errors.password
                                         ? 'journal-unlock-error'
@@ -95,7 +103,9 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
                             disabled={form.processing}
                             className="min-h-11"
                         >
-                            {form.processing ? 'Desbloqueando…' : 'Desbloquear'}
+                            {form.processing
+                                ? t('journal.locked.unlocking')
+                                : t('journal.locked.unlock')}
                         </Button>
                     </form>
 
@@ -113,7 +123,7 @@ export default function LockedNotice({ expiresAt, action }: LockedNoticeProps) {
                         href="/forgot-password"
                         className="mt-2 inline-block text-xs text-muted-foreground underline-offset-4 hover:text-foreground/90 hover:underline"
                     >
-                        ¿Olvidaste tu contraseña?
+                        {t('journal.locked.forgot')}
                     </a>
                 </div>
             </div>

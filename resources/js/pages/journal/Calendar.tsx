@@ -4,6 +4,7 @@ import CalendarGrid from '@/components/journal/CalendarGrid';
 import type { JournalCalendarDay } from '@/components/journal/CalendarGrid';
 import JournalSubnav from '@/components/journal/JournalSubnav';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface JournalCalendarProps {
@@ -15,13 +16,16 @@ interface JournalCalendarProps {
     nextMonth: string;
 }
 
-function formatMonth(month: string): string {
+function formatMonth(month: string, locale: 'es' | 'en'): string {
     const [year, monthNumber] = month.split('-').map(Number);
 
-    return new Date(year, monthNumber - 1, 1).toLocaleDateString('es-AR', {
-        month: 'long',
-        year: 'numeric',
-    });
+    return new Date(year, monthNumber - 1, 1).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        {
+            month: 'long',
+            year: 'numeric',
+        },
+    );
 }
 
 export default function JournalCalendar({
@@ -32,17 +36,19 @@ export default function JournalCalendar({
     prevMonth,
     nextMonth,
 }: JournalCalendarProps) {
+    const { t, locale } = useTranslation();
+
     return (
         <>
-            <Head title="Calendario" />
+            <Head title={t('journal.calendar.metaTitle')} />
             <div className="mx-auto w-full max-w-3xl px-2 py-4 md:p-6">
                 <header className="mb-6 flex flex-col gap-3">
                     <div>
                         <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                            Diario
+                            {t('journal.kicker')}
                         </p>
                         <h1 className="text-xl font-semibold text-foreground/90">
-                            Calendario
+                            {t('journal.calendar.title')}
                         </h1>
                     </div>
 
@@ -55,7 +61,7 @@ export default function JournalCalendar({
                         >
                             <Link
                                 href={`/diario/calendario?month=${prevMonth}`}
-                                aria-label="Mes anterior"
+                                aria-label={t('journal.calendar.prevMonth')}
                             >
                                 <span
                                     aria-hidden="true"
@@ -67,7 +73,7 @@ export default function JournalCalendar({
                         </Button>
 
                         <p className="flex-1 text-center text-sm font-semibold text-foreground/90 first-letter:uppercase">
-                            {formatMonth(month)}
+                            {formatMonth(month, locale)}
                         </p>
 
                         <Button
@@ -78,7 +84,7 @@ export default function JournalCalendar({
                         >
                             <Link
                                 href={`/diario/calendario?month=${nextMonth}`}
-                                aria-label="Mes siguiente"
+                                aria-label={t('journal.calendar.nextMonth')}
                             >
                                 <span
                                     aria-hidden="true"
@@ -97,7 +103,9 @@ export default function JournalCalendar({
                             size="sm"
                             className="min-h-11 text-muted-foreground"
                         >
-                            <Link href="/diario/calendario">Mes actual</Link>
+                            <Link href="/diario/calendario">
+                                {t('journal.calendar.currentMonth')}
+                            </Link>
                         </Button>
 
                         <p
@@ -107,7 +115,7 @@ export default function JournalCalendar({
                                     ? 'text-muted-foreground'
                                     : 'text-foreground/90',
                             )}
-                            aria-label="Racha del diario"
+                            aria-label={t('journal.rail.streakAria')}
                         >
                             <Flame
                                 aria-hidden="true"
@@ -119,8 +127,12 @@ export default function JournalCalendar({
                                 )}
                             />
                             {streak === 0
-                                ? 'Sin racha'
-                                : `${streak} ${streak === 1 ? 'día seguido' : 'días seguidos'}`}
+                                ? t('journal.rail.noStreak')
+                                : streak === 1
+                                  ? t('journal.rail.streakOne')
+                                  : t('journal.rail.streakMany', {
+                                        count: streak,
+                                    })}
                         </p>
                     </div>
                 </header>
@@ -128,7 +140,7 @@ export default function JournalCalendar({
                 <JournalSubnav />
 
                 <section
-                    aria-label="Calendario mensual"
+                    aria-label={t('journal.calendar.monthAria')}
                     className="rounded-lg border border-border bg-card/40 px-2 py-3 md:p-4"
                 >
                     <CalendarGrid month={month} days={days} today={today} />
@@ -141,7 +153,9 @@ export default function JournalCalendar({
                         size="sm"
                         className="min-h-11"
                     >
-                        <Link href={`/diario/${today}`}>Ir al día de hoy</Link>
+                        <Link href={`/diario/${today}`}>
+                            {t('journal.calendar.goToday')}
+                        </Link>
                     </Button>
                 </div>
             </div>

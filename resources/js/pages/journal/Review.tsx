@@ -9,6 +9,7 @@ import ReflectionCard, {
 } from '@/components/journal/ReflectionCard';
 import type { JournalReflectionData } from '@/components/journal/ReflectionCard';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 
 interface JournalReviewProps {
     onThisDay: JournalMemoryRef[];
@@ -19,13 +20,16 @@ interface JournalReviewProps {
     reflections: JournalReflectionData[];
 }
 
-function formatLongDate(date: string): string {
+function formatLongDate(date: string, locale: 'es' | 'en'): string {
     const [year, month, day] = date.split('-').map(Number);
 
-    return new Date(year, month - 1, day).toLocaleDateString('es-AR', {
-        day: 'numeric',
-        month: 'long',
-    });
+    return new Date(year, month - 1, day).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        {
+            day: 'numeric',
+            month: 'long',
+        },
+    );
 }
 
 export default function JournalReview({
@@ -36,6 +40,7 @@ export default function JournalReview({
     reflection,
     reflections,
 }: JournalReviewProps) {
+    const { t, locale } = useTranslation();
     const [shuffling, setShuffling] = useState(false);
 
     const shuffle = () => {
@@ -48,18 +53,18 @@ export default function JournalReview({
 
     return (
         <>
-            <Head title="Repaso" />
+            <Head title={t('journal.review.metaTitle')} />
             <div className="mx-auto w-full max-w-3xl p-4 md:p-6">
                 <header className="mb-6 flex flex-col gap-1">
                     <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                        Diario
+                        {t('journal.kicker')}
                     </p>
                     <div className="flex items-baseline justify-between gap-3">
                         <h1 className="text-xl font-semibold text-foreground/90">
-                            Repaso
+                            {t('journal.review.title')}
                         </h1>
                         <p className="text-[11px] text-muted-foreground">
-                            {formatLongDate(today)}
+                            {formatLongDate(today, locale)}
                         </p>
                     </div>
                 </header>
@@ -76,17 +81,16 @@ export default function JournalReview({
                         className="mb-2 flex items-center gap-2 px-1 text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                     >
                         <History aria-hidden="true" className="size-3.5" />
-                        Tal día como hoy
+                        {t('journal.review.onThisDay')}
                     </h2>
 
                     {onThisDay.length === 0 ? (
                         <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center">
                             <p className="text-sm font-semibold text-foreground/90">
-                                Todavía no hay memorias de este día
+                                {t('journal.review.onThisDayEmptyTitle')}
                             </p>
                             <p className="mt-1 text-[13px] text-muted-foreground">
-                                Lo que escribas hoy va a volver el año que
-                                viene.
+                                {t('journal.review.onThisDayEmptyDesc')}
                             </p>
                         </div>
                     ) : (
@@ -109,7 +113,7 @@ export default function JournalReview({
                             className="flex items-center gap-2 text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                         >
                             <Dices aria-hidden="true" className="size-3.5" />
-                            Una memoria al azar
+                            {t('journal.review.randomTitle')}
                         </h2>
                         {random !== null && (
                             <Button
@@ -120,7 +124,7 @@ export default function JournalReview({
                                 disabled={shuffling}
                                 className="min-h-11"
                             >
-                                Otra
+                                {t('journal.review.another')}
                             </Button>
                         )}
                     </div>
@@ -128,14 +132,15 @@ export default function JournalReview({
                     {random === null ? (
                         <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center">
                             <p className="text-sm font-semibold text-foreground/90">
-                                Nada para revivir todavía
+                                {t('journal.review.randomEmptyTitle')}
                             </p>
                             <p className="mt-1 text-[13px] text-muted-foreground">
-                                Después de un mes, lo que escribas empieza a
-                                aparecer acá.
+                                {t('journal.review.randomEmptyDesc')}
                             </p>
                             <Button asChild className="mt-4 min-h-11">
-                                <Link href="/diario">Escribir hoy</Link>
+                                <Link href="/diario">
+                                    {t('journal.all.writeToday')}
+                                </Link>
                             </Button>
                         </div>
                     ) : (

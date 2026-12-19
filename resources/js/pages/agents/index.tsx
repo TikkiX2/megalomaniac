@@ -1,10 +1,18 @@
-import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import AgentWizard, { type AgentRow } from '@/components/agents/AgentWizard';
-import EmptyState from '@/components/integrations/EmptyState';
 import Heading from '@/components/heading';
+import EmptyState from '@/components/integrations/EmptyState';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 import type { FlashProps } from '@/types/integrations';
 
@@ -23,7 +31,17 @@ const statusStyles: Record<string, string> = {
     running: 'text-amber-500',
 };
 
-function relative(value: string | null): string {
+const statusLabelKeys: Record<string, TranslationKey> = {
+    success: 'agents.status.success',
+    failed: 'agents.status.failed',
+    skipped: 'agents.status.skipped',
+    running: 'agents.status.running',
+};
+
+function relative(
+    value: string | null,
+    t: (key: TranslationKey, replacements?: TranslationReplacements) => string,
+): string {
     if (!value) {
         return '—';
     }
@@ -33,18 +51,23 @@ function relative(value: string | null): string {
     const minutes = Math.abs(diff);
 
     if (minutes < 1) {
-        return 'ahora';
+        return t('agents.relative.now');
     }
 
-    const label = minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+    const label =
+        minutes < 60
+            ? t('agents.relative.minutes', { count: minutes })
+            : t('agents.relative.hours', { count: Math.round(minutes / 60) });
 
-    return future ? `en ${label}` : `hace ${label}`;
+    return future
+        ? t('agents.relative.in', { time: label })
+        : t('agents.relative.ago', { time: label });
 }
 
 export default function AgentsIndex() {
-    const { agents, scheduleIntervals, internalTools, integrations, flash } = usePage<
-        SharedData & AgentsPageProps
-    >().props;
+    const { t } = useTranslation();
+    const { agents, scheduleIntervals, internalTools, integrations, flash } =
+        usePage<SharedData & AgentsPageProps>().props;
 
     const [wizardOpen, setWizardOpen] = useState(false);
     const [editing, setEditing] = useState<AgentRow | null>(null);
@@ -68,7 +91,7 @@ export default function AgentsIndex() {
     };
 
     const remove = (agent: AgentRow) => {
-        if (!window.confirm(`¿Eliminar el agente "${agent.name}"?`)) {
+        if (!window.confirm(t('agents.confirmDelete', { name: agent.name }))) {
             return;
         }
 
@@ -77,16 +100,19 @@ export default function AgentsIndex() {
 
     return (
         <>
-            <Head title="Agentes" />
+            <Head title={t('agents.meta.title')} />
 
             <div className="mx-auto max-w-5xl space-y-6 px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <Heading
-                        title="Agentes"
-                        description="Agentes durables que corren solos y te dejan informes y sugerencias."
+                        title={t('agents.title')}
+                        description={t('agents.description')}
                     />
-                    <Button onClick={openCreate} className="bg-primary font-bold">
-                        Nuevo agente
+                    <Button
+                        onClick={openCreate}
+                        className="bg-primary font-bold"
+                    >
+                        {t('agents.new')}
                     </Button>
                 </div>
 
@@ -98,65 +124,124 @@ export default function AgentsIndex() {
 
                 {agents.length === 0 ? (
                     <EmptyState
-                        title="Todavía no hay agentes"
-                        description="Creá uno para que revise tus datos cada cierto tiempo. También podés pedírselo al Chat IA (“creá un agente que...”)."
+                        title={t('agents.emptyTitle')}
+                        description={t('agents.emptyDescription')}
                         action={
-                            <Button onClick={openCreate} className="bg-primary font-bold">
-                                Nuevo agente
+                            <Button
+                                onClick={openCreate}
+                                className="bg-primary font-bold"
+                            >
+                                {t('agents.new')}
                             </Button>
                         }
                     />
                 ) : (
                     <div className="grid gap-3 md:grid-cols-2">
                         {agents.map((agent) => (
-                            <Card key={agent.id} className="border-border bg-card">
+                            <Card
+                                key={agent.id}
+                                className="border-border bg-card"
+                            >
                                 <CardHeader className="gap-1">
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
-                                            <CardTitle className="text-base font-bold">{agent.name}</CardTitle>
+                                            <CardTitle className="text-base font-bold">
+                                                {agent.name}
+                                            </CardTitle>
                                             <CardDescription className="text-xs">
                                                 {agent.schedule_type === 'cron'
-                                                    ? `cron ${agent.schedule_value}`
-                                                    : `cada ${agent.schedule_value}`}
+                                                    ? t(
+                                                          'agents.schedule.cron',
+                                                          {
+                                                              value: agent.schedule_value,
+                                                          },
+                                                      )
+                                                    : t(
+                                                          'agents.schedule.every',
+                                                          {
+                                                              value: agent.schedule_value,
+                                                          },
+                                                      )}
                                                 {' · '}
-                                                {agent.enabled ? 'activo' : 'pausado'}
+                                                {agent.enabled
+                                                    ? t('agents.enabled')
+                                                    : t('agents.paused')}
                                             </CardDescription>
                                         </div>
                                         {agent.last_status && (
                                             <span
-                                                className={`text-[11px] font-bold uppercase tracking-widest ${statusStyles[agent.last_status] ?? ''}`}
+                                                className={`text-[11px] font-bold tracking-widest uppercase ${statusStyles[agent.last_status] ?? ''}`}
                                             >
-                                                {agent.last_status}
+                                                {statusLabelKeys[
+                                                    agent.last_status
+                                                ]
+                                                    ? t(
+                                                          statusLabelKeys[
+                                                              agent.last_status
+                                                          ],
+                                                      )
+                                                    : agent.last_status}
                                             </span>
                                         )}
                                     </div>
                                 </CardHeader>
                                 <CardContent className="space-y-3">
                                     {agent.description && (
-                                        <p className="text-xs text-muted-foreground">{agent.description}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {agent.description}
+                                        </p>
                                     )}
                                     <dl className="grid grid-cols-2 gap-1 text-[11px] text-muted-foreground">
-                                        <dt>Próximo run</dt>
-                                        <dd>{agent.enabled ? relative(agent.next_run_at) : '—'}</dd>
-                                        <dt>Último run</dt>
-                                        <dd>{relative(agent.last_run_at ?? null)}</dd>
-                                        <dt>Runs</dt>
+                                        <dt>{t('agents.card.nextRun')}</dt>
+                                        <dd>
+                                            {agent.enabled
+                                                ? relative(agent.next_run_at, t)
+                                                : '—'}
+                                        </dd>
+                                        <dt>{t('agents.card.lastRun')}</dt>
+                                        <dd>
+                                            {relative(
+                                                agent.last_run_at ?? null,
+                                                t,
+                                            )}
+                                        </dd>
+                                        <dt>{t('agents.card.runs')}</dt>
                                         <dd>{agent.runs_count ?? 0}</dd>
-                                        <dt>Fallos seguidos</dt>
+                                        <dt>{t('agents.card.failures')}</dt>
                                         <dd>{agent.failure_count ?? 0}</dd>
                                     </dl>
                                     <div className="flex flex-wrap gap-2">
-                                        <Button size="sm" variant="outline" asChild>
-                                            <Link href={`/agents/${agent.id}`}>Ver runs</Link>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
+                                        >
+                                            <Link href={`/agents/${agent.id}`}>
+                                                {t('agents.actions.viewRuns')}
+                                            </Link>
                                         </Button>
-                                        <Button size="sm" variant="outline" onClick={() => runNow(agent)}>
-                                            Ejecutar
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => runNow(agent)}
+                                        >
+                                            {t('agents.actions.run')}
                                         </Button>
-                                        <Button size="sm" variant="ghost" onClick={() => toggle(agent)}>
-                                            {agent.enabled ? 'Pausar' : 'Activar'}
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => toggle(agent)}
+                                        >
+                                            {agent.enabled
+                                                ? t('agents.actions.pause')
+                                                : t('agents.actions.activate')}
                                         </Button>
-                                        <Button size="sm" variant="ghost" onClick={() => openEdit(agent)}>
-                                            Editar
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => openEdit(agent)}
+                                        >
+                                            {t('common.edit')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -164,7 +249,7 @@ export default function AgentsIndex() {
                                             className="text-destructive"
                                             onClick={() => remove(agent)}
                                         >
-                                            Eliminar
+                                            {t('common.delete')}
                                         </Button>
                                     </div>
                                 </CardContent>

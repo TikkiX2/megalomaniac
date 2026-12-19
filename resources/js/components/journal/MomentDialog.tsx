@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/lib/i18n';
 import type { JournalMomentPayload, JournalMomentPerson } from './MomentCard';
 
 interface MomentFormData {
@@ -61,6 +62,7 @@ export default function MomentDialog({
     moment,
     people,
 }: MomentDialogProps) {
+    const { t } = useTranslation();
     const form = useForm<MomentFormData>({
         title: moment?.title ?? '',
         body: moment?.body ?? '',
@@ -121,10 +123,12 @@ export default function MomentDialog({
             <DialogContent className="border-border bg-card sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>
-                        {moment === null ? 'Nuevo momento' : 'Editar momento'}
+                        {moment === null
+                            ? t('journal.moment.newTitle')
+                            : t('journal.moment.editTitle')}
                     </DialogTitle>
                     <DialogDescription>
-                        Una escena suelta del día: qué pasó y a qué hora.
+                        {t('journal.moment.description')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -141,7 +145,7 @@ export default function MomentDialog({
                     {locked && (
                         <p className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] font-black tracking-widest text-muted-foreground uppercase">
                             <Lock aria-hidden="true" className="size-3.5" />
-                            Privado — desbloqueá para leer
+                            {t('journal.common.privateLocked')}
                         </p>
                     )}
 
@@ -150,7 +154,7 @@ export default function MomentDialog({
                             htmlFor="moment-title"
                             className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                         >
-                            Título
+                            {t('journal.moment.titleLabel')}
                         </Label>
                         <Input
                             id="moment-title"
@@ -159,7 +163,7 @@ export default function MomentDialog({
                             onChange={(event) =>
                                 form.setData('title', event.target.value)
                             }
-                            placeholder="Café con Ana"
+                            placeholder={t('journal.moment.titlePlaceholder')}
                             className="border-border bg-background text-sm"
                         />
                     </div>
@@ -169,7 +173,7 @@ export default function MomentDialog({
                             htmlFor="moment-body"
                             className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                         >
-                            Qué pasó
+                            {t('journal.moment.bodyLabel')}
                         </Label>
                         <Textarea
                             id="moment-body"
@@ -181,8 +185,8 @@ export default function MomentDialog({
                             }
                             placeholder={
                                 locked
-                                    ? 'Contenido privado'
-                                    : 'Escribí el momento…'
+                                    ? t('journal.moment.privateContent')
+                                    : t('journal.moment.bodyPlaceholder')
                             }
                             className="min-h-28 resize-y border-border bg-background text-[15px] leading-relaxed"
                         />
@@ -193,7 +197,7 @@ export default function MomentDialog({
                             htmlFor="moment-occurred-at"
                             className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                         >
-                            Hora
+                            {t('journal.moment.timeLabel')}
                         </Label>
                         <Input
                             id="moment-occurred-at"
@@ -206,8 +210,7 @@ export default function MomentDialog({
                             className="border-border bg-background text-sm"
                         />
                         <p className="text-[11px] text-muted-foreground">
-                            Si lo dejás vacío se usa ahora, o el mediodía en
-                            días pasados.
+                            {t('journal.moment.timeHint')}
                         </p>
                     </div>
 
@@ -216,7 +219,7 @@ export default function MomentDialog({
                             htmlFor="moment-tags"
                             className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                         >
-                            Etiquetas
+                            {t('journal.tagsLabel')}
                         </Label>
                         <Input
                             id="moment-tags"
@@ -225,29 +228,29 @@ export default function MomentDialog({
                             onChange={(event) =>
                                 form.setData('tags', event.target.value)
                             }
-                            placeholder="casa, tarde, familia"
+                            placeholder={t('journal.moment.tagsPlaceholder')}
                             className="border-border bg-background text-sm"
                         />
                     </div>
 
                     <div className="flex flex-col gap-2">
                         <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                            Personas
+                            {t('journal.moment.peopleLabel')}
                         </span>
                         {people.length === 0 ? (
                             <p className="text-[11px] text-muted-foreground">
-                                Todavía no cargaste personas.{' '}
+                                {t('journal.moment.peopleEmpty')}{' '}
                                 <Link
                                     href="/people"
                                     className="text-primary underline-offset-2 hover:underline"
                                 >
-                                    Agregar una
+                                    {t('journal.moment.peopleAdd')}
                                 </Link>
                             </p>
                         ) : (
                             <div
                                 role="group"
-                                aria-label="Personas del momento"
+                                aria-label={t('journal.moment.peopleAria')}
                                 className="max-h-44 overflow-y-auto rounded-md border border-border bg-background"
                             >
                                 {people.map((person) => (
@@ -285,17 +288,17 @@ export default function MomentDialog({
                             }
                         />
                         <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                            Privado
+                            {t('journal.common.private')}
                         </span>
                         <span className="text-[11px] text-muted-foreground">
-                            Se guarda cifrado.
+                            {t('journal.editor.privateHint')}
                         </span>
                     </label>
 
                     {moment !== null && !locked && (
                         <div className="flex flex-col gap-2">
                             <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                                Fotos
+                                {t('journal.moment.photosLabel')}
                             </span>
                             <PhotoStrip
                                 momentId={moment.id}
@@ -312,7 +315,7 @@ export default function MomentDialog({
                             disabled={form.processing}
                             className="min-h-11"
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         {!locked && (
                             <Button
@@ -321,10 +324,10 @@ export default function MomentDialog({
                                 className="min-h-11"
                             >
                                 {form.processing
-                                    ? 'Guardando…'
+                                    ? t('journal.editor.saving')
                                     : moment === null
-                                      ? 'Agregar'
-                                      : 'Guardar'}
+                                      ? t('journal.moment.add')
+                                      : t('common.save')}
                             </Button>
                         )}
                     </DialogFooter>

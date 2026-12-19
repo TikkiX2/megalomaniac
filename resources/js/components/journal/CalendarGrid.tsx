@@ -1,6 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { MOODS } from './MoodPicker';
 
 export interface JournalCalendarDay {
     date: string;
@@ -16,15 +19,15 @@ interface CalendarGridProps {
     compact?: boolean;
 }
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
-
-const MOOD_LABELS: Record<number, string> = {
-    1: 'Bajo',
-    2: 'Flojo',
-    3: 'Normal',
-    4: 'Bien',
-    5: 'Muy bien',
-};
+const WEEKDAY_KEYS: TranslationKey[] = [
+    'journal.weekday.mon',
+    'journal.weekday.tue',
+    'journal.weekday.wed',
+    'journal.weekday.thu',
+    'journal.weekday.fri',
+    'journal.weekday.sat',
+    'journal.weekday.sun',
+];
 
 function formatDate(date: Date): string {
     const year = date.getFullYear();
@@ -34,8 +37,8 @@ function formatDate(date: Date): string {
     return `${year}-${month}-${day}`;
 }
 
-function formatLongDate(date: Date): string {
-    return date.toLocaleDateString('es-AR', {
+function formatLongDate(date: Date, locale: string): string {
+    return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-AR', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -64,15 +67,31 @@ function buildCells(
     });
 }
 
-function describeDay(day: JournalCalendarDay): string {
+function describeDay(
+    day: JournalCalendarDay,
+    t: (key: TranslationKey, replacements?: TranslationReplacements) => string,
+    locale: 'es' | 'en',
+): string {
     const parts: string[] = [];
 
     if (day.moments > 0) {
-        parts.push(day.moments === 1 ? '1 momento' : `${day.moments} momentos`);
+        parts.push(
+            day.moments === 1
+                ? t('journal.calendar.momentsOne')
+                : t('journal.calendar.momentsMany', { count: day.moments }),
+        );
     }
 
-    if (day.mood !== null && MOOD_LABELS[day.mood] !== undefined) {
-        parts.push(`Ánimo ${MOOD_LABELS[day.mood].toLowerCase()}`);
+    const mood = MOODS.find((entry) => entry.value === day.mood);
+
+    if (mood !== undefined) {
+        parts.push(
+            t('journal.calendar.moodPrefix', {
+                mood: t(mood.labelKey).toLocaleLowerCase(
+                    locale === 'en' ? 'en' : 'es',
+                ),
+            }),
+        );
     }
 
     return parts.join(' · ');
@@ -84,6 +103,7 @@ export default function CalendarGrid({
     today,
     compact = false,
 }: CalendarGridProps) {
+    const { t, locale } = useTranslation();
     const byDate = new Map(days.map((day) => [day.date, day]));
     const cells = buildCells(month);
 
@@ -93,18 +113,18 @@ export default function CalendarGrid({
         <div
             role="group"
             className={cn('grid grid-cols-7', compact ? 'gap-1' : 'gap-0.5')}
-            aria-label={`Calendario de ${month}`}
+            aria-label={t('journal.calendar.groupAria', { month })}
         >
-            {WEEKDAYS.map((weekday) => (
+            {WEEKDAY_KEYS.map((weekdayKey) => (
                 <div
-                    key={weekday}
+                    key={weekdayKey}
                     aria-hidden="true"
                     className={cn(
                         'pb-1 text-center text-[10px] font-black tracking-widest text-muted-foreground uppercase',
                         compact ? 'text-[9px]' : '',
                     )}
                 >
-                    {weekday}
+                    {t(weekdayKey)}
                 </div>
             ))}
 
@@ -130,8 +150,12 @@ export default function CalendarGrid({
 
                 const isToday = cell.date === today;
                 const hasContent = day !== undefined;
-                const label = formatLongDate(new Date(`${cell.date}T12:00:00`));
-                const description = day === undefined ? '' : describeDay(day);
+                const label = formatLongDate(
+                    new Date(`${cell.date}T12:00:00`),
+                    locale,
+                );
+                const description =
+                    day === undefined ? '' : describeDay(day, t, locale);
 
                 return (
                     <Link
@@ -146,8 +170,8 @@ export default function CalendarGrid({
                             day === undefined
                                 ? label
                                 : day.public
-                                  ? `${label}: ${description === '' ? 'con contenido' : description}`
-                                  : `${label}: contenido privado`
+                                  ? `${label}: ${description === '' ? t('journal.calendar.dayWithContent') : description}`
+                                  : `${label}: ${t('journal.calendar.dayPrivate')}`
                         }
                         aria-current={isToday ? 'date' : undefined}
                         className={cn(

@@ -1,8 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface JournalSubnavItem {
-    title: string;
+    titleKey: TranslationKey;
     href: string;
     isActive: (path: string) => boolean;
 }
@@ -11,23 +13,23 @@ const DAY_PATH = /^\/diario\/\d{4}-\d{2}-\d{2}$/;
 
 const items: JournalSubnavItem[] = [
     {
-        title: 'Hoy',
+        titleKey: 'journal.subnav.today',
         href: '/diario',
         isActive: (path) => path === '/diario' || DAY_PATH.test(path),
     },
     {
-        title: 'Calendario',
+        titleKey: 'journal.subnav.calendar',
         href: '/diario/calendario',
         isActive: (path) => path === '/diario/calendario',
     },
     {
-        title: 'Todas',
+        titleKey: 'journal.subnav.all',
         href: '/diario/todas',
         isActive: (path) =>
             path === '/diario/todas' || path === '/diario/buscar',
     },
     {
-        title: 'Repaso',
+        titleKey: 'journal.subnav.review',
         href: '/diario/repaso',
         isActive: (path) => path === '/diario/repaso',
     },
@@ -38,12 +40,13 @@ const items: JournalSubnavItem[] = [
  * desktop rail are both hidden.
  */
 export default function JournalSubnav() {
+    const { t } = useTranslation();
     const { url } = usePage();
     const path = url.split('?')[0] ?? '';
 
     return (
         <nav
-            aria-label="Secciones del diario"
+            aria-label={t('journal.subnav.label')}
             className="mb-4 flex gap-1 overflow-x-auto pb-1 lg:hidden"
         >
             {items.map((item) => {
@@ -61,7 +64,7 @@ export default function JournalSubnav() {
                                 : 'border-border bg-card/40 text-muted-foreground hover:border-primary/40 hover:text-foreground/90',
                         )}
                     >
-                        {item.title}
+                        {t(item.titleKey)}
                     </Link>
                 );
             })}

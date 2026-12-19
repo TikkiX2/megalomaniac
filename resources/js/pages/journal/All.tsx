@@ -7,6 +7,7 @@ import MemoryCard from '@/components/journal/MemoryCard';
 import type { JournalMemory } from '@/components/journal/MemoryCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useTranslation } from '@/lib/i18n';
 
 interface JournalTimelinePaginator {
     data: JournalMemory[];
@@ -32,20 +33,26 @@ interface MonthGroup {
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-function formatMonth(month: string): string {
+function formatMonth(month: string, locale: 'es' | 'en'): string {
     const [year, monthNumber] = month.split('-').map(Number);
 
-    return new Date(year, monthNumber - 1, 1).toLocaleDateString('es-AR', {
-        month: 'long',
-        year: 'numeric',
-    });
+    return new Date(year, monthNumber - 1, 1).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        {
+            month: 'long',
+            year: 'numeric',
+        },
+    );
 }
 
 /**
  * The timeline arrives ordered by date descending, so consecutive entries of
  * the same month collapse into a single group.
  */
-function groupByMonth(memories: JournalMemory[]): MonthGroup[] {
+function groupByMonth(
+    memories: JournalMemory[],
+    locale: 'es' | 'en',
+): MonthGroup[] {
     const groups: MonthGroup[] = [];
 
     for (const memory of memories) {
@@ -57,7 +64,7 @@ function groupByMonth(memories: JournalMemory[]): MonthGroup[] {
         } else {
             groups.push({
                 month,
-                label: formatMonth(month),
+                label: formatMonth(month, locale),
                 memories: [memory],
             });
         }
@@ -82,6 +89,7 @@ function memoryKey(memory: JournalMemory): string {
 }
 
 function SearchField({ initialQuery }: { initialQuery: string }) {
+    const { t } = useTranslation();
     // The field owns the query while the page is mounted: every change goes
     // through it, and a debounced visit re-renders with the server's copy.
     const [value, setValue] = useState(initialQuery);
@@ -128,8 +136,8 @@ function SearchField({ initialQuery }: { initialQuery: string }) {
                 type="search"
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Buscar en tus memorias"
-                aria-label="Buscar memorias"
+                placeholder={t('journal.all.searchPlaceholder')}
+                aria-label={t('journal.all.searchAria')}
                 maxLength={100}
                 className="min-h-11 border-border bg-card/40 pl-9"
             />
@@ -177,6 +185,7 @@ function SearchBody({
     days: JournalMemory[];
     moments: JournalMemory[];
 }) {
+    const { t } = useTranslation();
     const total = days.length + moments.length;
     const tooShort = query.trim().length < 2;
 
@@ -189,16 +198,16 @@ function SearchBody({
                 />
                 <div>
                     <p className="text-sm font-semibold text-foreground/90">
-                        Nada con esa palabra
+                        {t('journal.all.emptySearchTitle')}
                     </p>
                     <p className="mt-1 text-[13px] text-muted-foreground">
                         {tooShort
-                            ? 'Probá con dos letras o más.'
-                            : 'Probá con otra palabra de lo que escribiste.'}
+                            ? t('journal.all.emptySearchShort')
+                            : t('journal.all.emptySearchHint')}
                     </p>
                 </div>
                 <Button asChild variant="outline" className="min-h-11">
-                    <Link href="/diario/todas">Ver todas</Link>
+                    <Link href="/diario/todas">{t('journal.all.viewAll')}</Link>
                 </Button>
             </section>
         );
@@ -206,14 +215,21 @@ function SearchBody({
 
     return (
         <>
-            <ResultSection title="Días" memories={days} />
-            <ResultSection title="Momentos" memories={moments} />
+            <ResultSection
+                title={t('journal.all.sectionDays')}
+                memories={days}
+            />
+            <ResultSection
+                title={t('journal.all.sectionMoments')}
+                memories={moments}
+            />
         </>
     );
 }
 
 function TimelineBody({ days }: { days: JournalTimelinePaginator }) {
-    const groups = groupByMonth(days.data);
+    const { t, locale } = useTranslation();
+    const groups = groupByMonth(days.data, locale);
 
     if (days.data.length === 0) {
         return (
@@ -224,14 +240,14 @@ function TimelineBody({ days }: { days: JournalTimelinePaginator }) {
                 />
                 <div>
                     <p className="text-sm font-semibold text-foreground/90">
-                        Todavía no hay memorias
+                        {t('journal.all.emptyTitle')}
                     </p>
                     <p className="mt-1 text-[13px] text-muted-foreground">
-                        Escribí el primer día y va a aparecer acá.
+                        {t('journal.all.emptyDescription')}
                     </p>
                 </div>
                 <Button asChild className="min-h-11">
-                    <Link href="/diario">Escribir hoy</Link>
+                    <Link href="/diario">{t('journal.all.writeToday')}</Link>
                 </Button>
             </section>
         );
@@ -262,7 +278,7 @@ function TimelineBody({ days }: { days: JournalTimelinePaginator }) {
 
             {(days.prev_page_url || days.next_page_url) && (
                 <nav
-                    aria-label="Paginación de memorias"
+                    aria-label={t('journal.all.paginationAria')}
                     className="flex items-center justify-end gap-2"
                 >
                     <Button
@@ -272,13 +288,18 @@ function TimelineBody({ days }: { days: JournalTimelinePaginator }) {
                         className="min-h-11"
                     >
                         {days.prev_page_url ? (
-                            <Link href={days.prev_page_url}>Anterior</Link>
+                            <Link href={days.prev_page_url}>
+                                {t('journal.all.previous')}
+                            </Link>
                         ) : (
-                            <span>Anterior</span>
+                            <span>{t('journal.all.previous')}</span>
                         )}
                     </Button>
                     <span className="text-xs text-muted-foreground">
-                        Página {days.current_page} de {days.last_page}
+                        {t('journal.all.page', {
+                            current: days.current_page,
+                            total: days.last_page,
+                        })}
                     </span>
                     <Button
                         variant="outline"
@@ -287,9 +308,11 @@ function TimelineBody({ days }: { days: JournalTimelinePaginator }) {
                         className="min-h-11"
                     >
                         {days.next_page_url ? (
-                            <Link href={days.next_page_url}>Siguiente</Link>
+                            <Link href={days.next_page_url}>
+                                {t('journal.all.next')}
+                            </Link>
                         ) : (
-                            <span>Siguiente</span>
+                            <span>{t('journal.all.next')}</span>
                         )}
                     </Button>
                 </nav>
@@ -304,6 +327,7 @@ export default function JournalAll({
     moments,
     total,
 }: JournalAllProps) {
+    const { t } = useTranslation();
     const isSearch = q !== undefined;
     const query = q ?? '';
     const memories = isSearch ? (days as JournalMemory[]) : [];
@@ -317,22 +341,38 @@ export default function JournalAll({
 
     return (
         <>
-            <Head title={isSearch ? 'Buscar memorias' : 'Todas las memorias'} />
+            <Head
+                title={
+                    isSearch
+                        ? t('journal.all.metaSearch')
+                        : t('journal.all.metaAll')
+                }
+            />
             <div className="mx-auto w-full max-w-3xl p-4 md:p-6">
                 <header className="mb-6 flex flex-col gap-2">
                     <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                        Diario
+                        {t('journal.kicker')}
                     </p>
                     <div className="flex items-baseline justify-between gap-3">
                         <h1 className="text-xl font-semibold text-foreground/90">
-                            {isSearch ? 'Buscar' : 'Todas las memorias'}
+                            {isSearch
+                                ? t('journal.all.searchTitle')
+                                : t('journal.all.title')}
                         </h1>
                         <p className="text-[11px] text-muted-foreground tabular-nums">
                             {isSearch
                                 ? tooShort
-                                    ? 'Escribí al menos 2 letras'
-                                    : `${found} ${found === 1 ? 'resultado' : 'resultados'}`
-                                : `${memoryTotal} ${memoryTotal === 1 ? 'memoria' : 'memorias'}`}
+                                    ? t('journal.all.minChars')
+                                    : found === 1
+                                      ? t('journal.all.resultsOne')
+                                      : t('journal.all.resultsMany', {
+                                            count: found,
+                                        })
+                                : memoryTotal === 1
+                                  ? t('journal.all.memoriesOne')
+                                  : t('journal.all.memoriesMany', {
+                                        count: memoryTotal,
+                                    })}
                         </p>
                     </div>
 
@@ -340,7 +380,7 @@ export default function JournalAll({
 
                     {isSearch && query.trim().length > 0 && (
                         <p className="text-[13px] text-muted-foreground">
-                            Resultados para{' '}
+                            {t('journal.all.resultsFor')}{' '}
                             <span className="text-foreground/90">
                                 “{query.trim()}”
                             </span>

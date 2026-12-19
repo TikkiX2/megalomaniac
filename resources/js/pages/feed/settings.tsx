@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import EmptyState from '@/components/integrations/EmptyState';
+import { useState } from 'react';
 import Heading from '@/components/heading';
+import EmptyState from '@/components/integrations/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useTranslation } from '@/lib/i18n';
 import type { SharedData } from '@/types';
 import type { FlashProps } from '@/types/integrations';
 
@@ -45,11 +46,22 @@ interface SourceForm {
 }
 
 function blankForm(): SourceForm {
-    return { kind: 'rss', name: '', url: '', subreddit: '', sort: 'hot', channel_ids: '', connection_id: '' };
+    return {
+        kind: 'rss',
+        name: '',
+        url: '',
+        subreddit: '',
+        sort: 'hot',
+        channel_ids: '',
+        connection_id: '',
+    };
 }
 
 export default function FeedSettings() {
-    const { sources, connections, digestHour, flash } = usePage<SharedData & SettingsProps>().props;
+    const { t } = useTranslation();
+    const { sources, connections, digestHour, flash } = usePage<
+        SharedData & SettingsProps
+    >().props;
     const form = useForm<SourceForm>(blankForm());
     const [processing, setProcessing] = useState(false);
 
@@ -61,7 +73,12 @@ export default function FeedSettings() {
                   ? { url: 'https://news.ycombinator.com/rss' }
                   : form.data.kind === 'reddit'
                     ? { subreddit: form.data.subreddit, sort: form.data.sort }
-                    : { channel_ids: form.data.channel_ids.split(',').map((id) => id.trim()).filter(Boolean) };
+                    : {
+                          channel_ids: form.data.channel_ids
+                              .split(',')
+                              .map((id) => id.trim())
+                              .filter(Boolean),
+                      };
 
         setProcessing(true);
         router.post(
@@ -82,31 +99,42 @@ export default function FeedSettings() {
     };
 
     const toggle = (source: SourceRow) => {
-        router.patch(`/feed/sources/${source.id}`, { enabled: !source.enabled }, { preserveScroll: true });
+        router.patch(
+            `/feed/sources/${source.id}`,
+            { enabled: !source.enabled },
+            { preserveScroll: true },
+        );
     };
 
     const remove = (source: SourceRow) => {
-        if (!window.confirm(`¿Eliminar la fuente "${source.name}"?`)) {
+        if (
+            !window.confirm(
+                t('feed.settings.confirmDelete', { name: source.name }),
+            )
+        ) {
             return;
         }
 
         router.delete(`/feed/sources/${source.id}`, { preserveScroll: true });
     };
 
-    const needsConnection = form.data.kind === 'reddit' || form.data.kind === 'youtube';
+    const needsConnection =
+        form.data.kind === 'reddit' || form.data.kind === 'youtube';
 
     return (
         <>
-            <Head title="Fuentes del feed" />
+            <Head title={t('feed.settings.metaTitle')} />
 
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <Heading
-                        title="Fuentes del feed"
-                        description={`Ingesta cada 30 min · digest diario a las ${digestHour}:00.`}
+                        title={t('feed.settings.title')}
+                        description={t('feed.settings.description', {
+                            hour: digestHour,
+                        })}
                     />
                     <Button variant="outline" asChild>
-                        <Link href="/feed">Volver al feed</Link>
+                        <Link href="/feed">{t('feed.settings.back')}</Link>
                     </Button>
                 </div>
 
@@ -118,47 +146,72 @@ export default function FeedSettings() {
 
                 <Card className="border-border bg-card">
                     <CardContent className="space-y-4 pt-4">
-                        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                            Nueva fuente
+                        <p className="text-xs font-black tracking-widest text-muted-foreground uppercase">
+                            {t('feed.settings.newSource')}
                         </p>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1">
-                                <Label>Tipo</Label>
+                                <Label>{t('feed.settings.type')}</Label>
                                 <Select
                                     value={form.data.kind}
-                                    onValueChange={(value) => form.setData('kind', value as SourceForm['kind'])}
+                                    onValueChange={(value) =>
+                                        form.setData(
+                                            'kind',
+                                            value as SourceForm['kind'],
+                                        )
+                                    }
                                 >
-                                    <SelectTrigger className="bg-background border-border">
+                                    <SelectTrigger className="border-border bg-background">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="rss">RSS / Atom</SelectItem>
-                                        <SelectItem value="hackernews">Hacker News</SelectItem>
-                                        <SelectItem value="reddit">Reddit</SelectItem>
-                                        <SelectItem value="youtube">YouTube</SelectItem>
+                                        <SelectItem value="rss">
+                                            RSS / Atom
+                                        </SelectItem>
+                                        <SelectItem value="hackernews">
+                                            Hacker News
+                                        </SelectItem>
+                                        <SelectItem value="reddit">
+                                            Reddit
+                                        </SelectItem>
+                                        <SelectItem value="youtube">
+                                            YouTube
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="source-name">Nombre</Label>
+                                <Label htmlFor="source-name">
+                                    {t('feed.settings.name')}
+                                </Label>
                                 <Input
                                     id="source-name"
                                     value={form.data.name}
-                                    onChange={(e) => form.setData('name', e.target.value)}
-                                    className="bg-background border-border"
+                                    onChange={(e) =>
+                                        form.setData('name', e.target.value)
+                                    }
+                                    className="border-border bg-background"
                                 />
-                                {form.errors.name && <p className="text-xs text-destructive">{form.errors.name}</p>}
+                                {form.errors.name && (
+                                    <p className="text-xs text-destructive">
+                                        {form.errors.name}
+                                    </p>
+                                )}
                             </div>
 
                             {form.data.kind === 'rss' && (
                                 <div className="space-y-1 sm:col-span-2">
-                                    <Label htmlFor="source-url">URL del feed</Label>
+                                    <Label htmlFor="source-url">
+                                        {t('feed.settings.feedUrl')}
+                                    </Label>
                                     <Input
                                         id="source-url"
                                         value={form.data.url}
-                                        onChange={(e) => form.setData('url', e.target.value)}
+                                        onChange={(e) =>
+                                            form.setData('url', e.target.value)
+                                        }
                                         placeholder="https://blog.example/feed.xml"
-                                        className="bg-background border-border"
+                                        className="border-border bg-background"
                                     />
                                 </div>
                             )}
@@ -166,25 +219,43 @@ export default function FeedSettings() {
                             {form.data.kind === 'reddit' && (
                                 <>
                                     <div className="space-y-1">
-                                        <Label htmlFor="source-subreddit">Subreddit</Label>
+                                        <Label htmlFor="source-subreddit">
+                                            {t('feed.settings.subreddit')}
+                                        </Label>
                                         <Input
                                             id="source-subreddit"
                                             value={form.data.subreddit}
-                                            onChange={(e) => form.setData('subreddit', e.target.value)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'subreddit',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="laravel"
-                                            className="bg-background border-border"
+                                            className="border-border bg-background"
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label>Orden</Label>
-                                        <Select value={form.data.sort} onValueChange={(value) => form.setData('sort', value)}>
-                                            <SelectTrigger className="bg-background border-border">
+                                        <Label>{t('feed.settings.sort')}</Label>
+                                        <Select
+                                            value={form.data.sort}
+                                            onValueChange={(value) =>
+                                                form.setData('sort', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="border-border bg-background">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="hot">Hot</SelectItem>
-                                                <SelectItem value="new">New</SelectItem>
-                                                <SelectItem value="top">Top</SelectItem>
+                                                <SelectItem value="hot">
+                                                    {t('feed.settings.sortHot')}
+                                                </SelectItem>
+                                                <SelectItem value="new">
+                                                    {t('feed.settings.sortNew')}
+                                                </SelectItem>
+                                                <SelectItem value="top">
+                                                    {t('feed.settings.sortTop')}
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -193,32 +264,58 @@ export default function FeedSettings() {
 
                             {form.data.kind === 'youtube' && (
                                 <div className="space-y-1 sm:col-span-2">
-                                    <Label htmlFor="source-channels">IDs de canales (separados por coma)</Label>
+                                    <Label htmlFor="source-channels">
+                                        {t('feed.settings.channelIds')}
+                                    </Label>
                                     <Input
                                         id="source-channels"
                                         value={form.data.channel_ids}
-                                        onChange={(e) => form.setData('channel_ids', e.target.value)}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'channel_ids',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="UC1, UC2"
-                                        className="bg-background border-border"
+                                        className="border-border bg-background"
                                     />
                                 </div>
                             )}
 
                             {needsConnection && (
                                 <div className="space-y-1 sm:col-span-2">
-                                    <Label>Conexión ({form.data.kind})</Label>
+                                    <Label>
+                                        {t('feed.settings.connection', {
+                                            kind: form.data.kind,
+                                        })}
+                                    </Label>
                                     <Select
                                         value={form.data.connection_id}
-                                        onValueChange={(value) => form.setData('connection_id', value)}
+                                        onValueChange={(value) =>
+                                            form.setData('connection_id', value)
+                                        }
                                     >
-                                        <SelectTrigger className="bg-background border-border">
-                                            <SelectValue placeholder="Elegí una conexión" />
+                                        <SelectTrigger className="border-border bg-background">
+                                            <SelectValue
+                                                placeholder={t(
+                                                    'feed.settings.connectionPlaceholder',
+                                                )}
+                                            />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {connections
-                                                .filter((connection) => connection.kind === form.data.kind)
+                                                .filter(
+                                                    (connection) =>
+                                                        connection.kind ===
+                                                        form.data.kind,
+                                                )
                                                 .map((connection) => (
-                                                    <SelectItem key={connection.id} value={String(connection.id)}>
+                                                    <SelectItem
+                                                        key={connection.id}
+                                                        value={String(
+                                                            connection.id,
+                                                        )}
+                                                    >
                                                         {connection.name}
                                                     </SelectItem>
                                                 ))}
@@ -229,8 +326,12 @@ export default function FeedSettings() {
                         </div>
 
                         <div className="flex justify-end">
-                            <Button onClick={submit} disabled={processing} className="bg-primary font-bold">
-                                Agregar fuente
+                            <Button
+                                onClick={submit}
+                                disabled={processing}
+                                className="bg-primary font-bold"
+                            >
+                                {t('feed.settings.addSource')}
                             </Button>
                         </div>
                     </CardContent>
@@ -238,25 +339,40 @@ export default function FeedSettings() {
 
                 {sources.length === 0 ? (
                     <EmptyState
-                        title="Sin fuentes"
-                        description="Agregá la primera para empezar a recibir items."
+                        title={t('feed.settings.emptyTitle')}
+                        description={t('feed.settings.emptyDesc')}
                     />
                 ) : (
                     <div className="space-y-2">
                         {sources.map((source) => (
-                            <Card key={source.id} className="border-border bg-card">
+                            <Card
+                                key={source.id}
+                                className="border-border bg-card"
+                            >
                                 <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
                                     <div>
-                                        <p className="text-sm font-bold text-foreground">{source.name}</p>
+                                        <p className="text-sm font-bold text-foreground">
+                                            {source.name}
+                                        </p>
                                         <p className="text-xs text-muted-foreground">
                                             {source.kind}
-                                            {source.enabled ? '' : ' · pausada'}
-                                            {source.fetch_error ? ` · error: ${source.fetch_error}` : ''}
+                                            {source.enabled
+                                                ? ''
+                                                : ` · ${t('feed.settings.paused')}`}
+                                            {source.fetch_error
+                                                ? ` · ${t('feed.settings.error', { error: source.fetch_error })}`
+                                                : ''}
                                         </p>
                                     </div>
                                     <div className="flex gap-2">
-                                        <Button size="sm" variant="ghost" onClick={() => toggle(source)}>
-                                            {source.enabled ? 'Pausar' : 'Activar'}
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => toggle(source)}
+                                        >
+                                            {source.enabled
+                                                ? t('feed.settings.pause')
+                                                : t('feed.settings.activate')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -264,7 +380,7 @@ export default function FeedSettings() {
                                             className="text-destructive"
                                             onClick={() => remove(source)}
                                         >
-                                            Eliminar
+                                            {t('common.delete')}
                                         </Button>
                                     </div>
                                 </CardContent>

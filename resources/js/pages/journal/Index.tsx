@@ -23,6 +23,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useTranslation } from '@/lib/i18n';
 
 interface FlashProps {
     success?: string | null;
@@ -55,14 +56,17 @@ interface MomentEditorState {
     moment: JournalMomentPayload | null;
 }
 
-function formatLongDate(date: string): string {
+function formatLongDate(date: string, locale: 'es' | 'en'): string {
     const [year, month, day] = date.split('-').map(Number);
 
-    return new Date(year, month - 1, day).toLocaleDateString('es-AR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
+    return new Date(year, month - 1, day).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+        },
+    );
 }
 
 export default function JournalIndex({
@@ -80,6 +84,7 @@ export default function JournalIndex({
     onThisDay,
     flash,
 }: JournalIndexProps) {
+    const { t, locale } = useTranslation();
     const [editor, setEditor] = useState<MomentEditorState | null>(null);
     const [pendingDelete, setPendingDelete] =
         useState<JournalMomentPayload | null>(null);
@@ -108,7 +113,7 @@ export default function JournalIndex({
 
     return (
         <>
-            <Head title="Diario" />
+            <Head title={t('journal.meta.title')} />
             <div className="mx-auto flex w-full max-w-6xl flex-col p-4 md:p-6 lg:flex-row lg:items-start lg:justify-center lg:gap-8">
                 <div className="mx-auto w-full max-w-3xl min-w-0">
                     <header className="mb-6 flex flex-col gap-2">
@@ -121,7 +126,7 @@ export default function JournalIndex({
                             >
                                 <Link
                                     href={`/diario/${prevDate}`}
-                                    aria-label="Día anterior"
+                                    aria-label={t('journal.index.prevDay')}
                                 >
                                     <span
                                         aria-hidden="true"
@@ -134,10 +139,10 @@ export default function JournalIndex({
 
                             <div className="flex-1 text-center">
                                 <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                                    Diario
+                                    {t('journal.kicker')}
                                 </p>
                                 <h1 className="text-xl font-semibold text-foreground/90">
-                                    {formatLongDate(date)}
+                                    {formatLongDate(date, locale)}
                                 </h1>
                             </div>
 
@@ -149,7 +154,7 @@ export default function JournalIndex({
                             >
                                 <Link
                                     href={`/diario/${nextDate}`}
-                                    aria-label="Día siguiente"
+                                    aria-label={t('journal.index.nextDay')}
                                 >
                                     <span
                                         aria-hidden="true"
@@ -169,7 +174,7 @@ export default function JournalIndex({
                                     className="min-h-11"
                                     onClick={() => router.get('/diario')}
                                 >
-                                    Hoy
+                                    {t('journal.index.today')}
                                 </Button>
                             </div>
                         )}
@@ -212,7 +217,7 @@ export default function JournalIndex({
                     <section className="mt-10">
                         <div className="mb-4 flex items-baseline justify-between">
                             <h2 className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                                Momentos del día
+                                {t('journal.momentsHeading')}
                             </h2>
                             {moments.length > 0 && (
                                 <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -228,7 +233,7 @@ export default function JournalIndex({
                                 className="flex min-h-24 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border text-sm text-muted-foreground transition-colors outline-none hover:border-primary/40 hover:text-foreground/90 focus-visible:ring-3 focus-visible:ring-primary/40"
                             >
                                 <Plus aria-hidden="true" className="size-4" />
-                                Agregar el primer momento
+                                {t('journal.momentsAddFirst')}
                             </button>
                         ) : (
                             <div>
@@ -268,7 +273,7 @@ export default function JournalIndex({
                                             aria-hidden="true"
                                             className="size-4"
                                         />
-                                        Agregar un momento
+                                        {t('journal.momentsAdd')}
                                     </Button>
                                 </div>
                             </div>
@@ -312,9 +317,11 @@ export default function JournalIndex({
             >
                 <DialogContent className="border-border bg-card sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Eliminar momento</DialogTitle>
+                        <DialogTitle>
+                            {t('journal.moment.deleteTitle')}
+                        </DialogTitle>
                         <DialogDescription>
-                            Se borra este momento del día. No se puede deshacer.
+                            {t('journal.moment.deleteDescription')}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2">
@@ -324,14 +331,16 @@ export default function JournalIndex({
                             disabled={deleting}
                             className="min-h-11"
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             onClick={confirmDelete}
                             disabled={deleting}
                             className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            {deleting ? 'Eliminando…' : 'Eliminar'}
+                            {deleting
+                                ? t('journal.moment.deleting')
+                                : t('common.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

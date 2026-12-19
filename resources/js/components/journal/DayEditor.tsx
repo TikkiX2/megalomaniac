@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useTranslation } from '@/lib/i18n';
 import MoodPicker from './MoodPicker';
 
 export interface JournalDayPayload {
@@ -41,6 +42,7 @@ function tagsFromInput(value: string): string[] {
 }
 
 export default function DayEditor({ date, day }: DayEditorProps) {
+    const { t } = useTranslation();
     const locked = day?.locked === true;
 
     const form = useForm<DayFormData>({
@@ -107,10 +109,10 @@ export default function DayEditor({ date, day }: DayEditorProps) {
             {day === null && (
                 <div className="flex flex-col gap-1">
                     <h2 className="text-lg font-semibold text-foreground/90">
-                        ¿Qué querés recordar de hoy?
+                        {t('journal.editor.prompt')}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Escribí una línea, elegí un ánimo o sumá etiquetas.
+                        {t('journal.editor.promptDescription')}
                     </p>
                 </div>
             )}
@@ -122,7 +124,7 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                         className="size-3.5 text-muted-foreground"
                     />
                     <p className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                        Privado — desbloqueá para leer
+                        {t('journal.common.privateLocked')}
                     </p>
                 </div>
             )}
@@ -132,7 +134,7 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                     htmlFor="journal-body"
                     className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                 >
-                    Lo que pasó
+                    {t('journal.editor.bodyLabel')}
                 </Label>
                 <Textarea
                     id="journal-body"
@@ -144,21 +146,21 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                     onKeyDown={handleKeyDown}
                     placeholder={
                         locked
-                            ? 'Contenido privado'
-                            : 'Escribí lo que quieras recordar…'
+                            ? t('journal.editor.privateContent')
+                            : t('journal.editor.bodyPlaceholder')
                     }
                     className="min-h-40 resize-y border-border bg-card text-[15px] leading-relaxed text-foreground/90"
                 />
                 {!locked && (
                     <p className="text-[11px] text-muted-foreground">
-                        Ctrl + Enter para guardar.
+                        {t('journal.editor.shortcut')}
                     </p>
                 )}
             </div>
 
             <div className="flex flex-col gap-2">
                 <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                    Ánimo
+                    {t('journal.moodLabel')}
                 </span>
                 <fieldset
                     disabled={locked}
@@ -176,7 +178,7 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                     htmlFor="journal-tags"
                     className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                 >
-                    Etiquetas
+                    {t('journal.tagsLabel')}
                 </Label>
                 <Input
                     id="journal-tags"
@@ -185,11 +187,11 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                     onChange={(event) =>
                         form.setData('tags', event.target.value)
                     }
-                    placeholder="casa, viaje, familia"
+                    placeholder={t('journal.editor.tagsPlaceholder')}
                     className="border-border bg-card text-sm"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                    Separadas por comas. Se guardan hasta ocho.
+                    {t('journal.editor.tagsHint')}
                 </p>
             </div>
 
@@ -203,17 +205,17 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                         }
                     />
                     <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                        Privado
+                        {t('journal.common.private')}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                        Se guarda cifrado.
+                        {t('journal.editor.privateHint')}
                     </span>
                 </label>
 
                 <div className="flex items-center gap-3">
                     {form.recentlySuccessful && day !== null && !locked && (
                         <span className="text-[11px] font-bold tracking-widest text-primary uppercase">
-                            Guardado
+                            {t('common.saved')}
                         </span>
                     )}
                     <Button
@@ -221,7 +223,9 @@ export default function DayEditor({ date, day }: DayEditorProps) {
                         disabled={locked || form.processing}
                         className="min-h-11"
                     >
-                        {form.processing ? 'Guardando…' : 'Guardar'}
+                        {form.processing
+                            ? t('journal.editor.saving')
+                            : t('common.save')}
                     </Button>
                 </div>
             </div>

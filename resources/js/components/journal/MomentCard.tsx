@@ -2,6 +2,7 @@ import { Lock, Pencil, Trash2 } from 'lucide-react';
 import PhotoStrip from '@/components/journal/PhotoStrip';
 import type { JournalMomentPhoto } from '@/components/journal/PhotoStrip';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 
 export interface JournalMomentPerson {
     id: number;
@@ -39,6 +40,8 @@ export default function MomentCard({
     onEdit,
     onDelete,
 }: MomentCardProps) {
+    const { t } = useTranslation();
+
     return (
         <article className="group flex gap-2">
             <time
@@ -65,7 +68,7 @@ export default function MomentCard({
                         {moment.locked ? (
                             <p className="flex items-center gap-1 text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                                 <Lock aria-hidden="true" className="size-3" />
-                                Privado — desbloqueá para leer
+                                {t('journal.common.privateLocked')}
                             </p>
                         ) : (
                             <>
@@ -82,7 +85,7 @@ export default function MomentCard({
                                             aria-hidden="true"
                                             className="size-3"
                                         />
-                                        Privado
+                                        {t('journal.common.private')}
                                     </p>
                                 )}
                             </>
@@ -91,7 +94,7 @@ export default function MomentCard({
 
                     {moment.locked ? (
                         <p className="shrink-0 text-right text-[10px] font-black tracking-widest text-muted-foreground uppercase">
-                            Desbloqueá para editar
+                            {t('journal.moment.unlockToEdit')}
                         </p>
                     ) : (
                         <div className="flex shrink-0 items-center">
@@ -100,7 +103,7 @@ export default function MomentCard({
                                 variant="ghost"
                                 size="icon"
                                 className="size-11 text-muted-foreground hover:text-foreground/90"
-                                aria-label="Editar momento"
+                                aria-label={t('journal.moment.editTitle')}
                                 onClick={() => onEdit(moment)}
                             >
                                 <Pencil
@@ -113,7 +116,7 @@ export default function MomentCard({
                                 variant="ghost"
                                 size="icon"
                                 className="size-11 text-muted-foreground hover:text-destructive"
-                                aria-label="Eliminar momento"
+                                aria-label={t('journal.moment.deleteTitle')}
                                 onClick={() => onDelete(moment)}
                             >
                                 <Trash2

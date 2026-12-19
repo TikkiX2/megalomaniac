@@ -1,1 +1,24 @@
-{}
+{
+    "storage.metaTitle": "Files",
+    "storage.title": "Files",
+    "storage.description": "Browse and manage your disks (local, S3, SFTP, Drive, Dropbox, WebDAV).",
+    "storage.diskPlaceholder": "Disk",
+    "storage.emptyDisksTitle": "No disks",
+    "storage.emptyDisksDesc": "Create a storage_* connection in Settings → Connections (local, S3, SFTP, FTP, Drive, Dropbox or WebDAV).",
+    "storage.goConnections": "Go to Connections",
+    "storage.root": "root",
+    "storage.uploading": "Uploading…",
+    "storage.uploadFile": "Upload file",
+    "storage.newFolderPlaceholder": "new folder",
+    "storage.emptyFolderTitle": "Empty folder",
+    "storage.emptyFolderDesc": "Upload a file or create a folder to get started.",
+    "storage.table.name": "Name",
+    "storage.table.size": "Size",
+    "storage.table.actions": "Actions",
+    "storage.prompt.rename": "New path",
+    "storage.confirmDelete": "Delete \":name\"?",
+    "storage.shareError": "Could not share.",
+    "storage.action.download": "Download",
+    "storage.action.share": "Share",
+    "storage.action.rename": "Rename"
+}

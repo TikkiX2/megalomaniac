@@ -1,12 +1,14 @@
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export const MOODS = [
-    { value: 1, label: 'Bajo' },
-    { value: 2, label: 'Flojo' },
-    { value: 3, label: 'Normal' },
-    { value: 4, label: 'Bien' },
-    { value: 5, label: 'Muy bien' },
-] as const;
+    { value: 1, labelKey: 'journal.mood.level1' },
+    { value: 2, labelKey: 'journal.mood.level2' },
+    { value: 3, labelKey: 'journal.mood.level3' },
+    { value: 4, labelKey: 'journal.mood.level4' },
+    { value: 5, labelKey: 'journal.mood.level5' },
+] as const satisfies readonly { value: number; labelKey: TranslationKey }[];
 
 export type MoodValue = (typeof MOODS)[number]['value'];
 
@@ -16,11 +18,13 @@ interface MoodPickerProps {
 }
 
 export default function MoodPicker({ value, onChange }: MoodPickerProps) {
+    const { t } = useTranslation();
+
     return (
         <div
             className="flex flex-wrap gap-2"
             role="group"
-            aria-label="Ánimo del día"
+            aria-label={t('journal.mood.ariaLabel')}
         >
             {MOODS.map((mood) => {
                 const active = value === mood.value;
@@ -38,7 +42,7 @@ export default function MoodPicker({ value, onChange }: MoodPickerProps) {
                                 : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground/90',
                         )}
                     >
-                        {mood.label}
+                        {t(mood.labelKey)}
                     </button>
                 );
             })}

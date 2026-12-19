@@ -11,6 +11,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export const MAX_PHOTOS_PER_MOMENT = 8;
@@ -30,6 +31,7 @@ const MOBILE_TILES = 3;
 const DESKTOP_TILES = 4;
 
 export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
+    const { t } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const pendingFile = useRef<File | null>(null);
     const [uploading, setUploading] = useState(false);
@@ -126,7 +128,9 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                             key={photo.id}
                             type="button"
                             onClick={() => openViewer(index)}
-                            aria-label={`Ver foto ${photo.name}`}
+                            aria-label={t('journal.photos.viewAria', {
+                                name: photo.name,
+                            })}
                             className={cn(
                                 'group relative aspect-square overflow-hidden rounded-md border border-border bg-card outline-none focus-visible:ring-3 focus-visible:ring-primary/40',
                                 index === DESKTOP_TILES - 1 &&
@@ -166,7 +170,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                         type="button"
                         onClick={() => inputRef.current?.click()}
                         disabled={uploading}
-                        aria-label="Agregar foto"
+                        aria-label={t('journal.photos.addAria')}
                         className="flex aspect-square items-center justify-center rounded-md border border-dashed border-border text-muted-foreground transition-colors outline-none hover:border-primary/40 hover:text-foreground/90 focus-visible:ring-3 focus-visible:ring-primary/40 disabled:opacity-50"
                     >
                         <ImagePlus aria-hidden="true" className="size-4" />
@@ -183,7 +187,9 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
             />
 
             {uploading && (
-                <p className="text-[11px] text-muted-foreground">Subiendo…</p>
+                <p className="text-[11px] text-muted-foreground">
+                    {t('journal.photos.uploading')}
+                </p>
             )}
 
             {form.errors.file && (
@@ -203,10 +209,14 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                 <DialogContent className="border-border bg-card sm:max-w-3xl">
                     <DialogHeader>
                         <DialogTitle className="truncate pr-8 text-sm">
-                            {viewingPhoto?.name ?? 'Foto'}
+                            {viewingPhoto?.name ??
+                                t('journal.photos.fallbackTitle')}
                         </DialogTitle>
                         <DialogDescription className="text-[11px]">
-                            Foto {(viewingIndex ?? 0) + 1} de {photos.length}
+                            {t('journal.photos.counter', {
+                                current: (viewingIndex ?? 0) + 1,
+                                total: photos.length,
+                            })}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -223,7 +233,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    aria-label="Foto anterior"
+                                    aria-label={t('journal.photos.prev')}
                                     onClick={() => moveViewer(-1)}
                                     className="absolute top-1/2 left-1 size-11 -translate-y-1/2 bg-background/60 text-foreground/90 hover:bg-background/80"
                                 >
@@ -239,7 +249,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    aria-label="Foto siguiente"
+                                    aria-label={t('journal.photos.next')}
                                     onClick={() => moveViewer(1)}
                                     className="absolute top-1/2 right-1 size-11 -translate-y-1/2 bg-background/60 text-foreground/90 hover:bg-background/80"
                                 >
@@ -256,7 +266,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                         {confirmingDelete ? (
                             <>
                                 <span className="mr-auto text-[11px] text-muted-foreground">
-                                    ¿Eliminar esta foto?
+                                    {t('journal.photos.confirmDelete')}
                                 </span>
                                 <Button
                                     type="button"
@@ -265,7 +275,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     disabled={deleting}
                                     className="min-h-11"
                                 >
-                                    Cancelar
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button
                                     type="button"
@@ -273,7 +283,9 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                     disabled={deleting}
                                     className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 >
-                                    {deleting ? 'Eliminando…' : 'Eliminar'}
+                                    {deleting
+                                        ? t('journal.photos.deleting')
+                                        : t('common.delete')}
                                 </Button>
                             </>
                         ) : (
@@ -288,7 +300,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                         aria-hidden="true"
                                         className="size-3.5"
                                     />
-                                    Eliminar
+                                    {t('common.delete')}
                                 </Button>
                                 <Button
                                     type="button"
@@ -300,7 +312,7 @@ export default function PhotoStrip({ momentId, photos }: PhotoStripProps) {
                                         aria-hidden="true"
                                         className="size-3.5"
                                     />
-                                    Cerrar
+                                    {t('common.close')}
                                 </Button>
                             </>
                         )}

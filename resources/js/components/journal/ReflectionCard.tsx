@@ -7,6 +7,7 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /**
@@ -25,22 +26,13 @@ interface ReflectionCardProps {
     weekStart: string;
 }
 
-const MONTHS = [
-    'ene',
-    'feb',
-    'mar',
-    'abr',
-    'may',
-    'jun',
-    'jul',
-    'ago',
-    'sep',
-    'oct',
-    'nov',
-    'dic',
-];
+function monthShort(date: Date, locale: 'es' | 'en'): string {
+    return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-AR', {
+        month: 'short',
+    });
+}
 
-function weekRange(weekStart: string): string {
+function weekRange(weekStart: string, locale: 'es' | 'en'): string {
     const [year, month, day] = weekStart.split('-').map(Number);
 
     if (!year || !month || !day) {
@@ -53,13 +45,16 @@ function weekRange(weekStart: string): string {
     const endDay = end.getDate();
 
     if (start.getMonth() === end.getMonth()) {
-        return `${startDay}–${endDay} ${MONTHS[end.getMonth()]}`;
+        return `${startDay}–${endDay} ${monthShort(end, locale)}`;
     }
 
-    return `${startDay} ${MONTHS[start.getMonth()]}–${endDay} ${MONTHS[end.getMonth()]}`;
+    return `${startDay} ${monthShort(start, locale)}–${endDay} ${monthShort(end, locale)}`;
 }
 
-function generatedLabel(generatedAt: string | null): string | null {
+function generatedLabel(
+    generatedAt: string | null,
+    locale: 'es' | 'en',
+): string | null {
     if (generatedAt === null) {
         return null;
     }
@@ -70,13 +65,14 @@ function generatedLabel(generatedAt: string | null): string | null {
         return null;
     }
 
-    return date.toLocaleDateString('es-AR', {
+    return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-AR', {
         day: 'numeric',
         month: 'short',
     });
 }
 
 function SourceBadge({ reflection }: { reflection: JournalReflectionData }) {
+    const { t } = useTranslation();
     const isAi = reflection.source === 'ai';
 
     return (
@@ -91,9 +87,11 @@ function SourceBadge({ reflection }: { reflection: JournalReflectionData }) {
         >
             {isAi
                 ? reflection.model
-                    ? `IA · ${reflection.model}`
-                    : 'IA'
-                : 'Sin IA'}
+                    ? t('journal.reflection.aiModelBadge', {
+                          model: reflection.model,
+                      })
+                    : t('journal.reflection.aiBadge')
+                : t('journal.reflection.noAiBadge')}
         </Badge>
     );
 }
@@ -110,6 +108,7 @@ export default function ReflectionCard({
     reflection,
     weekStart,
 }: ReflectionCardProps) {
+    const { t, locale } = useTranslation();
     const { post, processing, errors } = useForm<{ week_start: string }>({
         week_start: weekStart,
     });
@@ -119,7 +118,7 @@ export default function ReflectionCard({
     };
 
     const regenerate = () => {
-        if (!window.confirm('¿Regenerar la reflexión de esta semana?')) {
+        if (!window.confirm(t('journal.reflection.confirmRegenerate'))) {
             return;
         }
 
@@ -127,7 +126,7 @@ export default function ReflectionCard({
     };
 
     const generated = reflection
-        ? generatedLabel(reflection.generated_at)
+        ? generatedLabel(reflection.generated_at, locale)
         : null;
 
     return (
@@ -137,13 +136,13 @@ export default function ReflectionCard({
                 className="mb-2 flex items-center gap-2 px-1 text-[10px] font-black tracking-widest text-muted-foreground uppercase"
             >
                 <Sparkles aria-hidden="true" className="size-3.5" />
-                Reflexión semanal
+                {t('journal.reflection.title')}
             </h2>
 
             <div className="rounded-lg border border-border bg-card/40 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                        {weekRange(weekStart)}
+                        {weekRange(weekStart, locale)}
                     </p>
 
                     {reflection !== null && (
@@ -154,8 +153,7 @@ export default function ReflectionCard({
                 {reflection === null ? (
                     <>
                         <p className="mt-2 text-[13px] text-muted-foreground">
-                            Resumí lo que escribiste esta semana, con tus
-                            memorias públicas.
+                            {t('journal.reflection.description')}
                         </p>
                         <Button
                             type="button"
@@ -163,7 +161,9 @@ export default function ReflectionCard({
                             onClick={generate}
                             disabled={processing}
                         >
-                            {processing ? 'Resumiendo…' : 'Resumir esta semana'}
+                            {processing
+                                ? t('journal.reflection.summarizing')
+                                : t('journal.reflection.summarize')}
                         </Button>
                     </>
                 ) : (
@@ -173,7 +173,9 @@ export default function ReflectionCard({
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                             {generated !== null ? (
                                 <p className="text-[11px] text-muted-foreground">
-                                    Generada el {generated}
+                                    {t('journal.reflection.generatedOn', {
+                                        date: generated,
+                                    })}
                                 </p>
                             ) : (
                                 <span />
@@ -187,7 +189,9 @@ export default function ReflectionCard({
                                 onClick={regenerate}
                                 disabled={processing}
                             >
-                                {processing ? 'Regenerando…' : 'Regenerar'}
+                                {processing
+                                    ? t('journal.reflection.regenerating')
+                                    : t('journal.reflection.regenerate')}
                             </Button>
                         </div>
                     </>
@@ -208,6 +212,8 @@ export function ReflectionHistory({
 }: {
     reflections: JournalReflectionData[];
 }) {
+    const { t, locale } = useTranslation();
+
     if (reflections.length === 0) {
         return null;
     }
@@ -221,8 +227,10 @@ export function ReflectionHistory({
                     className="min-h-11 w-full justify-between px-1 text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                 >
                     {reflections.length === 1
-                        ? 'Historial · última semana'
-                        : `Historial · últimas ${reflections.length} semanas`}
+                        ? t('journal.reflection.historyOne')
+                        : t('journal.reflection.historyMany', {
+                              count: reflections.length,
+                          })}
                     <ChevronDown aria-hidden="true" className="size-4" />
                 </Button>
             </CollapsibleTrigger>
@@ -236,7 +244,7 @@ export function ReflectionHistory({
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                                    {weekRange(reflection.week_start)}
+                                    {weekRange(reflection.week_start, locale)}
                                 </p>
                                 <SourceBadge reflection={reflection} />
                             </div>

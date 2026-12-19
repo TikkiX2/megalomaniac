@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 export interface JournalMemory {
     date: string;
@@ -24,41 +25,31 @@ interface MemoryCardProps {
     href?: string;
 }
 
-const MONTHS = [
-    'ene',
-    'feb',
-    'mar',
-    'abr',
-    'may',
-    'jun',
-    'jul',
-    'ago',
-    'sep',
-    'oct',
-    'nov',
-    'dic',
-];
-
-function dateParts(date: string): { day: string; month: string; year: string } {
+function dateParts(
+    date: string,
+    locale: 'es' | 'en',
+): { day: string; month: string; year: string } {
     const [year, month, day] = date.split('-').map(Number);
 
     if (!year || !month || !day) {
         return { day: day ? String(day) : '—', month: '', year: '' };
     }
 
+    const monthLabel = new Date(year, month - 1, 1).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-AR',
+        { month: 'short' },
+    );
+
     return {
         day: String(day).padStart(2, '0'),
-        month: MONTHS[month - 1] ?? '',
+        month: monthLabel,
         year: String(year),
     };
 }
 
-function momentsLabel(count: number): string {
-    return `${count} ${count === 1 ? 'momento' : 'momentos'}`;
-}
-
 export default function MemoryCard({ memory, href }: MemoryCardProps) {
-    const { day, month, year } = dateParts(memory.date);
+    const { t, locale } = useTranslation();
+    const { day, month, year } = dateParts(memory.date, locale);
     const count = memory.moments_count ?? 0;
 
     return (
@@ -88,7 +79,7 @@ export default function MemoryCard({ memory, href }: MemoryCardProps) {
                             aria-hidden="true"
                             className="size-3.5 shrink-0"
                         />
-                        Privado — desbloqueá para leer
+                        {t('journal.common.privateLocked')}
                     </p>
                 ) : memory.excerpt ? (
                     <p className="line-clamp-3 text-[15px] leading-relaxed text-foreground/80">
@@ -96,7 +87,7 @@ export default function MemoryCard({ memory, href }: MemoryCardProps) {
                     </p>
                 ) : (
                     <p className="text-[15px] leading-relaxed text-muted-foreground italic">
-                        Sin texto
+                        {t('journal.common.noText')}
                     </p>
                 )}
 
@@ -104,14 +95,18 @@ export default function MemoryCard({ memory, href }: MemoryCardProps) {
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                         {count > 0 && (
                             <span className="tabular-nums">
-                                {momentsLabel(count)}
+                                {count === 1
+                                    ? t('journal.memory.momentsOne')
+                                    : t('journal.memory.momentsMany', {
+                                          count,
+                                      })}
                             </span>
                         )}
 
                         {memory.is_private && !memory.locked && (
                             <span className="flex items-center gap-1">
                                 <Lock aria-hidden="true" className="size-3" />
-                                Privado
+                                {t('journal.common.private')}
                             </span>
                         )}
                     </p>
