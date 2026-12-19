@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 const MINUTE_MS = 60_000;
 
@@ -86,6 +87,7 @@ interface Props {
  * monta; las demás fechas no muestran ni actualizan la hora.
  */
 export default function TimelineNow({ minutes }: Props) {
+    const { t } = useTranslation();
     const clock = formatClock(minutes);
 
     return (
@@ -95,7 +97,7 @@ export default function TimelineNow({ minutes }: Props) {
                 className="absolute top-1/2 -left-4 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-4 ring-primary/10"
             />
             <span className="rounded-full border border-primary/50 bg-primary/10 px-2 py-0.5 text-[10px] font-black tracking-wider text-primary uppercase tabular-nums">
-                Ahora <time dateTime={clock}>{clock}</time>
+                {t('today.timeline.now')} <time dateTime={clock}>{clock}</time>
             </span>
             <span
                 aria-hidden="true"

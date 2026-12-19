@@ -85,25 +85,25 @@ class PlanRule extends Model
             // escritura para no depender del driver.
             if (mb_strlen((string) $rule->title) > 160) {
                 throw ValidationException::withMessages([
-                    'title' => 'The title cannot exceed 160 characters.',
+                    'title' => __('today.model.plan_rule.title_max'),
                 ]);
             }
 
             if (! in_array($rule->kind, self::KINDS, true)) {
                 throw ValidationException::withMessages([
-                    'kind' => 'Invalid kind.',
+                    'kind' => __('today.model.plan_rule.invalid_kind'),
                 ]);
             }
 
             if (! in_array($rule->anchor, DayItem::ANCHORS, true)) {
                 throw ValidationException::withMessages([
-                    'anchor' => 'Invalid anchor.',
+                    'anchor' => __('today.model.plan_rule.invalid_anchor'),
                 ]);
             }
 
             if (! self::hasValidWeekdays($rule->weekdays)) {
                 throw ValidationException::withMessages([
-                    'weekdays' => 'Weekdays must be 1 to 7 unique integers between 0 and 6.',
+                    'weekdays' => __('today.model.plan_rule.invalid_weekdays'),
                 ]);
             }
 
@@ -120,7 +120,7 @@ class PlanRule extends Model
 
             if (self::createsCycle($rule)) {
                 throw ValidationException::withMessages([
-                    'after_rule_id' => 'The chain cannot contain cycles.',
+                    'after_rule_id' => __('today.model.plan_rule.cycle'),
                 ]);
             }
         });
@@ -137,21 +137,21 @@ class PlanRule extends Model
     {
         if ($kind === 'task') {
             return array_filter([
-                'task_id' => $taskId === null ? 'A task rule needs a task.' : null,
-                'media_entry_id' => $mediaEntryId !== null ? 'A task rule cannot link media.' : null,
+                'task_id' => $taskId === null ? __('today.model.plan_rule.task_needs_task') : null,
+                'media_entry_id' => $mediaEntryId !== null ? __('today.model.plan_rule.task_cannot_link_media') : null,
             ], fn (mixed $message): bool => $message !== null);
         }
 
         if ($kind === 'media') {
             return array_filter([
-                'media_entry_id' => $mediaEntryId === null ? 'A media rule needs a media entry.' : null,
-                'task_id' => $taskId !== null ? 'A media rule cannot link a task.' : null,
+                'media_entry_id' => $mediaEntryId === null ? __('today.model.plan_rule.media_needs_media') : null,
+                'task_id' => $taskId !== null ? __('today.model.plan_rule.media_cannot_link_task') : null,
             ], fn (mixed $message): bool => $message !== null);
         }
 
         return array_filter([
-            'task_id' => $taskId !== null ? 'An obligation rule cannot link a task.' : null,
-            'media_entry_id' => $mediaEntryId !== null ? 'An obligation rule cannot link media.' : null,
+            'task_id' => $taskId !== null ? __('today.model.plan_rule.obligation_cannot_link_task') : null,
+            'media_entry_id' => $mediaEntryId !== null ? __('today.model.plan_rule.obligation_cannot_link_media') : null,
         ], fn (mixed $message): bool => $message !== null);
     }
 

@@ -15,6 +15,8 @@ import {
 } from '@dnd-kit/core';
 import { X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDayColumn from './WeekDayColumn';
 import WeekDragCard from './WeekDragCard';
@@ -46,11 +48,10 @@ interface Props {
  */
 type MoveFocusTarget = 'day' | 'origin';
 
-/** Anuncios para lectores de pantalla: dnd-kit los emite en cada fase. */
-const SCREEN_READER_INSTRUCTIONS: ScreenReaderInstructions = {
-    draggable:
-        'Para levantar una tarea, presioná Espacio o Enter. Mientras la movés, usá las flechas para elegir el día. Presioná Espacio o Enter para soltar, o Escape para cancelar.',
-};
+type Translate = (
+    key: TranslationKey,
+    replacements?: TranslationReplacements,
+) => string;
 
 /**
  * Con puntero manda el cursor (las columnas son angostas); con teclado no hay
@@ -68,16 +69,22 @@ const weekCollisionDetection: CollisionDetection = (args) => {
 function describePayload(
     payload: WeekDragPayload | undefined,
     labelByDate: Map<string, string>,
+    t: Translate,
 ): string {
     if (payload === undefined) {
-        return 'el ítem';
+        return t('today.weekBoard.theItem');
     }
 
     if (payload.kind === 'pool-task') {
-        return `«${payload.task.title}» del pool`;
+        return t('today.weekBoard.draggedPoolTask', {
+            title: payload.task.title,
+        });
     }
 
-    return `«${payload.item.title}» de ${labelByDate.get(payload.date) ?? payload.date}`;
+    return t('today.weekBoard.draggedDayItem', {
+        title: payload.item.title,
+        day: labelByDate.get(payload.date) ?? payload.date,
+    });
 }
 
 /** Aviso del tablero: error de escritura o resultado informativo. */
@@ -98,6 +105,7 @@ function BoardBanner({
     onInteractionStart: () => void;
     onInteractionEnd: () => void;
 }) {
+    const { t } = useTranslation();
     const palette =
         tone === 'error'
             ? 'border-destructive/40 bg-destructive/10'
@@ -123,7 +131,7 @@ function BoardBanner({
             <button
                 type="button"
                 onClick={onDismiss}
-                aria-label="Descartar aviso"
+                aria-label={t('today.common.dismissNotice')}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
             >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -150,15 +158,20 @@ function PoolSummaryBar({
     overloaded: boolean;
     onOpenPool: () => void;
 }) {
+    const { t } = useTranslation();
+
     return (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card/40 px-3 py-2 2xl:hidden">
             <p className="min-w-0 text-[11px] font-bold text-muted-foreground">
                 <span className="font-black text-foreground tabular-nums">
                     {count}
                 </span>{' '}
-                / {WEEK_POOL_TARGET} en el pool
+                / {WEEK_POOL_TARGET} {t('today.weekBoard.inPool')}
                 {overloaded && (
-                    <span className="text-primary"> · está cargado</span>
+                    <span className="text-primary">
+                        {' '}
+                        {t('today.weekBoard.overloadedSuffix')}
+                    </span>
                 )}
             </p>
             <button
@@ -166,7 +179,7 @@ function PoolSummaryBar({
                 onClick={onOpenPool}
                 className="flex h-11 shrink-0 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
             >
-                Añadir tareas
+                {t('today.common.addTasks')}
             </button>
         </div>
     );
@@ -191,6 +204,7 @@ export default function WeekBoard({
     onOpenPool,
     onRemoveTask,
 }: Props) {
+    const { t } = useTranslation();
     const [activeDrag, setActiveDrag] = useState<WeekDragPayload | null>(null);
     const [isMoving, setIsMoving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -249,6 +263,11 @@ export default function WeekBoard({
         useSensor(KeyboardSensor),
     );
 
+    const screenReaderInstructions: ScreenReaderInstructions = {
+        draggable: t('today.weekBoard.srInstructions'),
+    };
+    const genericMoveError = t('today.weekBoard.genericMoveError');
+
     /** Devuelve el foco a la columna destino tras el reload. */
     const focusDay = (date: string) => {
         requestAnimationFrame(() => {
@@ -282,7 +301,10 @@ export default function WeekBoard({
             setError(null);
             setFailedMove(null);
             setNotice({
-                message: `«${title}» ya está en ${label}. No cambia el día.`,
+                message: t('today.weekBoard.alreadyOnDay', {
+                    title,
+                    day: label,
+                }),
                 date,
             });
 
@@ -296,7 +318,7 @@ export default function WeekBoard({
             setError(null);
             setFailedMove(null);
             setNotice({
-                message: `«${title}» ya está programada ese día.`,
+                message: t('today.weekBoard.alreadyScheduled', { title }),
                 date,
             });
 
@@ -308,8 +330,8 @@ export default function WeekBoard({
 
         const result =
             payload.kind === 'pool-task'
-                ? await movePoolTaskToDate(payload.task, date)
-                : await moveDayItemToDate(payload.item, date);
+                ? await movePoolTaskToDate(payload.task, date, genericMoveError)
+                : await moveDayItemToDate(payload.item, date, genericMoveError);
 
         setIsMoving(false);
 
@@ -317,7 +339,10 @@ export default function WeekBoard({
             return result;
         }
 
-        setNotice({ message: `«${title}» movida a ${label}.`, date });
+        setNotice({
+            message: t('today.weekBoard.movedTo', { title, day: label }),
+            date,
+        });
 
         // Solo un ítem de día se va del DOM. Si el asa o el botón que disparó
         // la acción sigue en pie, el foco se queda donde estaba.
@@ -406,7 +431,7 @@ export default function WeekBoard({
         if (date === null) {
             clearFeedback();
             setNotice({
-                message: 'Soltaste fuera de un día. No se movió nada.',
+                message: t('today.weekBoard.droppedOutside'),
                 date: null,
             });
 
@@ -418,42 +443,60 @@ export default function WeekBoard({
 
     const announcements: Announcements = {
         onDragStart({ active }) {
-            return `Levantaste ${describePayload(
-                active.data.current?.week as WeekDragPayload | undefined,
-                labelByDate,
-            )}.`;
+            return t('today.weekBoard.announceDragStart', {
+                item: describePayload(
+                    active.data.current?.week as WeekDragPayload | undefined,
+                    labelByDate,
+                    t,
+                ),
+            });
         },
         onDragOver({ active, over }) {
             const description = describePayload(
                 active.data.current?.week as WeekDragPayload | undefined,
                 labelByDate,
+                t,
             );
             const date = dayDateFromDropId(over?.id);
 
             if (date === null) {
-                return `${description} fuera de un día.`;
+                return t('today.weekBoard.announceOverOutside', {
+                    item: description,
+                });
             }
 
-            return `${description} sobre ${labelByDate.get(date) ?? date}.`;
+            return t('today.weekBoard.announceOverDay', {
+                item: description,
+                day: labelByDate.get(date) ?? date,
+            });
         },
         onDragEnd({ active, over }) {
             const description = describePayload(
                 active.data.current?.week as WeekDragPayload | undefined,
                 labelByDate,
+                t,
             );
             const date = dayDateFromDropId(over?.id);
 
             if (date === null) {
-                return `${description} volvió a su sitio.`;
+                return t('today.weekBoard.announceReturned', {
+                    item: description,
+                });
             }
 
-            return `${description} soltada en ${labelByDate.get(date) ?? date}.`;
+            return t('today.weekBoard.announceDroppedOn', {
+                item: description,
+                day: labelByDate.get(date) ?? date,
+            });
         },
         onDragCancel({ active }) {
-            return `Movimiento cancelado. ${describePayload(
-                active.data.current?.week as WeekDragPayload | undefined,
-                labelByDate,
-            )} volvió a su sitio.`;
+            return t('today.weekBoard.announceCancelled', {
+                item: describePayload(
+                    active.data.current?.week as WeekDragPayload | undefined,
+                    labelByDate,
+                    t,
+                ),
+            });
         },
     };
 
@@ -480,7 +523,7 @@ export default function WeekBoard({
                                 disabled={moveDisabled}
                                 className={BANNER_ACTION_CLASS}
                             >
-                                Reintentar
+                                {t('today.common.retry')}
                             </button>
                         )
                     }
@@ -504,7 +547,7 @@ export default function WeekBoard({
                                 }}
                                 className={BANNER_ACTION_CLASS}
                             >
-                                Ver el día
+                                {t('today.weekBoard.viewDay')}
                             </button>
                         )
                     }
@@ -519,7 +562,7 @@ export default function WeekBoard({
                 collisionDetection={weekCollisionDetection}
                 accessibility={{
                     announcements,
-                    screenReaderInstructions: SCREEN_READER_INSTRUCTIONS,
+                    screenReaderInstructions,
                 }}
                 onDragStart={handleDragStart}
                 onDragCancel={handleDragCancel}
@@ -537,8 +580,8 @@ export default function WeekBoard({
                             <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-card/30 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="min-w-0 text-xs font-bold text-muted-foreground">
                                     {pool.length === 0
-                                        ? 'La semana está vacía y el pool también. Sumá tareas para empezar a planificar.'
-                                        : 'La semana está vacía. Mové tareas del pool a un día o abrí un día para sumar algo.'}
+                                        ? t('today.weekBoard.emptyBoth')
+                                        : t('today.weekBoard.emptyWeek')}
                                 </p>
                                 <div className="flex shrink-0 flex-wrap gap-2">
                                     <button
@@ -547,8 +590,10 @@ export default function WeekBoard({
                                         className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                                     >
                                         {pool.length === 0
-                                            ? 'Añadir tareas'
-                                            : 'Elegir del pool'}
+                                            ? t('today.common.addTasks')
+                                            : t(
+                                                  'today.weekBoard.chooseFromPool',
+                                              )}
                                     </button>
                                     {todayDate !== null && (
                                         <button
@@ -556,7 +601,7 @@ export default function WeekBoard({
                                             onClick={() => onOpenDay(todayDate)}
                                             className="flex h-11 items-center rounded-lg px-3 text-xs font-black text-muted-foreground transition hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                                         >
-                                            Abrir hoy
+                                            {t('today.weekBoard.openToday')}
                                         </button>
                                     )}
                                 </div>
@@ -565,7 +610,7 @@ export default function WeekBoard({
 
                         <section
                             role="region"
-                            aria-label="Tablero de la semana"
+                            aria-label={t('today.weekBoard.boardAria')}
                             tabIndex={0}
                             className="relative min-w-0 snap-x snap-mandatory overflow-x-auto pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none 2xl:snap-none 2xl:overflow-visible 2xl:pb-0"
                         >
@@ -629,7 +674,7 @@ export default function WeekBoard({
                                 }
                                 badge={
                                     activeDrag.kind === 'pool-task'
-                                        ? 'Pool'
+                                        ? t('today.card.badge.pool')
                                         : undefined
                                 }
                             />

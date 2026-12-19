@@ -1,26 +1,34 @@
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { ActiveFilters, FilterOption } from '@/types/today';
 
 /** Radix Select no acepta `value=""`; '__todos__' es el sentinel de "sin filtro" (imposible como etiqueta literal). */
 const ALL = '__todos__';
 
-const PRIORITIES: { value: string; label: string }[] = [
-    { value: 'Low', label: 'Baja' },
-    { value: 'Normal', label: 'Normal' },
-    { value: 'High', label: 'Alta' },
-    { value: 'Urgent', label: 'Urgente' },
+const PRIORITIES: { value: string; labelKey: TranslationKey }[] = [
+    { value: 'Low', labelKey: 'today.priority.low' },
+    { value: 'Normal', labelKey: 'today.priority.normal' },
+    { value: 'High', labelKey: 'today.priority.high' },
+    { value: 'Urgent', labelKey: 'today.priority.urgent' },
 ];
 
-const STATUSES: { value: string; label: string }[] = [
-    { value: 'Pending', label: 'Pendiente' },
-    { value: 'In Progress', label: 'En progreso' },
+const STATUSES: { value: string; labelKey: TranslationKey }[] = [
+    { value: 'Pending', labelKey: 'today.status.pending' },
+    { value: 'In Progress', labelKey: 'today.status.inProgress' },
 ];
 
-const TYPES: { value: string; label: string }[] = [
-    { value: 'personal', label: 'Personal' },
-    { value: 'freelance', label: 'Freelance' },
+const TYPES: { value: string; labelKey: TranslationKey }[] = [
+    { value: 'personal', labelKey: 'today.type.personal' },
+    { value: 'freelance', labelKey: 'today.type.freelance' },
 ];
 
 export interface TaskFilterBarProps {
@@ -31,25 +39,55 @@ export interface TaskFilterBarProps {
     onClear: () => void;
 }
 
-export default function TaskFilterBar({ filters, projects, tags, onChange, onClear }: TaskFilterBarProps) {
+export default function TaskFilterBar({
+    filters,
+    projects,
+    tags,
+    onChange,
+    onClear,
+}: TaskFilterBarProps) {
+    const { t } = useTranslation();
     const hasActiveFilters =
-        filters.project_id !== undefined || !!filters.priority || !!filters.status || !!filters.tag || !!filters.type;
+        filters.project_id !== undefined ||
+        !!filters.priority ||
+        !!filters.status ||
+        !!filters.tag ||
+        !!filters.type;
 
     return (
         <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Proyecto</span>
+                <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                    {t('today.filter.project')}
+                </span>
                 <Select
-                    value={filters.project_id !== undefined ? String(filters.project_id) : ALL}
-                    onValueChange={v => onChange({ ...filters, project_id: v === ALL ? undefined : Number(v) })}
+                    value={
+                        filters.project_id !== undefined
+                            ? String(filters.project_id)
+                            : ALL
+                    }
+                    onValueChange={(v) =>
+                        onChange({
+                            ...filters,
+                            project_id: v === ALL ? undefined : Number(v),
+                        })
+                    }
                 >
-                    <SelectTrigger className="h-9 w-44 border-border bg-card" aria-label="Filtrar por proyecto">
-                        <SelectValue placeholder="Proyecto" />
+                    <SelectTrigger
+                        className="h-9 w-44 border-border bg-card"
+                        aria-label={t('today.filter.byProject')}
+                    >
+                        <SelectValue placeholder={t('today.filter.project')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>Todos</SelectItem>
-                        {projects.map(project => (
-                            <SelectItem key={project.id} value={String(project.id)}>
+                        <SelectItem value={ALL}>
+                            {t('today.filter.all')}
+                        </SelectItem>
+                        {projects.map((project) => (
+                            <SelectItem
+                                key={project.id}
+                                value={String(project.id)}
+                            >
                                 {project.name}
                             </SelectItem>
                         ))}
@@ -58,19 +96,34 @@ export default function TaskFilterBar({ filters, projects, tags, onChange, onCle
             </div>
 
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Prioridad</span>
+                <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                    {t('today.filter.priority')}
+                </span>
                 <Select
                     value={filters.priority ?? ALL}
-                    onValueChange={v => onChange({ ...filters, priority: v === ALL ? undefined : v })}
+                    onValueChange={(v) =>
+                        onChange({
+                            ...filters,
+                            priority: v === ALL ? undefined : v,
+                        })
+                    }
                 >
-                    <SelectTrigger className="h-9 w-36 border-border bg-card" aria-label="Filtrar por prioridad">
-                        <SelectValue placeholder="Prioridad" />
+                    <SelectTrigger
+                        className="h-9 w-36 border-border bg-card"
+                        aria-label={t('today.filter.byPriority')}
+                    >
+                        <SelectValue placeholder={t('today.filter.priority')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>Todos</SelectItem>
-                        {PRIORITIES.map(priority => (
-                            <SelectItem key={priority.value} value={priority.value}>
-                                {priority.label}
+                        <SelectItem value={ALL}>
+                            {t('today.filter.all')}
+                        </SelectItem>
+                        {PRIORITIES.map((priority) => (
+                            <SelectItem
+                                key={priority.value}
+                                value={priority.value}
+                            >
+                                {t(priority.labelKey)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -78,19 +131,31 @@ export default function TaskFilterBar({ filters, projects, tags, onChange, onCle
             </div>
 
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Estado</span>
+                <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                    {t('today.filter.status')}
+                </span>
                 <Select
                     value={filters.status ?? ALL}
-                    onValueChange={v => onChange({ ...filters, status: v === ALL ? undefined : v })}
+                    onValueChange={(v) =>
+                        onChange({
+                            ...filters,
+                            status: v === ALL ? undefined : v,
+                        })
+                    }
                 >
-                    <SelectTrigger className="h-9 w-36 border-border bg-card" aria-label="Filtrar por estado">
-                        <SelectValue placeholder="Estado" />
+                    <SelectTrigger
+                        className="h-9 w-36 border-border bg-card"
+                        aria-label={t('today.filter.byStatus')}
+                    >
+                        <SelectValue placeholder={t('today.filter.status')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>Todos</SelectItem>
-                        {STATUSES.map(status => (
+                        <SelectItem value={ALL}>
+                            {t('today.filter.all')}
+                        </SelectItem>
+                        {STATUSES.map((status) => (
                             <SelectItem key={status.value} value={status.value}>
-                                {status.label}
+                                {t(status.labelKey)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -98,17 +163,26 @@ export default function TaskFilterBar({ filters, projects, tags, onChange, onCle
             </div>
 
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Etiqueta</span>
+                <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                    {t('today.filter.tag')}
+                </span>
                 <Select
                     value={filters.tag ?? ALL}
-                    onValueChange={v => onChange({ ...filters, tag: v === ALL ? undefined : v })}
+                    onValueChange={(v) =>
+                        onChange({ ...filters, tag: v === ALL ? undefined : v })
+                    }
                 >
-                    <SelectTrigger className="h-9 w-36 border-border bg-card" aria-label="Filtrar por etiqueta">
-                        <SelectValue placeholder="Etiqueta" />
+                    <SelectTrigger
+                        className="h-9 w-36 border-border bg-card"
+                        aria-label={t('today.filter.byTag')}
+                    >
+                        <SelectValue placeholder={t('today.filter.tag')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>Todos</SelectItem>
-                        {tags.map(tag => (
+                        <SelectItem value={ALL}>
+                            {t('today.filter.all')}
+                        </SelectItem>
+                        {tags.map((tag) => (
                             <SelectItem key={tag} value={tag}>
                                 {tag}
                             </SelectItem>
@@ -118,19 +192,31 @@ export default function TaskFilterBar({ filters, projects, tags, onChange, onCle
             </div>
 
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tipo</span>
+                <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">
+                    {t('today.filter.type')}
+                </span>
                 <Select
                     value={filters.type ?? ALL}
-                    onValueChange={v => onChange({ ...filters, type: v === ALL ? undefined : v })}
+                    onValueChange={(v) =>
+                        onChange({
+                            ...filters,
+                            type: v === ALL ? undefined : v,
+                        })
+                    }
                 >
-                    <SelectTrigger className="h-9 w-36 border-border bg-card" aria-label="Filtrar por tipo">
-                        <SelectValue placeholder="Tipo" />
+                    <SelectTrigger
+                        className="h-9 w-36 border-border bg-card"
+                        aria-label={t('today.filter.byType')}
+                    >
+                        <SelectValue placeholder={t('today.filter.type')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>Todos</SelectItem>
-                        {TYPES.map(type => (
+                        <SelectItem value={ALL}>
+                            {t('today.filter.all')}
+                        </SelectItem>
+                        {TYPES.map((type) => (
                             <SelectItem key={type.value} value={type.value}>
-                                {type.label}
+                                {t(type.labelKey)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -140,7 +226,7 @@ export default function TaskFilterBar({ filters, projects, tags, onChange, onCle
             {hasActiveFilters && (
                 <Button variant="outline" size="sm" onClick={onClear}>
                     <X className="mr-1 h-3 w-3" />
-                    Limpiar filtros
+                    {t('today.filter.clear')}
                 </Button>
             )}
         </div>

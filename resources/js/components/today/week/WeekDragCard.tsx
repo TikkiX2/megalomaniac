@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanItemKind, PlanItemState, ProjectBrief } from '@/types/today';
 
-export const WEEK_KIND_LABELS: Record<PlanItemKind, string> = {
-    obligation: 'Obligación',
-    task: 'Tarea',
-    media: 'Media',
+export const WEEK_KIND_LABEL_KEYS: Record<PlanItemKind, TranslationKey> = {
+    obligation: 'today.kind.obligation',
+    task: 'today.kind.task',
+    media: 'today.kind.media',
 };
 
 interface Props {
@@ -51,13 +53,14 @@ export default function WeekDragCard({
     handle,
     actions,
 }: Props) {
+    const { t } = useTranslation();
     const isDone = state === 'done';
     const isReleased = state === 'released';
     const time = startTime ? startTime.slice(0, 5) : null;
     const meta = [
         time,
         durationMin !== null && durationMin !== undefined
-            ? `${durationMin} min`
+            ? t('today.common.durationMin', { count: durationMin })
             : null,
     ]
         .filter((part): part is string => part !== null && part !== '')
@@ -90,7 +93,12 @@ export default function WeekDragCard({
                             </span>
                         )}
                         {title}
-                        {isDone && <span className="sr-only"> (hecho)</span>}
+                        {isDone && (
+                            <span className="sr-only">
+                                {' '}
+                                ({t('today.card.doneSr')})
+                            </span>
+                        )}
                     </p>
                 </div>
                 {badge && (
@@ -110,12 +118,12 @@ export default function WeekDragCard({
                             variant="secondary"
                             className="px-1.5 text-[9px] font-bold"
                         >
-                            {WEEK_KIND_LABELS[kind]}
+                            {t(WEEK_KIND_LABEL_KEYS[kind])}
                         </Badge>
                     )}
                     {isReleased && (
                         <span className="text-[9px] font-bold text-muted-foreground uppercase">
-                            Salteado
+                            {t('today.card.released')}
                         </span>
                     )}
                     {meta && (

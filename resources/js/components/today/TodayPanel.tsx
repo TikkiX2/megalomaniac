@@ -1,7 +1,14 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { csrfHeaders } from '@/lib/csrf';
-import type { DayPayload, PlanItem, PlanItemKind, RoutinePayload } from '@/types/today';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
+import type {
+    DayPayload,
+    PlanItem,
+    PlanItemKind,
+    RoutinePayload,
+} from '@/types/today';
 import DayItemDialog from './DayItemDialog';
 import DaySequence from './DaySequence';
 
@@ -11,22 +18,35 @@ export interface TodayPanelProps {
     routine: RoutinePayload | null;
 }
 
-const ADD_ACTIONS: { kind: PlanItemKind; label: string }[] = [
-    { kind: 'task', label: 'Tarea' },
-    { kind: 'obligation', label: 'Obligación' },
-    { kind: 'media', label: 'Media' },
+const ADD_ACTIONS: { kind: PlanItemKind; labelKey: TranslationKey }[] = [
+    { kind: 'task', labelKey: 'today.kind.task' },
+    { kind: 'obligation', labelKey: 'today.kind.obligation' },
+    { kind: 'media', labelKey: 'today.kind.media' },
 ];
 
 /** Se evalúa en cada request: la cookie XSRF rota en cada respuesta. */
-const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() });
+const jsonHeaders = () => ({
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...csrfHeaders(),
+});
 
 export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
+    const { t, locale } = useTranslation();
     const items = day?.items ?? [];
-    const [dialog, setDialog] = useState<{ kind: PlanItemKind; item: PlanItem | null; anchor: string } | null>(null);
+    const [dialog, setDialog] = useState<{
+        kind: PlanItemKind;
+        item: PlanItem | null;
+        anchor: string;
+    } | null>(null);
 
     const refreshDay = () => router.reload({ only: ['day'] });
 
-    const send = async (url: string, method: 'POST' | 'PATCH' | 'DELETE', body?: Record<string, unknown>) => {
+    const send = async (
+        url: string,
+        method: 'POST' | 'PATCH' | 'DELETE',
+        body?: Record<string, unknown>,
+    ) => {
         await fetch(url, {
             method,
             headers: jsonHeaders(),
@@ -36,7 +56,8 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
         await refreshDay();
     };
 
-    const patchItem = (item: PlanItem, body: Record<string, unknown>) => send(`/today/items/${item.id}`, 'PATCH', body);
+    const patchItem = (item: PlanItem, body: Record<string, unknown>) =>
+        send(`/today/items/${item.id}`, 'PATCH', body);
 
     const toggleDone = (item: PlanItem, closingNote?: string | null) => {
         // Guardar la nota de cierre siempre deja el ítem hecho; el checkbox solo alterna.
@@ -58,36 +79,59 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
     };
 
     const removeItem = (item: PlanItem) => {
-        if (!window.confirm(`¿Eliminar "${item.title}"?`)) {
+        if (
+            !window.confirm(
+                t('today.confirm.deleteItem', { title: item.title }),
+            )
+        ) {
             return;
         }
 
         void send(`/today/items/${item.id}`, 'DELETE');
     };
 
-    const fecha = new Date(`${date}T00:00:00`).toLocaleDateString('es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
+    const fecha = new Date(`${date}T00:00:00`).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-ES',
+        {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+        },
+    );
 
     return (
         <section className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xl sm:p-5">
             <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="text-lg font-black tracking-tight text-foreground">Hoy</h2>
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{fecha}</span>
+                <h2 className="text-lg font-black tracking-tight text-foreground">
+                    {t('today.common.today')}
+                </h2>
+                <span className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+                    {fecha}
+                </span>
             </header>
 
             <DaySequence
                 items={items}
                 showNow
                 onDone={toggleDone}
-                onSkip={(item) => void send(`/today/items/${item.id}/skip`, 'POST', {})}
-                onRestore={(item) => void send(`/today/items/${item.id}/restore`, 'POST', {})}
-                onEdit={(item) => setDialog({ kind: item.kind, item, anchor: item.anchor })}
+                onSkip={(item) =>
+                    void send(`/today/items/${item.id}/skip`, 'POST', {})
+                }
+                onRestore={(item) =>
+                    void send(`/today/items/${item.id}/restore`, 'POST', {})
+                }
+                onEdit={(item) =>
+                    setDialog({ kind: item.kind, item, anchor: item.anchor })
+                }
                 onDelete={removeItem}
-                onMove={(item, direction) => void send(`/today/items/${item.id}/move`, 'PATCH', { direction })}
-                onAddAtAnchor={(anchor) => setDialog({ kind: 'obligation', item: null, anchor })}
+                onMove={(item, direction) =>
+                    void send(`/today/items/${item.id}/move`, 'PATCH', {
+                        direction,
+                    })
+                }
+                onAddAtAnchor={(anchor) =>
+                    setDialog({ kind: 'obligation', item: null, anchor })
+                }
             />
 
             <div className="flex flex-wrap gap-2 border-t border-border pt-3">
@@ -95,17 +139,26 @@ export default function TodayPanel({ date, day, routine }: TodayPanelProps) {
                     <button
                         key={action.kind}
                         type="button"
-                        onClick={() => setDialog({ kind: action.kind, item: null, anchor: 'no_anchor' })}
+                        onClick={() =>
+                            setDialog({
+                                kind: action.kind,
+                                item: null,
+                                anchor: 'no_anchor',
+                            })
+                        }
                         className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary motion-reduce:transition-none"
                     >
-                        + {action.label}
+                        + {t(action.labelKey)}
                     </button>
                 ))}
             </div>
 
             {routine && (
                 <p className="text-xs text-muted-foreground">
-                    Gimnasio <span className="font-bold text-foreground">{routine.name}</span>
+                    {t('today.todayPanel.gym')}{' '}
+                    <span className="font-bold text-foreground">
+                        {routine.name}
+                    </span>
                     {routine.focus ? ` · ${routine.focus}` : ''}
                 </p>
             )}

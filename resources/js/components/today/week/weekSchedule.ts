@@ -48,7 +48,20 @@ export type WeekDragPayload =
 export type WeekMoveResult =
     { ok: true } | { ok: false; message: string; retryable: boolean };
 
-const GENERIC_MOVE_ERROR = 'No se pudo mover. Inténtalo de nuevo.';
+/**
+ * Fallo de una escritura del tablero: el mensaje del server y si reintentar
+ * tiene sentido. Solo red y 5xx se pueden reintentar sin cambiar nada.
+ */
+async function moveFailure(
+    response: Response,
+    fallbackMessage: string,
+): Promise<WeekMoveResult> {
+    return {
+        ok: false,
+        message: await firstErrorMessage(response, fallbackMessage),
+        retryable: response.status >= 500,
+    };
+}
 
 /** `id` droppable de un día → fecha; `null` si soltó fuera de una columna. */
 export function dayDateFromDropId(
@@ -72,18 +85,6 @@ export function reloadWeekBoard(): Promise<void> {
 }
 
 /**
- * Fallo de una escritura del tablero: el mensaje del server y si reintentar
- * tiene sentido. Solo red y 5xx se pueden reintentar sin cambiar nada.
- */
-async function moveFailure(response: Response): Promise<WeekMoveResult> {
-    return {
-        ok: false,
-        message: await firstErrorMessage(response, GENERIC_MOVE_ERROR),
-        retryable: response.status >= 500,
-    };
-}
-
-/**
  * Programa una tarea del pool en un día: crea el `DayItem` con el ancla por
  * defecto. `redirect: 'manual'` deja ver el 302 de `back()` tal cual (status 0),
  * así que solo un 4xx/5xx es un fallo: si se siguiera el redirect, el tablero
@@ -92,6 +93,7 @@ async function moveFailure(response: Response): Promise<WeekMoveResult> {
 export async function movePoolTaskToDate(
     task: WeekPoolTask,
     date: string,
+    fallbackMessage: string,
 ): Promise<WeekMoveResult> {
     try {
         const response = await fetch('/today/items', {
@@ -111,14 +113,14 @@ export async function movePoolTaskToDate(
         });
 
         if (response.status >= 400) {
-            return moveFailure(response);
+            return moveFailure(response, fallbackMessage);
         }
 
         await reloadWeekBoard();
 
         return { ok: true };
     } catch {
-        return { ok: false, message: GENERIC_MOVE_ERROR, retryable: true };
+        return { ok: false, message: fallbackMessage, retryable: true };
     }
 }
 
@@ -130,6 +132,7 @@ export async function movePoolTaskToDate(
 export async function moveDayItemToDate(
     item: PlanItem,
     date: string,
+    fallbackMessage: string,
     anchor = 'no_anchor',
 ): Promise<WeekMoveResult> {
     try {
@@ -145,14 +148,14 @@ export async function moveDayItemToDate(
         });
 
         if (response.status >= 400) {
-            return moveFailure(response);
+            return moveFailure(response, fallbackMessage);
         }
 
         await reloadWeekBoard();
 
         return { ok: true };
     } catch {
-        return { ok: false, message: GENERIC_MOVE_ERROR, retryable: true };
+        return { ok: false, message: fallbackMessage, retryable: true };
     }
 }
 

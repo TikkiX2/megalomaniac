@@ -1,7 +1,8 @@
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanRule } from '@/types/today';
-import { WEEK_KIND_LABELS } from './WeekDragCard';
+import { WEEK_KIND_LABEL_KEYS } from './WeekDragCard';
 
 interface Props {
     rule: PlanRule;
@@ -31,11 +32,14 @@ export default function WeekRuleCard({
     onToggle,
     onDelete,
 }: Props) {
+    const { t } = useTranslation();
     const time = rule.start_time === null ? null : rule.start_time.slice(0, 5);
     const meta = [
         trigger,
         time,
-        rule.duration_min === null ? null : `${rule.duration_min} min`,
+        rule.duration_min === null
+            ? null
+            : t('today.common.durationMin', { count: rule.duration_min }),
     ]
         .filter((part): part is string => part !== null && part !== '')
         .join(' · ');
@@ -64,7 +68,7 @@ export default function WeekRuleCard({
                     variant="secondary"
                     className="shrink-0 px-1.5 text-[9px] font-bold"
                 >
-                    {WEEK_KIND_LABELS[rule.kind]}
+                    {t(WEEK_KIND_LABEL_KEYS[rule.kind])}
                 </Badge>
             </div>
 
@@ -74,7 +78,7 @@ export default function WeekRuleCard({
                 </span>
                 {!rule.active && (
                     <span className="text-[9px] font-black tracking-wider text-muted-foreground uppercase">
-                        Pausada
+                        {t('today.ruleCard.paused')}
                     </span>
                 )}
             </div>
@@ -84,8 +88,10 @@ export default function WeekRuleCard({
                     type="button"
                     onClick={onEdit}
                     disabled={busy}
-                    aria-label={`Editar ${rule.title}`}
-                    title="Editar"
+                    aria-label={t('today.ruleCard.editAria', {
+                        title: rule.title,
+                    })}
+                    title={t('common.edit')}
                     className={ACTION_CLASS}
                 >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -94,8 +100,17 @@ export default function WeekRuleCard({
                     type="button"
                     onClick={onToggle}
                     disabled={busy}
-                    aria-label={`${rule.active ? 'Desactivar' : 'Activar'} ${rule.title}`}
-                    title={rule.active ? 'Desactivar' : 'Activar'}
+                    aria-label={t(
+                        rule.active
+                            ? 'today.ruleCard.deactivateAria'
+                            : 'today.ruleCard.activateAria',
+                        { title: rule.title },
+                    )}
+                    title={t(
+                        rule.active
+                            ? 'today.ruleCard.deactivate'
+                            : 'today.ruleCard.activate',
+                    )}
                     className={ACTION_CLASS}
                 >
                     {rule.active ? (
@@ -108,8 +123,10 @@ export default function WeekRuleCard({
                     type="button"
                     onClick={onDelete}
                     disabled={busy}
-                    aria-label={`Eliminar ${rule.title}`}
-                    title="Eliminar"
+                    aria-label={t('today.ruleCard.deleteAria', {
+                        title: rule.title,
+                    })}
+                    title={t('common.delete')}
                     className={ACTION_CLASS}
                 >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

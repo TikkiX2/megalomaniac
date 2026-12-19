@@ -91,19 +91,19 @@ class DayItem extends Model
             // Los nulos dejan actuar el default de la columna (anchor, state, kind).
             if ($item->anchor !== null && ! in_array($item->anchor, self::ANCHORS, true)) {
                 throw ValidationException::withMessages([
-                    'anchor' => 'Invalid anchor.',
+                    'anchor' => __('today.model.day_item.invalid_anchor'),
                 ]);
             }
 
             if ($item->state !== null && ! in_array($item->state, self::STATES, true)) {
                 throw ValidationException::withMessages([
-                    'state' => 'Invalid state.',
+                    'state' => __('today.model.day_item.invalid_state'),
                 ]);
             }
 
             if ($item->kind !== null && ! in_array($item->kind, self::KINDS, true)) {
                 throw ValidationException::withMessages([
-                    'kind' => 'Invalid kind.',
+                    'kind' => __('today.model.day_item.invalid_kind'),
                 ]);
             }
         });

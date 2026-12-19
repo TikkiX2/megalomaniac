@@ -3,6 +3,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Plus } from 'lucide-react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Progress } from '@/components/ui/progress';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanItem, WeekBoardDay } from '@/types/today';
 import WeekDragCard, { WEEK_GRIP_CLASS } from './WeekDragCard';
 import WeekMoveMenu, { type DayMoveOption } from './WeekMoveMenu';
@@ -82,6 +83,7 @@ function WeekDayItemRow({
     onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
     moveDisabled: boolean;
 }) {
+    const { t } = useTranslation();
     const payload: WeekDragPayload = { kind: 'day-item', item, date };
     const {
         attributes,
@@ -113,14 +115,20 @@ function WeekDayItemRow({
                 project={item.project}
                 startTime={item.start_time}
                 durationMin={item.duration_min}
-                badge={item.rule_id !== null ? 'Regla' : undefined}
+                badge={
+                    item.rule_id !== null
+                        ? t('today.card.badge.rule')
+                        : undefined
+                }
                 handle={
                     <button
                         ref={setActivatorNodeRef}
                         type="button"
                         {...attributes}
                         {...listeners}
-                        aria-label={`Arrastrar «${item.title}»`}
+                        aria-label={t('today.weekDay.dragAria', {
+                            title: item.title,
+                        })}
                         className={WEEK_GRIP_CLASS}
                     >
                         <GripVertical
@@ -151,9 +159,16 @@ export default function WeekDayColumn({
     onMove,
     moveDisabled,
 }: Props) {
+    const { t } = useTranslation();
     const isEmpty = day.items.length === 0 && day.preview.length === 0;
     const { weekday, dayNumber } = splitDayLabel(day.label);
-    const loadLabel = `${day.load.items} ${day.load.items === 1 ? 'ítem' : 'ítems'} · ${day.load.minutes} min`;
+    const itemCountLabel =
+        day.load.items === 1
+            ? t('today.sequence.itemCountOne')
+            : t('today.sequence.itemCountMany', { count: day.load.items });
+    const loadLabel = `${itemCountLabel} · ${t('today.common.durationMin', {
+        count: day.load.minutes,
+    })}`;
     const { setNodeRef, isOver } = useDroppable({
         id: `${WEEK_DAY_DROP_PREFIX}${day.date}`,
         data: { date: day.date },
@@ -203,8 +218,13 @@ export default function WeekDayColumn({
                         {/* El número visible es decorativo; el nombre accesible
                             incluye el día completo y el cue de hoy. */}
                         <span className="sr-only">
-                            Abrir el día {day.label}
-                            {day.is_today ? ', hoy' : ''}
+                            {day.is_today
+                                ? t('today.weekDay.openDayToday', {
+                                      day: day.label,
+                                  })
+                                : t('today.weekDay.openDay', {
+                                      day: day.label,
+                                  })}
                         </span>
                         <span
                             aria-hidden="true"
@@ -217,14 +237,16 @@ export default function WeekDayColumn({
                                 aria-hidden="true"
                                 className="shrink-0 rounded bg-primary px-1 text-[9px] font-black tracking-wider text-primary-foreground uppercase"
                             >
-                                Hoy
+                                {t('today.common.today')}
                             </span>
                         )}
                     </button>
                     <button
                         type="button"
                         onClick={() => onOpenDay(day.date)}
-                        aria-label={`Abrir el día ${day.label} para agregar`}
+                        aria-label={t('today.weekDay.openDayToAdd', {
+                            day: day.label,
+                        })}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +257,10 @@ export default function WeekDayColumn({
             <div className="flex flex-col gap-1">
                 <Progress
                     value={loadPercent(day)}
-                    aria-label={`Carga del ${day.label}: ${loadLabel}`}
+                    aria-label={t('today.weekDay.loadAria', {
+                        day: day.label,
+                        load: loadLabel,
+                    })}
                     className="h-1"
                 />
                 <span className="text-[10px] text-muted-foreground tabular-nums">
@@ -263,7 +288,7 @@ export default function WeekDayColumn({
                             kind={rule.kind}
                             startTime={rule.start_time}
                             durationMin={rule.duration_min}
-                            badge="Plantilla"
+                            badge={t('today.card.badge.template')}
                             preview
                         />
                     </li>
@@ -275,16 +300,20 @@ export default function WeekDayColumn({
                             arrastre global, las otras seis columnas repetían el
                             mensaje y ninguna era un destino real. */}
                         <p className="text-[10px] font-bold text-muted-foreground">
-                            {isOver ? 'Soltá acá' : 'Nada planificado'}
+                            {isOver
+                                ? t('today.weekDay.dropHere')
+                                : t('today.weekDay.nothingPlanned')}
                         </p>
                         <button
                             type="button"
                             onClick={() => onOpenDay(day.date)}
-                            aria-label={`Abrir el día ${day.label}`}
+                            aria-label={t('today.weekDay.openDayAria', {
+                                day: day.label,
+                            })}
                             className={EMPTY_DAY_ADD_CLASS}
                         >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                            Abrir el día
+                            {t('today.weekDay.openDayButton')}
                         </button>
                     </li>
                 )}

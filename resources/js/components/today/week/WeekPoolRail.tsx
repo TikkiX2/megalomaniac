@@ -2,6 +2,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from '@/lib/i18n';
 import type { WeekBoardDay, WeekPoolTask } from '@/types/today';
 import WeekDragCard, { WEEK_GRIP_CLASS } from './WeekDragCard';
 import WeekMoveMenu, { type DayMoveOption } from './WeekMoveMenu';
@@ -48,6 +49,7 @@ function WeekPoolTaskRow({
     onRemove: (task: WeekPoolTask) => void;
     onMove: (payload: WeekDragPayload, date: string) => Promise<WeekMoveResult>;
 }) {
+    const { t } = useTranslation();
     const payload: WeekDragPayload = { kind: 'pool-task', task };
     const {
         attributes,
@@ -79,7 +81,11 @@ function WeekPoolTaskRow({
                 <WeekDragCard
                     title={task.title}
                     project={task.project}
-                    badge={isScheduled ? 'Programada' : undefined}
+                    badge={
+                        isScheduled
+                            ? t('today.card.badge.scheduled')
+                            : undefined
+                    }
                     note={isScheduled ? scheduledLabels.join(' · ') : null}
                     handle={
                         <button
@@ -87,7 +93,9 @@ function WeekPoolTaskRow({
                             type="button"
                             {...attributes}
                             {...listeners}
-                            aria-label={`Arrastrar «${task.title}» a un día`}
+                            aria-label={t('today.poolRail.dragAria', {
+                                title: task.title,
+                            })}
                             className={WEEK_GRIP_CLASS}
                         >
                             <GripVertical
@@ -111,10 +119,14 @@ function WeekPoolTaskRow({
                                 disabled={
                                     removingTaskId !== null || moveDisabled
                                 }
-                                aria-label={`Sacar ${task.title} del pool`}
+                                aria-label={t('today.pool.removeAria', {
+                                    title: task.title,
+                                })}
                                 className="h-11 shrink-0 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-8"
                             >
-                                {isRemoving ? 'Sacando…' : 'Sacar'}
+                                {isRemoving
+                                    ? t('today.common.removing')
+                                    : t('today.common.removeFromPool')}
                             </button>
                         </>
                     }
@@ -136,6 +148,7 @@ export default function WeekPoolRail({
     onRemoveTask,
     onMove,
 }: Props) {
+    const { t } = useTranslation();
     const [removingTaskId, setRemovingTaskId] = useState<number | null>(null);
     const [poolError, setPoolError] = useState<string | null>(null);
     const [announcement, setAnnouncement] = useState('');
@@ -153,7 +166,7 @@ export default function WeekPoolRail({
         const removed = await onRemoveTask(task.id);
 
         if (!removed) {
-            setPoolError('No se pudo sacar la tarea. Inténtalo de nuevo.');
+            setPoolError(t('today.poolDrawer.removeError'));
             setRemovingTaskId(null);
 
             return;
@@ -163,7 +176,10 @@ export default function WeekPoolRail({
             document.getElementById('week-pool-title'),
         );
         setAnnouncement(
-            `«${task.title}» sacada del pool. Quedan ${Math.max(0, pool.length - 1)} tareas en el pool.`,
+            t('today.poolDrawer.removedAnnouncement', {
+                title: task.title,
+                count: Math.max(0, pool.length - 1),
+            }),
         );
         setRemovingTaskId(null);
     };
@@ -180,7 +196,7 @@ export default function WeekPoolRail({
                     tabIndex={-1}
                     className="text-[10px] font-black tracking-widest text-muted-foreground uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                    Pool semanal
+                    {t('today.poolRail.title')}
                 </h2>
                 <p className="text-sm font-black text-foreground tabular-nums">
                     {pool.length}{' '}
@@ -189,7 +205,9 @@ export default function WeekPoolRail({
                     </span>
                     <span className="sr-only">
                         {' '}
-                        de {WEEK_POOL_TARGET} tareas en el pool
+                        {t('today.poolRail.ofTarget', {
+                            target: WEEK_POOL_TARGET,
+                        })}
                     </span>
                 </p>
             </header>
@@ -199,7 +217,7 @@ export default function WeekPoolRail({
                 onClick={onOpenPool}
                 className="hidden h-11 w-full rounded-lg border border-border bg-background text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none 2xl:flex 2xl:items-center 2xl:justify-center"
             >
-                Añadir tareas
+                {t('today.common.addTasks')}
             </button>
 
             {overloaded && (
@@ -208,22 +226,23 @@ export default function WeekPoolRail({
                         role="status"
                         className="text-[11px] font-bold text-muted-foreground"
                     >
-                        El pool funciona con 5-7 y tiene {pool.length}. Sacá
-                        alguna para que la semana respire.
+                        {t('today.poolRail.overloaded', {
+                            count: pool.length,
+                        })}
                     </p>
                     <button
                         type="button"
                         onClick={onOpenPool}
                         className="flex h-11 items-center justify-center rounded-md border border-border bg-background text-[11px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
-                        Revisar el pool
+                        {t('today.poolRail.reviewPool')}
                     </button>
                 </div>
             )}
 
             {!overloaded && pool.length < 5 && !hasActiveFilters && (
                 <p className="text-[10px] font-bold text-muted-foreground">
-                    El pool funciona con 5–7.
+                    {t('today.poolRail.targetHint')}
                 </p>
             )}
 
@@ -244,15 +263,17 @@ export default function WeekPoolRail({
                 <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-2 py-4 text-center">
                     <p className="text-[11px] text-muted-foreground">
                         {hasActiveFilters
-                            ? 'No hay tareas que coincidan con los filtros.'
-                            : 'No hay tareas en el pool.'}
+                            ? t('today.filter.noMatches')
+                            : t('today.poolRail.empty')}
                     </p>
                     <button
                         type="button"
                         onClick={hasActiveFilters ? onClearFilters : onOpenPool}
                         className="flex h-11 items-center rounded-md border border-border bg-background px-3 text-[11px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
-                        {hasActiveFilters ? 'Limpiar filtros' : 'Añadir tareas'}
+                        {hasActiveFilters
+                            ? t('today.filter.clear')
+                            : t('today.common.addTasks')}
                     </button>
                 </div>
             ) : (

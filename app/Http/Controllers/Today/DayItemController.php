@@ -59,7 +59,7 @@ class DayItemController extends Controller
             'progress_awarded' => 0,
         ]);
 
-        return back()->with('success', 'Agregado.');
+        return back()->with('success', __('today.flash.added'));
     }
 
     public function update(
@@ -119,17 +119,17 @@ class DayItemController extends Controller
             }
         });
 
-        return back()->with('success', 'Actualizado.');
+        return back()->with('success', __('today.flash.updated'));
     }
 
     public function destroy(Request $request, DayItem $item)
     {
         abort_if($item->day->user_id !== $request->user()->id, 403);
-        abort_if($item->rule_id !== null, 422, 'Las ocurrencias de una regla se saltean, no se borran.');
+        abort_if($item->rule_id !== null, 422, __('today.errors.rule_occurrences_skipped'));
 
         $item->delete();
 
-        return back()->with('success', 'Quitado.');
+        return back()->with('success', __('today.flash.removed_item'));
     }
 
     public function skip(Request $request, DayItem $item)
@@ -137,7 +137,7 @@ class DayItemController extends Controller
         abort_if($item->day->user_id !== $request->user()->id, 403);
         $item->update(['state' => 'released', 'done_at' => null]);
 
-        return back()->with('success', 'Soltado.');
+        return back()->with('success', __('today.flash.released'));
     }
 
     public function restore(Request $request, DayItem $item)
@@ -145,7 +145,7 @@ class DayItemController extends Controller
         abort_if($item->day->user_id !== $request->user()->id, 403);
         $item->update(['state' => 'pending', 'done_at' => null]);
 
-        return back()->with('success', 'Restaurado.');
+        return back()->with('success', __('today.flash.restored_item'));
     }
 
     public function move(Request $request, DayItem $item, PlanItemService $itemService)
@@ -158,7 +158,7 @@ class DayItemController extends Controller
 
         $itemService->move($item, $data['direction']);
 
-        return back()->with('success', 'Reordenado.');
+        return back()->with('success', __('today.flash.reordered'));
     }
 
     /**
@@ -178,7 +178,7 @@ class DayItemController extends Controller
         // saltea) y `ensure()` la duplicaría al materializarla allí.
         if ($item->rule_id !== null && $item->day->date->toDateString() !== $data['date']) {
             throw ValidationException::withMessages([
-                'date' => PlanItemService::RULE_CROSS_DAY_MESSAGE,
+                'date' => __('today.errors.rule_cross_day'),
             ]);
         }
 

@@ -394,7 +394,7 @@ class WeekController extends Controller
         $task = ProjectTask::where('id', $data['tarea_id'])->where('user_id', $request->user()->id)->firstOrFail();
         $task->update(['in_week' => true]);
 
-        return back()->with('success', 'Agregada al pool.');
+        return back()->with('success', __('today.flash.added_to_pool'));
     }
 
     public function destroy(Request $request, ProjectTask $task)
@@ -402,7 +402,7 @@ class WeekController extends Controller
         abort_if($task->user_id !== $request->user()->id, 403);
         $task->update(['in_week' => false]);
 
-        return back()->with('success', 'Sacada del pool.');
+        return back()->with('success', __('today.flash.removed_from_pool'));
     }
 
     public function search(Request $request, TaskFilterService $taskFilters)

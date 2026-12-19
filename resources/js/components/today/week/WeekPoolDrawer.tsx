@@ -15,6 +15,7 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { csrfHeaders } from '@/lib/csrf';
 import { firstErrorMessage } from '@/lib/first-error-message';
+import { useTranslation } from '@/lib/i18n';
 import type {
     ActiveFilters,
     FilterOption,
@@ -24,7 +25,6 @@ import type {
 import { captureWeekTaskFocus, restoreWeekTaskFocus } from './weekPoolFocus';
 import { reloadWeekBoard, removeFromWeekPool } from './weekSchedule';
 
-const NO_FILTER_MATCHES = 'No hay tareas que coincidan con los filtros.';
 const FIELD_LABEL_CLASS =
     'text-[10px] font-black uppercase tracking-widest text-muted-foreground';
 
@@ -71,6 +71,7 @@ export default function WeekPoolDrawer({
     limit,
     hasMoreCandidates,
 }: Props) {
+    const { t } = useTranslation();
     const [q, setQ] = useState('');
     const [results, setResults] = useState<TaskRow[]>([]);
     const [searching, setSearching] = useState(false);
@@ -134,8 +135,17 @@ export default function WeekPoolDrawer({
                 setSearchFailed(false);
                 setAnnouncement(
                     data.length === 0
-                        ? `Sin resultados para «${q.trim()}».`
-                        : `${data.length} ${data.length === 1 ? 'resultado' : 'resultados'} para «${q.trim()}».`,
+                        ? t('today.poolDrawer.searchNoResults', {
+                              term: q.trim(),
+                          })
+                        : data.length === 1
+                          ? t('today.poolDrawer.searchResultsOne', {
+                                term: q.trim(),
+                            })
+                          : t('today.poolDrawer.searchResultsMany', {
+                                count: data.length,
+                                term: q.trim(),
+                            }),
                 );
             } catch {
                 if (!controller.signal.aborted) {
@@ -155,7 +165,7 @@ export default function WeekPoolDrawer({
                 clearTimeout(timer.current);
             }
         };
-    }, [q, filtersKey, open, searchNonce]);
+    }, [q, filtersKey, open, searchNonce, t]);
 
     const handleOpenChange = (next: boolean) => {
         if (!next) {
@@ -236,6 +246,7 @@ export default function WeekPoolDrawer({
     const visibleCandidates = searchingTerm ? results : candidates;
 
     const addToPool = async (task: TaskRow) => {
+        const addErrorMessage = t('today.poolDrawer.addError');
         setAddingId(task.id);
         setError(null);
         setFailure(null);
@@ -273,12 +284,7 @@ export default function WeekPoolDrawer({
                 // El 302 de `back()` no es un fallo: con `redirect: 'manual'`
                 // solo un 4xx/5xx describe un rechazo real, y su mensaje es
                 // mejor que el genérico.
-                setError(
-                    await firstErrorMessage(
-                        response,
-                        'No se pudo agregar la tarea. Inténtalo de nuevo.',
-                    ),
-                );
+                setError(await firstErrorMessage(response, addErrorMessage));
                 setFailure({ kind: 'add', task });
 
                 return;
@@ -300,10 +306,13 @@ export default function WeekPoolDrawer({
             );
 
             setAnnouncement(
-                `«${task.title}» agregada al pool. Quedan ${remainingCandidates} candidatas visibles.`,
+                t('today.poolDrawer.addedAnnouncement', {
+                    title: task.title,
+                    count: remainingCandidates,
+                }),
             );
         } catch {
-            setError('No se pudo agregar la tarea. Inténtalo de nuevo.');
+            setError(addErrorMessage);
             setFailure({ kind: 'add', task });
         } finally {
             setAddingId(null);
@@ -330,7 +339,7 @@ export default function WeekPoolDrawer({
         const removed = await removeFromWeekPool(task.id);
 
         if (!removed) {
-            setError('No se pudo sacar la tarea. Inténtalo de nuevo.');
+            setError(t('today.poolDrawer.removeError'));
             setFailure({ kind: 'remove', task });
             setRemovingId(null);
 
@@ -347,7 +356,10 @@ export default function WeekPoolDrawer({
         );
 
         setAnnouncement(
-            `«${task.title}» sacada del pool. Quedan ${Math.max(0, pool.length - 1)} tareas en el pool.`,
+            t('today.poolDrawer.removedAnnouncement', {
+                title: task.title,
+                count: Math.max(0, pool.length - 1),
+            }),
         );
         setRemovingId(null);
     };
@@ -383,9 +395,13 @@ export default function WeekPoolDrawer({
                 variant="ghost"
                 onClick={() => void removeTask(task)}
                 disabled={removingId !== null}
-                aria-label={`Sacar ${task.title} del pool`}
+                aria-label={t('today.pool.removeAria', {
+                    title: task.title,
+                })}
             >
-                {removingId === task.id ? 'Sacando…' : 'Sacar'}
+                {removingId === task.id
+                    ? t('today.common.removing')
+                    : t('today.common.removeFromPool')}
             </Button>
         </div>
     );
@@ -405,9 +421,13 @@ export default function WeekPoolDrawer({
                 size="sm"
                 onClick={() => void addToPool(task)}
                 disabled={addingId !== null}
-                aria-label={`Agregar ${task.title} al pool`}
+                aria-label={t('today.pool.addAria', {
+                    title: task.title,
+                })}
             >
-                {addingId === task.id ? 'Agregando…' : 'Agregar'}
+                {addingId === task.id
+                    ? t('today.common.adding')
+                    : t('today.common.add')}
             </Button>
         </div>
     );
@@ -424,11 +444,10 @@ export default function WeekPoolDrawer({
             >
                 <SheetHeader className="border-b border-border p-4 pr-12">
                     <SheetTitle className="text-foreground">
-                        Añadir tareas
+                        {t('today.common.addTasks')}
                     </SheetTitle>
                     <SheetDescription className="text-muted-foreground">
-                        Busca en el backlog, filtra por proyecto o etiqueta y
-                        agrega tareas al pool de la semana.
+                        {t('today.poolDrawer.description')}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -446,14 +465,16 @@ export default function WeekPoolDrawer({
                             htmlFor="week-pool-search"
                             className={FIELD_LABEL_CLASS}
                         >
-                            Buscar
+                            {t('today.poolDrawer.search')}
                         </label>
                         <Input
                             id="week-pool-search"
                             type="search"
                             value={q}
                             onChange={(event) => search(event.target.value)}
-                            placeholder="Buscar en el backlog…"
+                            placeholder={t(
+                                'today.poolDrawer.searchPlaceholder',
+                            )}
                             autoComplete="off"
                             className="border-border bg-card"
                         />
@@ -478,7 +499,7 @@ export default function WeekPoolDrawer({
                                     }
                                     className="flex h-11 shrink-0 items-center rounded-md border border-border bg-background px-2.5 text-[10px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
                                 >
-                                    Reintentar
+                                    {t('today.common.retry')}
                                 </button>
                             )}
                             <button
@@ -487,7 +508,7 @@ export default function WeekPoolDrawer({
                                     setError(null);
                                     setFailure(null);
                                 }}
-                                aria-label="Descartar el error"
+                                aria-label={t('today.common.dismissError')}
                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                             >
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -511,7 +532,7 @@ export default function WeekPoolDrawer({
                                     tabIndex={-1}
                                     className={`${FIELD_LABEL_CLASS} focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
                                 >
-                                    En el pool
+                                    {t('today.poolDrawer.inPool')}
                                 </h3>
                                 <span className="text-[10px] font-bold text-muted-foreground tabular-nums">
                                     {pool.length}
@@ -540,15 +561,15 @@ export default function WeekPoolDrawer({
                                 className={`${FIELD_LABEL_CLASS} focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
                             >
                                 {searchingTerm
-                                    ? 'Resultados'
-                                    : 'Pendientes para agregar'}
+                                    ? t('today.poolDrawer.results')
+                                    : t('today.poolDrawer.pending')}
                             </h3>
                             {searching && (
                                 <span
                                     role="status"
                                     className="text-[10px] font-bold text-muted-foreground"
                                 >
-                                    Buscando…
+                                    {t('today.common.searching')}
                                 </span>
                             )}
                         </div>
@@ -559,7 +580,7 @@ export default function WeekPoolDrawer({
                                     role="alert"
                                     className="text-[11px] font-bold text-foreground"
                                 >
-                                    No se pudo buscar. Probá de nuevo.
+                                    {t('today.poolDrawer.searchError')}
                                 </p>
                                 <Button
                                     type="button"
@@ -573,7 +594,7 @@ export default function WeekPoolDrawer({
                                     }}
                                     className="h-11 self-start border-border"
                                 >
-                                    Reintentar
+                                    {t('today.common.retry')}
                                 </Button>
                             </div>
                         )}
@@ -585,11 +606,13 @@ export default function WeekPoolDrawer({
                                     <p className="text-sm text-muted-foreground">
                                         {searchingTerm
                                             ? hasActiveFilters
-                                                ? NO_FILTER_MATCHES
-                                                : 'No hay tareas que coincidan con la búsqueda.'
+                                                ? t('today.filter.noMatches')
+                                                : t(
+                                                      'today.poolDrawer.noSearchMatches',
+                                                  )
                                             : hasActiveFilters
-                                              ? NO_FILTER_MATCHES
-                                              : 'No hay pendientes para agregar.'}
+                                              ? t('today.filter.noMatches')
+                                              : t('today.poolDrawer.noPending')}
                                     </p>
                                     <div className="flex flex-wrap gap-2">
                                         {searchingTerm && (
@@ -600,7 +623,9 @@ export default function WeekPoolDrawer({
                                                 onClick={() => search('')}
                                                 className="h-11 border-border"
                                             >
-                                                Limpiar búsqueda
+                                                {t(
+                                                    'today.poolDrawer.clearSearch',
+                                                )}
                                             </Button>
                                         )}
                                         {hasActiveFilters && (
@@ -611,7 +636,7 @@ export default function WeekPoolDrawer({
                                                 onClick={clearFilters}
                                                 className="h-11 border-border"
                                             >
-                                                Limpiar filtros
+                                                {t('today.filter.clear')}
                                             </Button>
                                         )}
                                         {!searchingTerm &&
@@ -625,7 +650,7 @@ export default function WeekPoolDrawer({
                                                     }
                                                     className="h-11 border-border"
                                                 >
-                                                    Cerrar
+                                                    {t('common.close')}
                                                 </Button>
                                             )}
                                     </div>
@@ -649,7 +674,7 @@ export default function WeekPoolDrawer({
                                 onClick={showMore}
                                 className="self-start border-border"
                             >
-                                Mostrar más
+                                {t('today.poolDrawer.showMore')}
                             </Button>
                         )}
                     </section>

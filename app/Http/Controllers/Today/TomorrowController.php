@@ -72,7 +72,7 @@ class TomorrowController extends Controller
         abort_if($item->day->user_id !== $request->user()->id, 403);
         // Mover un ítem ya hecho lo volvería a creditar al marcarlo de nuevo en
         // el día destino: solo viajan los pendientes.
-        abort_if($item->state !== 'pending', 422, 'Solo se pueden mover ítems pendientes.');
+        abort_if($item->state !== 'pending', 422, __('today.errors.only_pending_can_move'));
 
         $userId = $request->user()->id;
         $today = Day::firstOrCreate([
@@ -100,7 +100,7 @@ class TomorrowController extends Controller
         ]);
         $item->update(['state' => 'released']);
 
-        return back()->with('success', 'Puesto hoy.');
+        return back()->with('success', __('today.flash.put_today'));
     }
 
     /**

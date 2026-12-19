@@ -36,7 +36,7 @@ class ArchiveBulkController extends Controller
         $data = $this->validateFilter($request, confirm: true);
 
         if ($data['filter'] === 'nunca') {
-            return back()->with('success', 'Nada para archivar.');
+            return back()->with('success', __('today.flash.nothing_to_archive'));
         }
 
         $query = $this->filteredTasks($request, $data);
@@ -45,7 +45,7 @@ class ArchiveBulkController extends Controller
 
         $request->session()->put('bulk_archive_undo', $ids->all());
 
-        return back()->with('success', "Archivadas {$ids->count()} tareas.");
+        return back()->with('success', __('today.flash.archived_count', ['count' => $ids->count()]));
     }
 
     /**
@@ -59,7 +59,7 @@ class ArchiveBulkController extends Controller
             $request->session()->forget('bulk_archive_undo');
         }
 
-        return back()->with('success', 'Deshecho.');
+        return back()->with('success', __('today.flash.undone'));
     }
 
     /**

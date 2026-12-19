@@ -35,7 +35,7 @@ class PlanItemService
 
         if ($target === null || $target->day_id !== $day->id) {
             throw ValidationException::withMessages([
-                'after_item_id' => 'El ítem destino debe ser del mismo día.',
+                'after_item_id' => __('today.errors.chain_same_day'),
             ]);
         }
 
@@ -45,13 +45,13 @@ class PlanItemService
         while ($cursor !== null) {
             if ($ignoreItemId !== null && $cursor->id === $ignoreItemId) {
                 throw ValidationException::withMessages([
-                    'after_item_id' => 'La cadena no puede contener ciclos.',
+                    'after_item_id' => __('today.errors.chain_cycle'),
                 ]);
             }
 
             if (isset($visited[$cursor->id]) || count($visited) >= 10) {
                 throw ValidationException::withMessages([
-                    'after_item_id' => 'La cadena no puede contener ciclos.',
+                    'after_item_id' => __('today.errors.chain_cycle'),
                 ]);
             }
 
@@ -73,7 +73,7 @@ class PlanItemService
 
         if ($rule === null) {
             throw ValidationException::withMessages([
-                'apply_to_rule' => 'Solo las ocurrencias de una regla se pueden aplicar a la regla.',
+                'apply_to_rule' => __('today.errors.apply_only_rule_occurrence'),
             ]);
         }
 
@@ -83,7 +83,7 @@ class PlanItemService
         // rechaza antes de escribir para no fallar en Postgres con un 500.
         if (mb_strlen((string) $title) > 160) {
             throw ValidationException::withMessages([
-                'apply_to_rule' => 'El título de una regla no puede superar los 160 caracteres.',
+                'apply_to_rule' => __('today.errors.title_too_long'),
             ]);
         }
 
@@ -105,7 +105,7 @@ class PlanItemService
 
                 if ($target?->rule_id === null) {
                     throw ValidationException::withMessages([
-                        'apply_to_rule' => 'La cadena debe apuntar a otra ocurrencia de regla.',
+                        'apply_to_rule' => __('today.errors.chain_rule_occurrence'),
                     ]);
                 }
 
@@ -229,7 +229,7 @@ class PlanItemService
 
         if ($dayChanged && $item->rule_id !== null) {
             throw ValidationException::withMessages([
-                'date' => self::RULE_CROSS_DAY_MESSAGE,
+                'date' => __('today.errors.rule_cross_day'),
             ]);
         }
 

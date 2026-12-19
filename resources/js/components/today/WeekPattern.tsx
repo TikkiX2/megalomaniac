@@ -3,8 +3,9 @@ import { ChevronDown, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { csrfHeaders } from '@/lib/csrf';
 import { firstErrorMessage } from '@/lib/first-error-message';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanRule, WeekdayPattern } from '@/types/today';
-import { ANCHOR_LABELS } from './DayItemRow';
+import { anchorLabel } from './DayItemRow';
 import PlanRuleDialog from './PlanRuleDialog';
 import WeekRuleCard from './week/WeekRuleCard';
 
@@ -38,6 +39,7 @@ const jsonHeaders = () => ({
  * generadas no se tocan (eliminar desactiva la regla).
  */
 export default function WeekPattern({ weekdays, rules }: Props) {
+    const { t, locale } = useTranslation();
     const [dialog, setDialog] = useState<{
         weekday: number;
         rule: PlanRule | null;
@@ -74,7 +76,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                 setError(
                     await firstErrorMessage(
                         response,
-                        'No se pudo guardar la regla. Probá de nuevo.',
+                        t('today.weekPattern.saveError'),
                     ),
                 );
 
@@ -83,7 +85,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
 
             reload();
         } catch {
-            setError('No se pudo guardar la regla. Probá de nuevo.');
+            setError(t('today.weekPattern.saveError'));
         } finally {
             setBusyRuleId(null);
         }
@@ -101,7 +103,9 @@ export default function WeekPattern({ weekdays, rules }: Props) {
     const deactivate = (rule: PlanRule) => {
         if (
             !window.confirm(
-                `¿Desactivar "${rule.title}"? Deja de repetirse; las ocurrencias ya generadas se conservan.`,
+                t('today.weekPattern.deactivateConfirm', {
+                    title: rule.title,
+                }),
             )
         ) {
             return;
@@ -123,11 +127,11 @@ export default function WeekPattern({ weekdays, rules }: Props) {
             );
 
             return target
-                ? `después de ${target.title}`
-                : 'después de otra regla';
+                ? t('today.rule.afterTitle', { title: target.title })
+                : t('today.rule.afterAnother');
         }
 
-        return ANCHOR_LABELS[rule.anchor] ?? rule.anchor;
+        return anchorLabel(rule.anchor, t);
     };
 
     const toggleDay = (weekday: number) => {
@@ -152,11 +156,10 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                     id="week-template-title"
                     className="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
                 >
-                    Plantilla semanal
+                    {t('today.weekPattern.title')}
                 </h2>
                 <p className="text-[10px] text-muted-foreground">
-                    Se repite cada semana. Editar acá no toca los ítems ya
-                    generados.
+                    {t('today.weekPattern.description')}
                 </p>
             </div>
 
@@ -173,7 +176,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                     <button
                         type="button"
                         onClick={() => setError(null)}
-                        aria-label="Descartar el error de la plantilla"
+                        aria-label={t('today.weekPattern.dismissErrorAria')}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -183,7 +186,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
 
             <div
                 role="region"
-                aria-label="Columnas de la plantilla"
+                aria-label={t('today.weekPattern.columnsAria')}
                 tabIndex={0}
                 className="min-w-0 overflow-x-auto pb-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
@@ -192,6 +195,10 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                         const panelId = `week-template-day-${day.weekday}`;
                         const headingId = `${panelId}-title`;
                         const open = openDays.includes(day.weekday);
+                        const dayLabel =
+                            locale === 'es'
+                                ? day.label.toLowerCase()
+                                : day.label;
 
                         return (
                             <section
@@ -209,10 +216,17 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                                             {day.label}
                                         </h3>
                                         <span className="shrink-0 text-[10px] font-bold text-muted-foreground tabular-nums md:hidden">
-                                            {day.rules.length}{' '}
                                             {day.rules.length === 1
-                                                ? 'regla'
-                                                : 'reglas'}
+                                                ? t(
+                                                      'today.weekPattern.ruleCountOne',
+                                                  )
+                                                : t(
+                                                      'today.weekPattern.ruleCountMany',
+                                                      {
+                                                          count: day.rules
+                                                              .length,
+                                                      },
+                                                  )}
                                         </span>
                                     </div>
 
@@ -225,14 +239,17 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                                                     rule: null,
                                                 })
                                             }
-                                            aria-label={`Agregar regla al ${day.label.toLowerCase()}`}
+                                            aria-label={t(
+                                                'today.weekPattern.addRuleAria',
+                                                { day: dayLabel },
+                                            )}
                                             className={ADD_CLASS}
                                         >
                                             <Plus
                                                 className="h-3 w-3"
                                                 aria-hidden="true"
                                             />
-                                            Regla
+                                            {t('today.weekPattern.rule')}
                                         </button>
                                         <button
                                             type="button"
@@ -241,7 +258,12 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                                             }
                                             aria-expanded={open}
                                             aria-controls={panelId}
-                                            aria-label={`${open ? 'Ocultar' : 'Ver'} las reglas del ${day.label.toLowerCase()}`}
+                                            aria-label={t(
+                                                open
+                                                    ? 'today.weekPattern.hideRulesAria'
+                                                    : 'today.weekPattern.showRulesAria',
+                                                { day: dayLabel },
+                                            )}
                                             className={CHEVRON_CLASS}
                                         >
                                             <ChevronDown
@@ -262,7 +284,7 @@ export default function WeekPattern({ weekdays, rules }: Props) {
                                 >
                                     {day.rules.length === 0 ? (
                                         <p className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border/70 px-2 py-3 text-center text-[10px] font-bold text-muted-foreground">
-                                            Sin reglas
+                                            {t('today.weekPattern.noRules')}
                                         </p>
                                     ) : (
                                         day.rules.map((rule) => (

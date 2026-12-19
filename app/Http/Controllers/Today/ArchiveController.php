@@ -27,6 +27,6 @@ class ArchiveController extends Controller
         $data = $request->validate(['ids' => ['required', 'array'], 'ids.*' => ['integer']]);
         ProjectTask::where('user_id', $request->user()->id)->whereIn('id', $data['ids'])->update(['archived_at' => null]);
 
-        return back()->with('success', 'Restauradas.');
+        return back()->with('success', __('today.flash.restored'));
     }
 }

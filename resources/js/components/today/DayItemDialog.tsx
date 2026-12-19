@@ -1,6 +1,13 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -12,21 +19,41 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { csrfHeaders } from '@/lib/csrf';
-import type { MediaOption, PlanItem, PlanItemKind, TaskSearchResult } from '@/types/today';
-import { ANCHOR_LABELS, ANCHOR_ORDER, formatMediaProgress } from './DayItemRow';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
+import type {
+    MediaOption,
+    PlanItem,
+    PlanItemKind,
+    TaskSearchResult,
+} from '@/types/today';
+import { ANCHOR_ORDER, anchorLabel, formatMediaProgress } from './DayItemRow';
 
-const KIND_OPTIONS: { value: PlanItemKind; label: string }[] = [
-    { value: 'obligation', label: 'Obligación' },
-    { value: 'task', label: 'Tarea' },
-    { value: 'media', label: 'Media' },
+const KIND_OPTIONS: { value: PlanItemKind; labelKey: TranslationKey }[] = [
+    { value: 'obligation', labelKey: 'today.kind.obligation' },
+    { value: 'task', labelKey: 'today.kind.task' },
+    { value: 'media', labelKey: 'today.kind.media' },
 ];
 
-const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const WEEKDAY_KEYS: TranslationKey[] = [
+    'today.weekday.sunday',
+    'today.weekday.monday',
+    'today.weekday.tuesday',
+    'today.weekday.wednesday',
+    'today.weekday.thursday',
+    'today.weekday.friday',
+    'today.weekday.saturday',
+];
 
-const FIELD_LABEL_CLASS = 'text-[10px] font-black uppercase tracking-widest text-muted-foreground';
+const FIELD_LABEL_CLASS =
+    'text-[10px] font-black uppercase tracking-widest text-muted-foreground';
 
 /** Se evalúa en cada request: la cookie XSRF rota en cada respuesta. */
-const jsonHeaders = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', ...csrfHeaders() });
+const jsonHeaders = () => ({
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...csrfHeaders(),
+});
 
 interface Props {
     open: boolean;
@@ -59,18 +86,33 @@ export default function DayItemDialog({
     initialTask = null,
     reloadOnly = ['day'],
 }: Props) {
+    const { t, locale } = useTranslation();
     const isEdit = item !== null;
     const [kind, setKind] = useState<PlanItemKind>(item?.kind ?? initialKind);
     const [title, setTitle] = useState(item?.title ?? '');
     const [task, setTask] = useState<TaskSearchResult | null>(
-        item?.task ? { id: item.task.id, title: item.task.title, project: item.project } : initialTask,
+        item?.task
+            ? {
+                  id: item.task.id,
+                  title: item.task.title,
+                  project: item.project,
+              }
+            : initialTask,
     );
     const [media, setMedia] = useState<MediaOption | null>(item?.media ?? null);
     const [trigger, setTrigger] = useState(
-        item?.after_item_id ? `after:${item.after_item_id}` : `anchor:${item?.anchor ?? initialAnchor}`,
+        item?.after_item_id
+            ? `after:${item.after_item_id}`
+            : `anchor:${item?.anchor ?? initialAnchor}`,
     );
-    const [startTime, setStartTime] = useState(item?.start_time?.slice(0, 5) ?? '');
-    const [duration, setDuration] = useState(item?.duration_min !== null && item?.duration_min !== undefined ? String(item.duration_min) : '');
+    const [startTime, setStartTime] = useState(
+        item?.start_time?.slice(0, 5) ?? '',
+    );
+    const [duration, setDuration] = useState(
+        item?.duration_min !== null && item?.duration_min !== undefined
+            ? String(item.duration_min)
+            : '',
+    );
     const [applyToRule, setApplyToRule] = useState(false);
     const [query, setQuery] = useState('');
     const [taskResults, setTaskResults] = useState<TaskSearchResult[]>([]);
@@ -88,9 +130,12 @@ export default function DayItemDialog({
         let ignore = false;
         const timer = setTimeout(async () => {
             const path = kind === 'task' ? '/today/tasks' : '/today/media';
-            const res = await fetch(`${path}?q=${encodeURIComponent(query.trim())}`, {
-                headers: { Accept: 'application/json', ...csrfHeaders() },
-            });
+            const res = await fetch(
+                `${path}?q=${encodeURIComponent(query.trim())}`,
+                {
+                    headers: { Accept: 'application/json', ...csrfHeaders() },
+                },
+            );
 
             if (!res.ok || ignore) {
                 return;
@@ -105,7 +150,9 @@ export default function DayItemDialog({
             if (kind === 'task') {
                 setTaskResults(payload as TaskSearchResult[]);
             } else {
-                setMediaResults((payload as { data: MediaOption[] }).data ?? []);
+                setMediaResults(
+                    (payload as { data: MediaOption[] }).data ?? [],
+                );
             }
         }, 250);
 
@@ -121,7 +168,10 @@ export default function DayItemDialog({
         while (queue.length > 0) {
             const parentId = queue.shift() as number;
             items.forEach((candidate) => {
-                if (candidate.after_item_id === parentId && !descendants.has(candidate.id)) {
+                if (
+                    candidate.after_item_id === parentId &&
+                    !descendants.has(candidate.id)
+                ) {
                     descendants.add(candidate.id);
                     queue.push(candidate.id);
                 }
@@ -129,17 +179,38 @@ export default function DayItemDialog({
         }
     }
 
-    const chainOptions = items.filter((candidate) => candidate.id !== item?.id && !descendants.has(candidate.id));
-    const chainTarget =
-        trigger.startsWith('after:')
-            ? (items.find((candidate) => candidate.id === Number(trigger.slice('after:'.length))) ?? null)
-            : null;
-    const canApplyToRule = item !== null && item.rule_id !== null && (chainTarget === null || chainTarget.rule_id !== null);
-    const weekdayLabel = WEEKDAYS[new Date(`${date}T00:00:00`).getDay()] ?? '';
+    const chainOptions = items.filter(
+        (candidate) =>
+            candidate.id !== item?.id && !descendants.has(candidate.id),
+    );
+    const chainTarget = trigger.startsWith('after:')
+        ? (items.find(
+              (candidate) =>
+                  candidate.id === Number(trigger.slice('after:'.length)),
+          ) ?? null)
+        : null;
+    const canApplyToRule =
+        item !== null &&
+        item.rule_id !== null &&
+        (chainTarget === null || chainTarget.rule_id !== null);
+    const weekdayLabel = t(
+        WEEKDAY_KEYS[new Date(`${date}T00:00:00`).getDay()] ??
+            'today.weekday.sunday',
+    );
 
     const durationNumber = duration === '' ? null : Number(duration);
-    const validDuration = durationNumber === null || (Number.isInteger(durationNumber) && durationNumber >= 1 && durationNumber <= 1440);
-    const hasTarget = isEdit ? title.trim() !== '' : kind === 'obligation' ? title.trim() !== '' : kind === 'task' ? task !== null : media !== null;
+    const validDuration =
+        durationNumber === null ||
+        (Number.isInteger(durationNumber) &&
+            durationNumber >= 1 &&
+            durationNumber <= 1440);
+    const hasTarget = isEdit
+        ? title.trim() !== ''
+        : kind === 'obligation'
+          ? title.trim() !== ''
+          : kind === 'task'
+            ? task !== null
+            : media !== null;
     const canSubmit = !saving && validDuration && hasTarget;
 
     const submit = async () => {
@@ -192,20 +263,29 @@ export default function DayItemDialog({
             body.apply_to_rule = true;
         }
 
-        const res = await fetch(item !== null ? `/today/items/${item.id}` : '/today/items', {
-            method: item !== null ? 'PATCH' : 'POST',
-            headers: jsonHeaders(),
-            body: JSON.stringify(body),
-            redirect: 'manual',
-        });
+        const res = await fetch(
+            item !== null ? `/today/items/${item.id}` : '/today/items',
+            {
+                method: item !== null ? 'PATCH' : 'POST',
+                headers: jsonHeaders(),
+                body: JSON.stringify(body),
+                redirect: 'manual',
+            },
+        );
 
         if (res.status >= 400) {
             const payload = (await res.json().catch(() => null)) as {
                 message?: string;
                 errors?: Record<string, string[]>;
             } | null;
-            const firstError = payload?.errors ? Object.values(payload.errors)[0]?.[0] : undefined;
-            setError(firstError ?? payload?.message ?? 'No se pudo guardar.');
+            const firstError = payload?.errors
+                ? Object.values(payload.errors)[0]?.[0]
+                : undefined;
+            setError(
+                firstError ??
+                    payload?.message ??
+                    t('today.itemDialog.saveError'),
+            );
             setSaving(false);
             return;
         }
@@ -219,31 +299,45 @@ export default function DayItemDialog({
 
     const selectedTask = task && (
         <div className="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{task.title}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">
+                {task.title}
+            </span>
             {task.project && (
-                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-muted-foreground">{task.project.name}</span>
+                <span className="shrink-0 text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+                    {task.project.name}
+                </span>
             )}
             <button
                 type="button"
                 onClick={() => setTask(null)}
                 className="-my-2 flex h-11 shrink-0 items-center px-2 text-xs font-bold text-muted-foreground hover:text-foreground"
             >
-                Quitar
+                {t('today.common.remove')}
             </button>
         </div>
     );
 
     const selectedMedia = media && (
         <div className="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
-            {media.cover_url && <img src={media.cover_url} alt="" className="h-10 w-8 shrink-0 rounded object-cover" />}
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{media.title}</span>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatMediaProgress(media)}</span>
+            {media.cover_url && (
+                <img
+                    src={media.cover_url}
+                    alt=""
+                    className="h-10 w-8 shrink-0 rounded object-cover"
+                />
+            )}
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">
+                {media.title}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {formatMediaProgress(media, t)}
+            </span>
             <button
                 type="button"
                 onClick={() => setMedia(null)}
                 className="-my-2 flex h-11 shrink-0 items-center px-2 text-xs font-bold text-muted-foreground hover:text-foreground"
             >
-                Quitar
+                {t('today.common.remove')}
             </button>
         </div>
     );
@@ -253,17 +347,27 @@ export default function DayItemDialog({
             <DialogContent className="border-border bg-card">
                 <DialogHeader>
                     <DialogTitle className="text-base font-black text-foreground">
-                        {isEdit ? 'Editar ítem' : 'Agregar al día'}
+                        {isEdit
+                            ? t('today.itemDialog.editTitle')
+                            : t('today.itemDialog.addTitle')}
                     </DialogTitle>
                     <DialogDescription className="sr-only">
-                        {isEdit ? 'Editar el ítem de hoy o de toda la regla semanal.' : 'Agregar una obligación, tarea o media al día.'}
+                        {isEdit
+                            ? t('today.itemDialog.editDescription')
+                            : t('today.itemDialog.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                        <span className={FIELD_LABEL_CLASS}>Tipo</span>
-                        <div className="flex gap-2" role="group" aria-label="Tipo de ítem">
+                        <span className={FIELD_LABEL_CLASS}>
+                            {t('today.common.kind')}
+                        </span>
+                        <div
+                            className="flex gap-2"
+                            role="group"
+                            aria-label={t('today.itemDialog.kindAria')}
+                        >
                             {KIND_OPTIONS.map((option) => (
                                 <button
                                     key={option.value}
@@ -280,7 +384,7 @@ export default function DayItemDialog({
                                             : 'border-border bg-background text-muted-foreground hover:border-primary/60 hover:text-foreground'
                                     }`}
                                 >
-                                    {option.label}
+                                    {t(option.labelKey)}
                                 </button>
                             ))}
                         </div>
@@ -288,11 +392,15 @@ export default function DayItemDialog({
 
                     {kind === 'obligation' && (
                         <label className="flex flex-col gap-1.5">
-                            <span className={FIELD_LABEL_CLASS}>Título</span>
+                            <span className={FIELD_LABEL_CLASS}>
+                                {t('today.common.title')}
+                            </span>
                             <Input
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                placeholder="¿Qué hay que hacer?"
+                                placeholder={t(
+                                    'today.itemDialog.titlePlaceholder',
+                                )}
                                 autoFocus
                                 className="h-11 border-border bg-background"
                             />
@@ -301,7 +409,9 @@ export default function DayItemDialog({
 
                     {isEdit && kind !== 'obligation' && (
                         <label className="flex flex-col gap-1.5">
-                            <span className={FIELD_LABEL_CLASS}>Título</span>
+                            <span className={FIELD_LABEL_CLASS}>
+                                {t('today.common.title')}
+                            </span>
                             <Input
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
@@ -312,21 +422,32 @@ export default function DayItemDialog({
 
                     {searching && kind === 'task' && (
                         <div className="flex flex-col gap-2">
-                            <label htmlFor="day-item-task-search" className={FIELD_LABEL_CLASS}>
-                                Tarea
+                            <label
+                                htmlFor="day-item-task-search"
+                                className={FIELD_LABEL_CLASS}
+                            >
+                                {t('today.kind.task')}
                             </label>
                             {selectedTask}
                             <Input
                                 id="day-item-task-search"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Buscar tareas…"
+                                placeholder={t(
+                                    'today.itemDialog.searchTasksPlaceholder',
+                                )}
                                 className="h-11 border-border bg-background"
                             />
                             <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
                                 {taskResults.length === 0 ? (
                                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                                        {query.trim() === '' ? 'No hay tareas pendientes para vincular.' : 'Sin tareas que coincidan.'}
+                                        {query.trim() === ''
+                                            ? t(
+                                                  'today.itemDialog.noTasksToLink',
+                                              )
+                                            : t(
+                                                  'today.itemDialog.noMatchingTasks',
+                                              )}
                                     </p>
                                 ) : (
                                     taskResults.map((result) => (
@@ -338,12 +459,16 @@ export default function DayItemDialog({
                                                 setQuery('');
                                             }}
                                             className={`flex h-11 w-full items-center gap-2 px-3 text-left transition hover:bg-background ${
-                                                task?.id === result.id ? 'bg-primary/10' : ''
+                                                task?.id === result.id
+                                                    ? 'bg-primary/10'
+                                                    : ''
                                             }`}
                                         >
-                                            <span className="min-w-0 flex-1 truncate text-sm text-foreground">{result.title}</span>
+                                            <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+                                                {result.title}
+                                            </span>
                                             {result.project && (
-                                                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                                <span className="shrink-0 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                                                     {result.project.name}
                                                 </span>
                                             )}
@@ -356,21 +481,32 @@ export default function DayItemDialog({
 
                     {searching && kind === 'media' && (
                         <div className="flex flex-col gap-2">
-                            <label htmlFor="day-item-media-search" className={FIELD_LABEL_CLASS}>
-                                Obra
+                            <label
+                                htmlFor="day-item-media-search"
+                                className={FIELD_LABEL_CLASS}
+                            >
+                                {t('today.itemDialog.work')}
                             </label>
                             {selectedMedia}
                             <Input
                                 id="day-item-media-search"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Buscar en la biblioteca…"
+                                placeholder={t(
+                                    'today.itemDialog.searchLibraryPlaceholder',
+                                )}
                                 className="h-11 border-border bg-background"
                             />
                             <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
                                 {mediaResults.length === 0 ? (
                                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                                        {query.trim() === '' ? 'No hay obras en la biblioteca.' : 'Sin obras que coincidan.'}
+                                        {query.trim() === ''
+                                            ? t(
+                                                  'today.itemDialog.noMediaInLibrary',
+                                              )
+                                            : t(
+                                                  'today.itemDialog.noMatchingMedia',
+                                              )}
                                     </p>
                                 ) : (
                                     mediaResults.map((result) => (
@@ -382,17 +518,26 @@ export default function DayItemDialog({
                                                 setQuery('');
                                             }}
                                             className={`flex h-11 w-full items-center gap-2 px-3 text-left transition hover:bg-background ${
-                                                media?.id === result.id ? 'bg-primary/10' : ''
+                                                media?.id === result.id
+                                                    ? 'bg-primary/10'
+                                                    : ''
                                             }`}
                                         >
                                             {result.cover_url ? (
-                                                <img src={result.cover_url} alt="" loading="lazy" className="h-8 w-6 shrink-0 rounded object-cover" />
+                                                <img
+                                                    src={result.cover_url}
+                                                    alt=""
+                                                    loading="lazy"
+                                                    className="h-8 w-6 shrink-0 rounded object-cover"
+                                                />
                                             ) : (
                                                 <span className="h-8 w-6 shrink-0 rounded bg-border" />
                                             )}
-                                            <span className="min-w-0 flex-1 truncate text-sm text-foreground">{result.title}</span>
-                                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                                                {formatMediaProgress(result)}
+                                            <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+                                                {result.title}
+                                            </span>
+                                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                                                {formatMediaProgress(result, t)}
                                             </span>
                                         </button>
                                     ))
@@ -402,24 +547,38 @@ export default function DayItemDialog({
                     )}
 
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="day-item-trigger" className={FIELD_LABEL_CLASS}>
-                            Momento
+                        <label
+                            htmlFor="day-item-trigger"
+                            className={FIELD_LABEL_CLASS}
+                        >
+                            {t('today.itemDialog.moment')}
                         </label>
                         <Select value={trigger} onValueChange={setTrigger}>
-                            <SelectTrigger id="day-item-trigger" className="h-11 w-full border-border bg-background">
+                            <SelectTrigger
+                                id="day-item-trigger"
+                                className="h-11 w-full border-border bg-background"
+                            >
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                                 {ANCHOR_ORDER.map((anchor) => (
-                                    <SelectItem key={anchor} value={`anchor:${anchor}`}>
-                                        {ANCHOR_LABELS[anchor] ?? anchor}
+                                    <SelectItem
+                                        key={anchor}
+                                        value={`anchor:${anchor}`}
+                                    >
+                                        {anchorLabel(anchor, t)}
                                     </SelectItem>
                                 ))}
                                 {chainOptions.length > 0 && (
                                     <SelectGroup>
-                                        <SelectLabel>Después de…</SelectLabel>
+                                        <SelectLabel>
+                                            {t('today.trigger.after')}
+                                        </SelectLabel>
                                         {chainOptions.map((option) => (
-                                            <SelectItem key={option.id} value={`after:${option.id}`}>
+                                            <SelectItem
+                                                key={option.id}
+                                                value={`after:${option.id}`}
+                                            >
                                                 {option.title}
                                             </SelectItem>
                                         ))}
@@ -431,7 +590,9 @@ export default function DayItemDialog({
 
                     <div className="flex flex-wrap items-end gap-3">
                         <label className="flex flex-col gap-1.5">
-                            <span className={FIELD_LABEL_CLASS}>Hora</span>
+                            <span className={FIELD_LABEL_CLASS}>
+                                {t('today.common.time')}
+                            </span>
                             <Input
                                 type="time"
                                 value={startTime}
@@ -440,7 +601,9 @@ export default function DayItemDialog({
                             />
                         </label>
                         <label className="flex flex-col gap-1.5">
-                            <span className={FIELD_LABEL_CLASS}>Duración (min)</span>
+                            <span className={FIELD_LABEL_CLASS}>
+                                {t('today.common.durationMinLabel')}
+                            </span>
                             <Input
                                 type="number"
                                 min={1}
@@ -455,13 +618,27 @@ export default function DayItemDialog({
 
                     {canApplyToRule && (
                         <label className="flex h-11 items-center gap-2 text-sm text-foreground">
-                            <input type="checkbox" checked={applyToRule} onChange={(e) => setApplyToRule(e.target.checked)} />
-                            Aplicar a todos los {weekdayLabel.toLowerCase()}
+                            <input
+                                type="checkbox"
+                                checked={applyToRule}
+                                onChange={(e) =>
+                                    setApplyToRule(e.target.checked)
+                                }
+                            />
+                            {t('today.itemDialog.applyToEvery', {
+                                weekday:
+                                    locale === 'es'
+                                        ? weekdayLabel.toLowerCase()
+                                        : weekdayLabel,
+                            })}
                         </label>
                     )}
 
                     {error && (
-                        <p role="alert" className="text-xs font-bold text-primary">
+                        <p
+                            role="alert"
+                            className="text-xs font-bold text-primary"
+                        >
                             {error}
                         </p>
                     )}
@@ -473,7 +650,7 @@ export default function DayItemDialog({
                         onClick={() => onOpenChange(false)}
                         className="h-11 rounded-lg border border-border bg-background px-4 text-xs font-black text-muted-foreground transition hover:text-foreground"
                     >
-                        Cancelar
+                        {t('common.cancel')}
                     </button>
                     <button
                         type="button"
@@ -481,7 +658,7 @@ export default function DayItemDialog({
                         disabled={!canSubmit}
                         className="h-11 rounded-lg bg-primary px-5 text-xs font-black text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
                     >
-                        {saving ? 'Guardando…' : 'Guardar'}
+                        {saving ? t('today.common.saving') : t('common.save')}
                     </button>
                 </DialogFooter>
             </DialogContent>

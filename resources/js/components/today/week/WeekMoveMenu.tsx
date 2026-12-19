@@ -1,5 +1,6 @@
 import { ArrowRightLeft } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from '@/lib/i18n';
 import type { WeekMoveResult } from './weekSchedule';
 
 export interface DayMoveOption {
@@ -47,6 +48,7 @@ export default function WeekMoveMenu({
     disabled = false,
     onMove,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [date, setDate] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -105,15 +107,15 @@ export default function WeekMoveMenu({
 
     const blockedLabel = (option: DayMoveOption): string => {
         if (currentDate !== null && option.date === currentDate) {
-            return ' (actual)';
+            return ` ${t('today.moveMenu.current')}`;
         }
 
         if (isRuleOccurrence) {
-            return ' (viene de una regla)';
+            return ` ${t('today.moveMenu.fromRule')}`;
         }
 
         if (scheduledDates.includes(option.date)) {
-            return ' (ya programada)';
+            return ` ${t('today.moveMenu.alreadyScheduled')}`;
         }
 
         return '';
@@ -133,11 +135,11 @@ export default function WeekMoveMenu({
                 disabled={disabled}
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}
-                aria-label={`Mover «${label}» a otro día`}
+                aria-label={t('today.moveMenu.moveAria', { title: label })}
                 className="flex h-11 items-center gap-1 rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:bg-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-7 2xl:px-1.5"
             >
                 <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
-                Mover a…
+                {t('today.moveMenu.moveTo')}
             </button>
 
             {open && (
@@ -145,11 +147,13 @@ export default function WeekMoveMenu({
                     id={panelId}
                     role="group"
                     data-week-move
-                    aria-label={`Mover «${label}» a otro día`}
+                    aria-label={t('today.moveMenu.moveAria', {
+                        title: label,
+                    })}
                     className="flex flex-col gap-1.5 rounded-lg border border-border bg-background/80 p-1.5 duration-150 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1"
                 >
                     <label htmlFor={selectId} className={FIELD_LABEL_CLASS}>
-                        Día
+                        {t('today.moveMenu.day')}
                     </label>
                     <select
                         id={selectId}
@@ -157,7 +161,9 @@ export default function WeekMoveMenu({
                         onChange={(event) => setDate(event.target.value)}
                         className="h-11 w-full rounded-md border border-border bg-card px-2 text-[11px] font-bold text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none 2xl:h-8 2xl:px-1.5"
                     >
-                        <option value="">Elegí un día…</option>
+                        <option value="">
+                            {t('today.moveMenu.chooseDay')}
+                        </option>
                         {options.map((option) => (
                             <option
                                 key={option.date}
@@ -186,7 +192,9 @@ export default function WeekMoveMenu({
                             disabled={date === '' || moving || disabled}
                             className="flex h-11 flex-1 items-center justify-center rounded-md bg-primary px-2 text-[10px] font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-7"
                         >
-                            {moving ? 'Moviendo…' : 'Mover'}
+                            {moving
+                                ? t('today.common.moving')
+                                : t('today.common.move')}
                         </button>
                         <button
                             type="button"
@@ -194,7 +202,7 @@ export default function WeekMoveMenu({
                             disabled={moving}
                             className="flex h-11 items-center justify-center rounded-md px-2 text-[10px] font-black text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none 2xl:h-7"
                         >
-                            Cancelar
+                            {t('common.cancel')}
                         </button>
                     </div>
                 </div>

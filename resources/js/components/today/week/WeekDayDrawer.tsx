@@ -12,16 +12,16 @@ import {
 } from '@/components/ui/sheet';
 import { csrfHeaders } from '@/lib/csrf';
 import { firstErrorMessage } from '@/lib/first-error-message';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanItem, PlanItemKind, WeekBoardDay } from '@/types/today';
 import { DAY_DIALOG_WRITE_PROPS, DAY_WRITE_PROPS } from './weekSchedule';
 
-const ADD_ACTIONS: { kind: PlanItemKind; label: string }[] = [
-    { kind: 'task', label: 'Tarea' },
-    { kind: 'obligation', label: 'Obligación' },
-    { kind: 'media', label: 'Media' },
+const ADD_ACTIONS: { kind: PlanItemKind; labelKey: TranslationKey }[] = [
+    { kind: 'task', labelKey: 'today.kind.task' },
+    { kind: 'obligation', labelKey: 'today.kind.obligation' },
+    { kind: 'media', labelKey: 'today.kind.media' },
 ];
-
-const GENERIC_ERROR = 'No se pudo guardar el cambio. Probá de nuevo.';
 
 /** Se evalúa en cada request: la cookie XSRF rota en cada respuesta. */
 const jsonHeaders = () => ({
@@ -43,6 +43,8 @@ interface Props {
  * para no perder el contexto del día elegido.
  */
 export default function WeekDayDrawer({ day, onOpenChange }: Props) {
+    const { t, locale } = useTranslation();
+    const genericError = t('today.dayDrawer.genericError');
     const [dialog, setDialog] = useState<{
         kind: PlanItemKind;
         item: PlanItem | null;
@@ -64,29 +66,37 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
     const headingRef = useRef<HTMLHeadingElement>(null);
     const returnFocusRef = useRef<HTMLElement | null>(null);
 
-    const fecha = new Date(`${day.date}T00:00:00`).toLocaleDateString('es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
+    const fecha = new Date(`${day.date}T00:00:00`).toLocaleDateString(
+        locale === 'en' ? 'en-US' : 'es-ES',
+        {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+        },
+    );
 
     // `load.items` es lo que muestra la columna (ítems + previsiones): el
     // encabezado no puede decir "0 ítems" si el tablero pinta una plantilla.
     const templateCount = day.preview.length;
     const itemCount = Math.max(0, day.load.items - templateCount);
-    const itemLabel = `${itemCount} ${itemCount === 1 ? 'ítem' : 'ítems'}`;
+    const itemLabel =
+        itemCount === 1
+            ? t('today.sequence.itemCountOne')
+            : t('today.sequence.itemCountMany', { count: itemCount });
     const countLabel =
         templateCount === 0
             ? itemLabel
-            : `${itemLabel} · ${templateCount} en plantilla`;
+            : `${itemLabel} · ${t('today.dayDrawer.inTemplate', {
+                  count: templateCount,
+              })}`;
     const emptyMessage =
         templateCount === 0
-            ? 'No hay nada planificado para este día.'
-            : `Todavía no hay ítems cargados; la plantilla ${
-                  templateCount === 1
-                      ? 'suma 1 regla'
-                      : `suma ${templateCount} reglas`
-              } para este día.`;
+            ? t('today.dayDrawer.emptyNoTemplate')
+            : templateCount === 1
+              ? t('today.dayDrawer.emptyTemplateOne')
+              : t('today.dayDrawer.emptyTemplateMany', {
+                    count: templateCount,
+                });
 
     const focusHeading = () => {
         requestAnimationFrame(() => headingRef.current?.focus());
@@ -123,7 +133,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
             });
 
             if (response.status >= 400) {
-                setError(await firstErrorMessage(response, GENERIC_ERROR));
+                setError(await firstErrorMessage(response, genericError));
                 setFailure({ url, method, body });
 
                 return false;
@@ -133,7 +143,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
 
             return true;
         } catch {
-            setError(GENERIC_ERROR);
+            setError(genericError);
             setFailure({ url, method, body });
 
             return false;
@@ -182,7 +192,12 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
     };
 
     const removeItem = (item: PlanItem) => {
-        if (inFlight.current || !window.confirm(`¿Eliminar "${item.title}"?`)) {
+        if (
+            inFlight.current ||
+            !window.confirm(
+                t('today.confirm.deleteItem', { title: item.title }),
+            )
+        ) {
             return;
         }
 
@@ -254,13 +269,15 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                         </SheetTitle>
                         {day.is_today && (
                             <span className="rounded bg-primary px-1.5 text-[9px] font-black tracking-wider text-primary-foreground uppercase">
-                                Hoy
+                                {t('today.common.today')}
                             </span>
                         )}
                     </div>
                     <SheetDescription className="text-muted-foreground">
-                        {fecha} · {countLabel}. Marcá lo hecho, salteá lo que no
-                        salió o agregá algo al día.
+                        {t('today.dayDrawer.description', {
+                            date: fecha,
+                            count: countLabel,
+                        })}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -285,7 +302,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                                     disabled={busy}
                                     className="flex h-11 shrink-0 items-center rounded-md border border-border bg-background px-2.5 text-[10px] font-black text-foreground transition hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
                                 >
-                                    Reintentar
+                                    {t('today.common.retry')}
                                 </button>
                             )}
                             <button
@@ -294,7 +311,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                                     setError(null);
                                     setFailure(null);
                                 }}
-                                aria-label="Descartar el error"
+                                aria-label={t('today.common.dismissError')}
                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground transition hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                             >
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -342,7 +359,7 @@ export default function WeekDayDrawer({ day, onOpenChange }: Props) {
                                 onClick={() => openDialog(action.kind, null)}
                                 className="flex h-11 items-center rounded-lg border border-border bg-background px-3 text-xs font-black text-foreground transition hover:border-primary/60 hover:text-primary"
                             >
-                                + {action.label}
+                                + {t(action.labelKey)}
                             </button>
                         ))}
                     </div>

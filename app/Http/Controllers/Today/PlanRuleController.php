@@ -45,7 +45,7 @@ class PlanRuleController extends Controller
             'active' => $data['active'] ?? true,
         ]);
 
-        return back()->with('success', 'Regla creada.');
+        return back()->with('success', __('today.flash.rule_created'));
     }
 
     public function update(UpdatePlanRuleRequest $request, PlanRule $rule): RedirectResponse
@@ -100,7 +100,7 @@ class PlanRuleController extends Controller
 
         $rule->update($attributes);
 
-        return back()->with('success', 'Regla actualizada.');
+        return back()->with('success', __('today.flash.rule_updated'));
     }
 
     public function destroy(Request $request, PlanRule $rule): RedirectResponse
@@ -109,7 +109,7 @@ class PlanRuleController extends Controller
 
         $rule->update(['active' => false]);
 
-        return back()->with('success', 'Regla desactivada.');
+        return back()->with('success', __('today.flash.rule_deactivated'));
     }
 
     public function toggle(Request $request, PlanRule $rule): RedirectResponse
@@ -119,7 +119,7 @@ class PlanRuleController extends Controller
         $active = ! $rule->active;
         $rule->update(['active' => $active]);
 
-        return back()->with('success', $active ? 'Regla activada.' : 'Regla desactivada.');
+        return back()->with('success', __($active ? 'today.flash.rule_activated' : 'today.flash.rule_deactivated'));
     }
 
     /**

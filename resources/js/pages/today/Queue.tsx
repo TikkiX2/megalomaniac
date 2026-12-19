@@ -26,15 +26,17 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { csrfHeaders } from '@/lib/csrf';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 
 const TYPES = ['pelicula', 'serie', 'disco', 'libro', 'juego'];
 
-const TYPE_LABELS: Record<string, string> = {
-    pelicula: 'Película',
-    serie: 'Serie',
-    disco: 'Disco',
-    libro: 'Libro',
-    juego: 'Juego',
+const TYPE_LABEL_KEYS: Record<string, TranslationKey> = {
+    pelicula: 'today.queue.type.pelicula',
+    serie: 'today.queue.type.serie',
+    disco: 'today.queue.type.disco',
+    libro: 'today.queue.type.libro',
+    juego: 'today.queue.type.juego',
 };
 
 interface QueueItem {
@@ -67,7 +69,10 @@ function SortableRow({
         transition,
         isDragging,
     } = useSortable({ id: item.id });
+    const { t } = useTranslation();
     const style = { transform: CSS.Transform.toString(transform), transition };
+    const typeKey = TYPE_LABEL_KEYS[item.type];
+    const typeLabel = typeKey ? t(typeKey) : item.type;
 
     return (
         <div
@@ -78,7 +83,7 @@ function SortableRow({
             <button
                 {...attributes}
                 {...listeners}
-                aria-label="Reordenar"
+                aria-label={t('today.queue.reorderAria')}
                 className="cursor-grab text-muted-foreground"
             >
                 <GripVertical className="h-4 w-4" />
@@ -86,14 +91,14 @@ function SortableRow({
             <span className="flex-1 truncate text-sm font-bold text-foreground">
                 {item.title}{' '}
                 <span className="text-xs font-normal text-muted-foreground">
-                    {TYPE_LABELS[item.type] ?? item.type}
+                    {typeLabel}
                 </span>
             </span>
             <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => onRemove(item.id)}
-                aria-label="Sacar"
+                aria-label={t('today.queue.removeAria')}
             >
                 <Trash className="h-4 w-4" />
             </Button>
@@ -102,7 +107,16 @@ function SortableRow({
 }
 
 export default function Queue({ items }: { items: QueueItem[] }) {
-    const [localState, setLocalState] = useState<{ source: QueueItem[]; list: QueueItem[] }>({ source: items, list: items });
+    const { t } = useTranslation();
+    const [localState, setLocalState] = useState<{
+        source: QueueItem[];
+        list: QueueItem[];
+    }>({ source: items, list: items });
+    const typeLabel = (type: string) => {
+        const key = TYPE_LABEL_KEYS[type];
+
+        return key ? t(key) : type;
+    };
     const [title, setTitle] = useState('');
     const [tipo, setTipo] = useState('pelicula');
     const [q, setQ] = useState('');
@@ -207,9 +221,11 @@ export default function Queue({ items }: { items: QueueItem[] }) {
 
     return (
         <>
-            <Head title="Cola" />
+            <Head title={t('today.common.queue')} />
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 p-4">
-                <h2 className="text-xl font-black text-foreground">Cola</h2>
+                <h2 className="text-xl font-black text-foreground">
+                    {t('today.common.queue')}
+                </h2>
 
                 {/* Buscador externo */}
                 <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center">
@@ -218,9 +234,9 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {TYPES.map((t) => (
-                                <SelectItem key={t} value={t}>
-                                    {TYPE_LABELS[t]}
+                            {TYPES.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                    {typeLabel(type)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -230,7 +246,7 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                         <Input
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
-                            placeholder="Buscar en catálogo…"
+                            placeholder={t('today.queue.searchPlaceholder')}
                             className="border-border bg-background pl-9"
                         />
                     </div>
@@ -240,17 +256,17 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                     <div className="flex flex-col gap-2">
                         {loading && (
                             <p className="text-sm text-muted-foreground">
-                                Buscando…
+                                {t('today.common.searching')}
                             </p>
                         )}
                         {!loading && searchError && (
                             <p className="text-sm text-muted-foreground">
-                                No se pudo buscar. Cargalo a mano abajo.
+                                {t('today.queue.searchError')}
                             </p>
                         )}
                         {!loading && !searchError && results.length === 0 && (
                             <p className="text-sm text-muted-foreground">
-                                Sin resultados. Cargalo a mano abajo.
+                                {t('today.queue.noResults')}
                             </p>
                         )}
                         {!loading &&
@@ -278,8 +294,7 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                                         <span className="block truncate text-xs text-muted-foreground">
                                             {[r.creator, r.year]
                                                 .filter(Boolean)
-                                                .join(' · ') ||
-                                                TYPE_LABELS[tipo]}
+                                                .join(' · ') || typeLabel(tipo)}
                                         </span>
                                     </span>
                                     <Button
@@ -287,7 +302,8 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                                         className="shrink-0 bg-primary font-bold"
                                         onClick={() => addResult(r)}
                                     >
-                                        <Plus className="h-4 w-4" /> Agregar
+                                        <Plus className="h-4 w-4" />{' '}
+                                        {t('today.common.add')}
                                     </Button>
                                 </div>
                             ))}
@@ -299,7 +315,7 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                     <Input
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Título…"
+                        placeholder={t('today.queue.titlePlaceholder')}
                         className="border-border bg-card"
                     />
                     <Button
@@ -313,13 +329,13 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                         }}
                         className="bg-primary font-bold"
                     >
-                        Agregar a mano
+                        {t('today.queue.addManual')}
                     </Button>
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                    Tipo seleccionado:{' '}
-                    <span className="font-bold">{TYPE_LABELS[tipo]}</span>
+                    {t('today.queue.selectedType')}{' '}
+                    <span className="font-bold">{typeLabel(tipo)}</span>
                 </p>
 
                 <DndContext
@@ -345,7 +361,7 @@ export default function Queue({ items }: { items: QueueItem[] }) {
                         variant="outline"
                         onClick={() => router.post('/today/queue/next')}
                     >
-                        Siguiente
+                        {t('today.queue.next')}
                     </Button>
                 )}
             </div>

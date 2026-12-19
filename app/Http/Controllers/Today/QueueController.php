@@ -92,7 +92,7 @@ class QueueController extends Controller
                 ->exists();
 
             if ($alreadyQueued) {
-                return back()->with('success', 'Ya estaba en la cola.');
+                return back()->with('success', __('today.flash.already_in_queue'));
             }
         }
 
@@ -109,7 +109,7 @@ class QueueController extends Controller
             'creator' => $data['creator'] ?? null,
         ]);
 
-        return back()->with('success', 'Agregado.');
+        return back()->with('success', __('today.flash.added'));
     }
 
     public function next(Request $request)
@@ -117,7 +117,7 @@ class QueueController extends Controller
         $first = QueueItem::where('user_id', $request->user()->id)->orderBy('position')->first();
         $first?->delete();
 
-        return back()->with('success', 'Siguiente.');
+        return back()->with('success', __('today.flash.next'));
     }
 
     public function reorder(Request $request)
@@ -127,7 +127,7 @@ class QueueController extends Controller
             QueueItem::where('user_id', $request->user()->id)->whereKey($id)->update(['position' => $i + 1]);
         }
 
-        return back()->with('success', 'Ordenado.');
+        return back()->with('success', __('today.flash.sorted'));
     }
 
     public function destroy(Request $request, QueueItem $item)
@@ -135,6 +135,6 @@ class QueueController extends Controller
         abort_if($item->user_id !== $request->user()->id, 403);
         $item->delete();
 
-        return back()->with('success', 'Sacado.');
+        return back()->with('success', __('today.flash.removed'));
     }
 }

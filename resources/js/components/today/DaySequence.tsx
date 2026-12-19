@@ -8,8 +8,9 @@ import {
     UtensilsCrossed,
     type LucideIcon,
 } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanItem } from '@/types/today';
-import DayItemRow, { ANCHOR_LABELS, ANCHOR_ORDER } from './DayItemRow';
+import DayItemRow, { ANCHOR_LABEL_KEYS, ANCHOR_ORDER } from './DayItemRow';
 import TimelineNow, { useNowMinutes } from './TimelineNow';
 
 interface Props {
@@ -73,9 +74,12 @@ export default function DaySequence({
     onMove,
     onAddAtAnchor,
     showNow = false,
-    emptyMessage = 'No hay nada planificado para hoy.',
+    emptyMessage,
 }: Props) {
+    const { t } = useTranslation();
     const nowMinutes = useNowMinutes(showNow);
+    const resolvedEmptyMessage =
+        emptyMessage ?? t('today.sequence.emptyDefault');
 
     const existingIds = new Set(items.map((item) => item.id));
     const childrenByParent = new Map<number, PlanItem[]>();
@@ -202,14 +206,15 @@ export default function DaySequence({
         <div className="flex flex-col gap-3">
             {items.length === 0 && (
                 <p className="rounded-lg border border-dashed border-border bg-background/40 px-3 py-2 text-xs font-bold text-muted-foreground">
-                    {emptyMessage} Sumá algo en el momento que corresponda.
+                    {resolvedEmptyMessage} {t('today.sequence.emptySuffix')}
                 </p>
             )}
 
             <div className="flex flex-col gap-4">
                 {sections.map(({ anchor, roots: groupRoots }, index) => {
                     const Icon = ANCHOR_ICONS[anchor] ?? CircleDashed;
-                    const label = ANCHOR_LABELS[anchor] ?? anchor;
+                    const labelKey = ANCHOR_LABEL_KEYS[anchor];
+                    const label = labelKey ? t(labelKey) : anchor;
                     const count = groupRoots.reduce(
                         (sum, root) => sum + countSubtree(root),
                         0,
@@ -244,8 +249,13 @@ export default function DaySequence({
                                         </span>
                                         <span className="sr-only">
                                             {count === 1
-                                                ? '1 ítem'
-                                                : `${count} ítems`}
+                                                ? t(
+                                                      'today.sequence.itemCountOne',
+                                                  )
+                                                : t(
+                                                      'today.sequence.itemCountMany',
+                                                      { count },
+                                                  )}
                                         </span>
                                     </>
                                 )}
@@ -260,14 +270,19 @@ export default function DaySequence({
                                     <button
                                         type="button"
                                         onClick={() => onAddAtAnchor(anchor)}
-                                        aria-label={`Agregar a ${label}`}
+                                        aria-label={t(
+                                            'today.sequence.addAtAnchor',
+                                            {
+                                                anchor: label,
+                                            },
+                                        )}
                                         className={EMPTY_ADD_CLASS}
                                     >
                                         <Plus
                                             className="h-3.5 w-3.5"
                                             aria-hidden="true"
                                         />
-                                        Agregar
+                                        {t('today.common.add')}
                                     </button>
                                 ) : (
                                     <>
@@ -279,14 +294,17 @@ export default function DaySequence({
                                             onClick={() =>
                                                 onAddAtAnchor(anchor)
                                             }
-                                            aria-label={`Agregar a ${label}`}
+                                            aria-label={t(
+                                                'today.sequence.addAtAnchor',
+                                                { anchor: label },
+                                            )}
                                             className={ADD_CLASS}
                                         >
                                             <Plus
                                                 className="h-3 w-3"
                                                 aria-hidden="true"
                                             />
-                                            Agregar
+                                            {t('today.common.add')}
                                         </button>
                                     </>
                                 )}

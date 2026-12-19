@@ -18,16 +18,30 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanItem, PlanItemMedia } from '@/types/today';
 
-export const ANCHOR_LABELS: Record<string, string> = {
-    wake_up: 'al levantarme',
-    after_meal: 'después de comer',
-    after_gym: 'después del gimnasio',
-    after_shower: 'después de bañarme',
-    before_sleep: 'antes de dormir',
-    no_anchor: 'Sin momento',
+type Translate = (
+    key: TranslationKey,
+    replacements?: TranslationReplacements,
+) => string;
+
+export const ANCHOR_LABEL_KEYS: Record<string, TranslationKey> = {
+    wake_up: 'today.anchor.wake_up',
+    after_meal: 'today.anchor.after_meal',
+    after_gym: 'today.anchor.after_gym',
+    after_shower: 'today.anchor.after_shower',
+    before_sleep: 'today.anchor.before_sleep',
+    no_anchor: 'today.anchor.no_anchor',
 };
+
+/** Traduce el ancla conocida; si llega un valor nuevo, lo deja tal cual. */
+export function anchorLabel(anchor: string, t: Translate): string {
+    const key = ANCHOR_LABEL_KEYS[anchor];
+
+    return key ? t(key) : anchor;
+}
 
 /** Orden de los momentos del día en la secuencia. */
 export const ANCHOR_ORDER = [
@@ -39,13 +53,13 @@ export const ANCHOR_ORDER = [
     'no_anchor',
 ];
 
-const PROGRESS_UNIT_LABELS: Record<string, string> = {
-    views: 'vistas',
-    tracks: 'pistas',
-    pages: 'páginas',
-    chapters: 'capítulos',
-    episodes: 'episodios',
-    hours: 'horas',
+const PROGRESS_UNIT_KEYS: Record<string, TranslationKey> = {
+    views: 'today.progress.views',
+    tracks: 'today.progress.tracks',
+    pages: 'today.progress.pages',
+    chapters: 'today.progress.chapters',
+    episodes: 'today.progress.episodes',
+    hours: 'today.progress.hours',
 };
 
 const MENU_ITEM_CLASS = 'gap-2 px-2 py-1.5 text-xs font-bold';
@@ -57,9 +71,15 @@ export function formatMediaProgress(
         PlanItemMedia,
         'progress_current' | 'progress_total' | 'progress_unit'
     >,
+    t: Translate,
 ): string {
+    const unitKey = media.progress_unit
+        ? PROGRESS_UNIT_KEYS[media.progress_unit]
+        : undefined;
     const unit = media.progress_unit
-        ? (PROGRESS_UNIT_LABELS[media.progress_unit] ?? media.progress_unit)
+        ? unitKey
+            ? t(unitKey)
+            : media.progress_unit
         : '';
     const total = media.progress_total;
 
@@ -115,6 +135,7 @@ export default function DayItemRow({
     onDelete,
     onMove,
 }: Props) {
+    const { t } = useTranslation();
     const isDone = item.state === 'done';
     const isReleased = item.state === 'released';
     const [noteOpen, setNoteOpen] = useState(false);
@@ -125,7 +146,7 @@ export default function DayItemRow({
         setNoteOpen(false);
     };
 
-    const progress = item.media ? formatMediaProgress(item.media) : '';
+    const progress = item.media ? formatMediaProgress(item.media, t) : '';
     const percent = item.media ? mediaPercent(item.media) : null;
 
     const cardClass = [
@@ -146,10 +167,14 @@ export default function DayItemRow({
                 aria-pressed={isDone}
                 aria-label={
                     isDone
-                        ? `Marcar «${item.title}» como pendiente`
-                        : `Marcar «${item.title}» como hecho`
+                        ? t('today.row.markPendingAria', { title: item.title })
+                        : t('today.row.markDoneAria', { title: item.title })
                 }
-                title={isDone ? 'Marcar pendiente' : 'Marcar hecho'}
+                title={
+                    isDone
+                        ? t('today.row.markPending')
+                        : t('today.row.markDone')
+                }
                 className="-m-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed motion-reduce:transition-none"
             >
                 <span
@@ -211,11 +236,15 @@ export default function DayItemRow({
                             </span>
                         )}
                         {item.duration_min !== null && (
-                            <span>{item.duration_min} min</span>
+                            <span>
+                                {t('today.common.durationMin', {
+                                    count: item.duration_min,
+                                })}
+                            </span>
                         )}
                         {isReleased && (
                             <span className="text-[10px] font-black tracking-wider uppercase">
-                                Saltado
+                                {t('today.row.skipped')}
                             </span>
                         )}
                     </div>
@@ -226,7 +255,10 @@ export default function DayItemRow({
                         {percent !== null && (
                             <Progress
                                 value={percent}
-                                aria-label={`Progreso de «${item.title}»: ${percent}%`}
+                                aria-label={t('today.row.progressAria', {
+                                    title: item.title,
+                                    percent,
+                                })}
                                 className="h-1 w-20 shrink-0 bg-border"
                             />
                         )}
@@ -242,7 +274,7 @@ export default function DayItemRow({
                         onClick={() => setNoteOpen(true)}
                         className="w-fit rounded text-left text-xs font-bold text-muted-foreground underline-offset-2 transition hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
-                        Agregar nota
+                        {t('today.row.addNote')}
                     </button>
                 )}
 
@@ -260,8 +292,8 @@ export default function DayItemRow({
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveNote();
                             }}
-                            placeholder="¿cómo te sentiste?"
-                            aria-label="Nota de cierre"
+                            placeholder={t('today.row.notePlaceholder')}
+                            aria-label={t('today.row.closingNoteAria')}
                             autoFocus
                             className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         />
@@ -270,7 +302,7 @@ export default function DayItemRow({
                             onClick={saveNote}
                             className="h-11 rounded-lg bg-primary px-4 text-xs font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
-                            Guardar
+                            {t('common.save')}
                         </button>
                     </div>
                 )}
@@ -289,7 +321,9 @@ export default function DayItemRow({
                 <DropdownMenuTrigger asChild>
                     <button
                         type="button"
-                        aria-label={`Acciones de «${item.title}»`}
+                        aria-label={t('today.row.actionsAria', {
+                            title: item.title,
+                        })}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                     >
                         <MoreHorizontal className="size-4" aria-hidden="true" />
@@ -307,7 +341,7 @@ export default function DayItemRow({
                             className={MENU_ICON_CLASS}
                             aria-hidden="true"
                         />
-                        Editar
+                        {t('common.edit')}
                     </DropdownMenuItem>
 
                     {isReleased ? (
@@ -319,7 +353,7 @@ export default function DayItemRow({
                                 className={MENU_ICON_CLASS}
                                 aria-hidden="true"
                             />
-                            Restaurar
+                            {t('today.common.restore')}
                         </DropdownMenuItem>
                     ) : (
                         !isDone && (
@@ -331,7 +365,7 @@ export default function DayItemRow({
                                     className={MENU_ICON_CLASS}
                                     aria-hidden="true"
                                 />
-                                Saltear
+                                {t('today.row.skip')}
                             </DropdownMenuItem>
                         )
                     )}
@@ -344,7 +378,7 @@ export default function DayItemRow({
                             className={MENU_ICON_CLASS}
                             aria-hidden="true"
                         />
-                        Subir
+                        {t('today.row.moveUp')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         className={MENU_ITEM_CLASS}
@@ -354,7 +388,7 @@ export default function DayItemRow({
                             className={MENU_ICON_CLASS}
                             aria-hidden="true"
                         />
-                        Bajar
+                        {t('today.row.moveDown')}
                     </DropdownMenuItem>
 
                     {item.rule_id === null ? (
@@ -368,7 +402,7 @@ export default function DayItemRow({
                                     className={MENU_ICON_CLASS}
                                     aria-hidden="true"
                                 />
-                                Eliminar
+                                {t('common.delete')}
                             </DropdownMenuItem>
                         </>
                     ) : (
@@ -378,7 +412,7 @@ export default function DayItemRow({
                                 disabled
                                 className="px-2 py-1.5 text-[10px] leading-snug font-bold whitespace-normal text-muted-foreground"
                             >
-                                Viene de una regla: no se puede eliminar.
+                                {t('today.row.ruleDeleteBlocked')}
                             </DropdownMenuItem>
                         </>
                     )}

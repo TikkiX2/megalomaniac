@@ -39,12 +39,12 @@ class ScheduleDayItemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'date.required' => 'La fecha destino es obligatoria.',
-            'date.date_format' => 'La fecha destino debe tener el formato AAAA-MM-DD.',
-            'anchor.required' => 'El momento del día es obligatorio.',
-            'anchor.in' => 'El momento del día elegido no es válido.',
-            'position.integer' => 'La posición debe ser un número entero.',
-            'position.min' => 'La posición no puede ser negativa.',
+            'date.required' => __('today.validation.schedule.date_required'),
+            'date.date_format' => __('today.validation.schedule.date_date_format'),
+            'anchor.required' => __('today.validation.schedule.anchor_required'),
+            'anchor.in' => __('today.validation.anchor_in'),
+            'position.integer' => __('today.validation.position_integer'),
+            'position.min' => __('today.validation.position_min'),
         ];
     }
 }

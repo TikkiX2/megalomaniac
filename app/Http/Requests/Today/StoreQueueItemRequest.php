@@ -28,7 +28,7 @@ class StoreQueueItemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.in' => 'Tipo inválido.',
+            'type.in' => __('today.validation.queue.type_in'),
         ];
     }
 }
