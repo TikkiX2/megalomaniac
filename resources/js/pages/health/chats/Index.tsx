@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Calendar, MessageCircle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import ChatController from '@/actions/App/Http/Controllers/Ai/ChatController';
+import type { Translator } from '@/components/health/labels';
 import EmptyState from '@/components/integrations/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useTranslation } from '@/lib/i18n';
 import health from '@/routes/health';
 import type { ChatThread } from '@/types/chat';
 
@@ -26,29 +28,38 @@ interface HealthChatIndexProps {
     };
 }
 
-function formatDateTime(value: string | null | undefined): string {
+function formatDateTime(
+    value: string | null | undefined,
+    intlLocale: string,
+): string {
     if (!value) return '—';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
-    return date.toLocaleString('es-AR', {
+    return date.toLocaleString(intlLocale, {
         dateStyle: 'short',
         timeStyle: 'short',
     });
 }
 
-function contextLabel(thread: ChatThread): string {
+function contextLabel(thread: ChatThread, t: Translator): string {
     if (thread.context_label) return thread.context_label;
-    if (thread.context_type?.includes('Person')) return 'Persona';
-    if (thread.context_type?.includes('HealthCondition')) return 'Condición';
-    if (thread.context_type?.includes('HealthStudy')) return 'Estudio';
-    if (thread.context_type?.includes('HealthAppointment')) return 'Cita';
-    return 'General';
+    if (thread.context_type?.includes('Person'))
+        return t('health.chats.context.person');
+    if (thread.context_type?.includes('HealthCondition'))
+        return t('health.chats.context.condition');
+    if (thread.context_type?.includes('HealthStudy'))
+        return t('health.chats.context.study');
+    if (thread.context_type?.includes('HealthAppointment'))
+        return t('health.chats.context.appointment');
+    return t('health.chats.context.general');
 }
 
 export default function HealthChatsIndex({
     threads,
     contextOptions,
 }: HealthChatIndexProps) {
+    const { t, locale } = useTranslation();
+    const intlLocale = locale === 'en' ? 'en-US' : 'es-AR';
     const [context, setContext] = useState('none');
     const [creating, setCreating] = useState(false);
 
@@ -71,30 +82,35 @@ export default function HealthChatsIndex({
 
     return (
         <>
-            <Head title="Chats de salud" />
+            <Head title={t('health.chats.metaTitle')} />
             <div className="flex h-full animate-in flex-col gap-6 p-4 duration-700 fade-in md:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                            Chats de salud
+                            {t('health.chats.title')}
                         </h1>
                         <p className="text-muted-foreground">
-                            Consultas con el asistente vinculadas a tus
-                            condiciones y personas.
+                            {t('health.chats.description')}
                         </p>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <Select value={context} onValueChange={setContext}>
                             <SelectTrigger className="border-border bg-card sm:w-72">
-                                <SelectValue placeholder="Contexto" />
+                                <SelectValue
+                                    placeholder={t(
+                                        'health.chats.contextPlaceholder',
+                                    )}
+                                />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="none">
-                                    Sin contexto (general)
+                                    {t('health.chats.noContext')}
                                 </SelectItem>
                                 {conditions.length > 0 && (
                                     <SelectGroup>
-                                        <SelectLabel>Condiciones</SelectLabel>
+                                        <SelectLabel>
+                                            {t('health.chats.conditionsGroup')}
+                                        </SelectLabel>
                                         {conditions.map((condition) => (
                                             <SelectItem
                                                 key={`health_condition:${condition.id}`}
@@ -107,7 +123,9 @@ export default function HealthChatsIndex({
                                 )}
                                 {studies.length > 0 && (
                                     <SelectGroup>
-                                        <SelectLabel>Estudios</SelectLabel>
+                                        <SelectLabel>
+                                            {t('health.chats.studiesGroup')}
+                                        </SelectLabel>
                                         {studies.map((study) => (
                                             <SelectItem
                                                 key={`health_study:${study.id}`}
@@ -120,7 +138,9 @@ export default function HealthChatsIndex({
                                 )}
                                 {people.length > 0 && (
                                     <SelectGroup>
-                                        <SelectLabel>Personas</SelectLabel>
+                                        <SelectLabel>
+                                            {t('health.chats.peopleGroup')}
+                                        </SelectLabel>
                                         {people.map((person) => (
                                             <SelectItem
                                                 key={`person:${person.id}`}
@@ -138,8 +158,8 @@ export default function HealthChatsIndex({
                             disabled={creating}
                             className="bg-primary font-bold text-primary-foreground"
                         >
-                            <Plus className="mr-2 h-4 w-4" /> Nuevo chat de
-                            salud
+                            <Plus className="mr-2 h-4 w-4" />{' '}
+                            {t('health.chats.new')}
                         </Button>
                     </div>
                 </div>
@@ -148,16 +168,16 @@ export default function HealthChatsIndex({
                     {threads.length === 0 ? (
                         <div className="p-4">
                             <EmptyState
-                                title="Sin chats de salud"
-                                description="Crea un chat y vincúlalo a una condición o persona para consultar tu expediente."
+                                title={t('health.chats.emptyTitle')}
+                                description={t('health.chats.emptyDescription')}
                                 action={
                                     <Button
                                         onClick={createChat}
                                         disabled={creating}
                                         className="bg-primary font-bold text-primary-foreground"
                                     >
-                                        <Plus className="mr-2 h-4 w-4" /> Nuevo
-                                        chat de salud
+                                        <Plus className="mr-2 h-4 w-4" />{' '}
+                                        {t('health.chats.new')}
                                     </Button>
                                 }
                             />
@@ -182,11 +202,14 @@ export default function HealthChatsIndex({
                                             variant="outline"
                                             className="shrink-0 border-primary/30 text-[10px] font-black text-primary uppercase"
                                         >
-                                            {contextLabel(thread)}
+                                            {contextLabel(thread, t)}
                                         </Badge>
                                         <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:flex">
                                             <Calendar className="h-3 w-3" />{' '}
-                                            {formatDateTime(thread.updated_at)}
+                                            {formatDateTime(
+                                                thread.updated_at,
+                                                intlLocale,
+                                            )}
                                         </span>
                                     </Link>
                                 </li>

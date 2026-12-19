@@ -1,29 +1,47 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import React from 'react';
+import { translateLabel } from '@/components/health/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import health from '@/routes/health';
 
-const TYPE_LABELS: Record<string, string> = {
-    lab: 'Laboratorio',
-    imaging: 'Imágenes',
-    report: 'Informe',
-    other: 'Otro',
+const TYPE_KEYS: Record<string, TranslationKey> = {
+    lab: 'health.studyType.lab',
+    imaging: 'health.studyType.imaging',
+    report: 'health.studyType.report',
+    other: 'health.studyType.other',
 };
 
-export default function StudyForm({ study: studyProp, people, providers, conditions, typeOptions }: any) {
+export default function StudyForm({
+    study: studyProp,
+    people,
+    providers,
+    conditions,
+    typeOptions,
+}: any) {
+    const { t } = useTranslation();
     const study = studyProp ?? {};
     const isEditing = !!studyProp;
 
     const { data, setData, post, put, processing, errors } = useForm({
         title: study.title || '',
         type: study.type || 'lab',
-        performed_at: study.performed_at ? String(study.performed_at).slice(0, 10) : '',
+        performed_at: study.performed_at
+            ? String(study.performed_at).slice(0, 10)
+            : '',
         person_id: study.person_id ?? '',
         provider_id: study.provider_id ?? '',
         condition_id: study.condition_id ?? '',
@@ -40,7 +58,15 @@ export default function StudyForm({ study: studyProp, people, providers, conditi
 
     return (
         <>
-            <Head title={isEditing ? `Editar ${study.title}` : 'Nuevo estudio'} />
+            <Head
+                title={
+                    isEditing
+                        ? t('health.studies.editMetaTitle', {
+                              title: study.title,
+                          })
+                        : t('health.studies.newMetaTitle')
+                }
+            />
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" asChild>
@@ -48,111 +74,286 @@ export default function StudyForm({ study: studyProp, people, providers, conditi
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{isEditing ? 'Editar estudio' : 'Nuevo estudio'}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                        {isEditing
+                            ? t('health.studies.editHeading')
+                            : t('health.studies.newHeading')}
+                    </h1>
                 </div>
 
                 <form onSubmit={submit} className="flex flex-col gap-4">
-                    <Card className="bg-card border-border">
-                        <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Datos</CardTitle></CardHeader>
+                    <Card className="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle className="text-sm font-black tracking-widest text-muted-foreground uppercase">
+                                {t('health.common.data')}
+                            </CardTitle>
+                        </CardHeader>
                         <CardContent className="grid gap-4 md:grid-cols-2">
                             <div className="grid gap-2 md:col-span-2">
-                                <Label htmlFor="title">Título *</Label>
-                                <Input id="title" value={data.title} onChange={(e) => setData('title', e.target.value)} />
-                                {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
+                                <Label htmlFor="title">
+                                    {t('health.common.titleRequired')}
+                                </Label>
+                                <Input
+                                    id="title"
+                                    value={data.title}
+                                    onChange={(e) =>
+                                        setData('title', e.target.value)
+                                    }
+                                />
+                                {errors.title && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.title}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid gap-2">
-                                <Label>Tipo *</Label>
-                                <Select value={data.type} onValueChange={(value) => setData('type', value)}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                <Label>{t('health.common.typeRequired')}</Label>
+                                <Select
+                                    value={data.type}
+                                    onValueChange={(value) =>
+                                        setData('type', value)
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
                                     <SelectContent>
                                         {typeOptions.map((value: string) => (
-                                            <SelectItem key={value} value={value}>{TYPE_LABELS[value] ?? value}</SelectItem>
+                                            <SelectItem
+                                                key={value}
+                                                value={value}
+                                            >
+                                                {translateLabel(
+                                                    TYPE_KEYS,
+                                                    value,
+                                                    t,
+                                                )}
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.type && <p className="text-xs text-destructive">{errors.type}</p>}
+                                {errors.type && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.type}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="performed_at">Fecha de realización</Label>
-                                <Input id="performed_at" type="date" value={data.performed_at} onChange={(e) => setData('performed_at', e.target.value)} />
-                                {errors.performed_at && <p className="text-xs text-destructive">{errors.performed_at}</p>}
+                                <Label htmlFor="performed_at">
+                                    {t('health.studies.fieldPerformedAt')}
+                                </Label>
+                                <Input
+                                    id="performed_at"
+                                    type="date"
+                                    value={data.performed_at}
+                                    onChange={(e) =>
+                                        setData('performed_at', e.target.value)
+                                    }
+                                />
+                                {errors.performed_at && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.performed_at}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid gap-2">
-                                <Label>Persona</Label>
-                                <Select value={data.person_id === '' ? 'none' : String(data.person_id)} onValueChange={(value) => setData('person_id', value === 'none' ? '' : value)}>
-                                    <SelectTrigger><SelectValue placeholder="Sin vincular" /></SelectTrigger>
+                                <Label>{t('health.common.person')}</Label>
+                                <Select
+                                    value={
+                                        data.person_id === ''
+                                            ? 'none'
+                                            : String(data.person_id)
+                                    }
+                                    onValueChange={(value) =>
+                                        setData(
+                                            'person_id',
+                                            value === 'none' ? '' : value,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue
+                                            placeholder={t(
+                                                'health.common.unlinked',
+                                            )}
+                                        />
+                                    </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">Sin vincular</SelectItem>
+                                        <SelectItem value="none">
+                                            {t('health.common.unlinked')}
+                                        </SelectItem>
                                         {people.map((person: any) => (
-                                            <SelectItem key={person.id} value={String(person.id)}>
+                                            <SelectItem
+                                                key={person.id}
+                                                value={String(person.id)}
+                                            >
                                                 {`${person.first_name ?? ''} ${person.last_name ?? ''}`.trim()}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.person_id && <p className="text-xs text-destructive">{errors.person_id}</p>}
+                                {errors.person_id && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.person_id}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid gap-2">
-                                <Label>Profesional</Label>
-                                <Select value={data.provider_id === '' ? 'none' : String(data.provider_id)} onValueChange={(value) => setData('provider_id', value === 'none' ? '' : value)}>
-                                    <SelectTrigger><SelectValue placeholder="Sin profesional" /></SelectTrigger>
+                                <Label>{t('health.common.professional')}</Label>
+                                <Select
+                                    value={
+                                        data.provider_id === ''
+                                            ? 'none'
+                                            : String(data.provider_id)
+                                    }
+                                    onValueChange={(value) =>
+                                        setData(
+                                            'provider_id',
+                                            value === 'none' ? '' : value,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue
+                                            placeholder={t(
+                                                'health.common.noProfessional',
+                                            )}
+                                        />
+                                    </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">Sin profesional</SelectItem>
+                                        <SelectItem value="none">
+                                            {t('health.common.noProfessional')}
+                                        </SelectItem>
                                         {providers.map((provider: any) => (
-                                            <SelectItem key={provider.id} value={String(provider.id)}>{provider.name}</SelectItem>
+                                            <SelectItem
+                                                key={provider.id}
+                                                value={String(provider.id)}
+                                            >
+                                                {provider.name}
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.provider_id && <p className="text-xs text-destructive">{errors.provider_id}</p>}
+                                {errors.provider_id && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.provider_id}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid gap-2">
-                                <Label>Condición</Label>
-                                <Select value={data.condition_id === '' ? 'none' : String(data.condition_id)} onValueChange={(value) => setData('condition_id', value === 'none' ? '' : value)}>
-                                    <SelectTrigger><SelectValue placeholder="Sin condición" /></SelectTrigger>
+                                <Label>{t('health.common.condition')}</Label>
+                                <Select
+                                    value={
+                                        data.condition_id === ''
+                                            ? 'none'
+                                            : String(data.condition_id)
+                                    }
+                                    onValueChange={(value) =>
+                                        setData(
+                                            'condition_id',
+                                            value === 'none' ? '' : value,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue
+                                            placeholder={t(
+                                                'health.common.noCondition',
+                                            )}
+                                        />
+                                    </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">Sin condición</SelectItem>
+                                        <SelectItem value="none">
+                                            {t('health.common.noCondition')}
+                                        </SelectItem>
                                         {conditions.map((condition: any) => (
-                                            <SelectItem key={condition.id} value={String(condition.id)}>{condition.name}</SelectItem>
+                                            <SelectItem
+                                                key={condition.id}
+                                                value={String(condition.id)}
+                                            >
+                                                {condition.name}
+                                            </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.condition_id && <p className="text-xs text-destructive">{errors.condition_id}</p>}
+                                {errors.condition_id && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.condition_id}
+                                    </p>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
 
-                    <Card className="bg-card border-border">
-                        <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Notas</CardTitle></CardHeader>
+                    <Card className="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle className="text-sm font-black tracking-widest text-muted-foreground uppercase">
+                                {t('health.common.notes')}
+                            </CardTitle>
+                        </CardHeader>
                         <CardContent>
-                            <Textarea id="notes" value={data.notes} onChange={(e) => setData('notes', e.target.value)} />
-                            {errors.notes && <p className="text-xs text-destructive">{errors.notes}</p>}
+                            <Textarea
+                                id="notes"
+                                value={data.notes}
+                                onChange={(e) =>
+                                    setData('notes', e.target.value)
+                                }
+                            />
+                            {errors.notes && (
+                                <p className="text-xs text-destructive">
+                                    {errors.notes}
+                                </p>
+                            )}
                         </CardContent>
                     </Card>
 
-                    <Card className="bg-card border-border">
-                        <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Archivos</CardTitle></CardHeader>
+                    <Card className="border-border bg-card">
+                        <CardHeader>
+                            <CardTitle className="text-sm font-black tracking-widest text-muted-foreground uppercase">
+                                {t('health.common.files')}
+                            </CardTitle>
+                        </CardHeader>
                         <CardContent>
                             <Input
                                 id="attachments"
                                 type="file"
                                 multiple
-                                onChange={(e) => setData('attachments', Array.from(e.target.files ?? []))}
+                                onChange={(e) =>
+                                    setData(
+                                        'attachments',
+                                        Array.from(e.target.files ?? []),
+                                    )
+                                }
                             />
                             {data.attachments.length > 0 && (
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    {data.attachments.length} archivo(s) seleccionado(s).
+                                    {t('health.common.selectedFiles', {
+                                        count: data.attachments.length,
+                                    })}
                                 </p>
                             )}
-                            {errors.attachments && <p className="text-xs text-destructive">{errors.attachments}</p>}
+                            {errors.attachments && (
+                                <p className="text-xs text-destructive">
+                                    {errors.attachments}
+                                </p>
+                            )}
                         </CardContent>
                     </Card>
 
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" asChild>
-                            <Link href={health.studies.index().url}>Cancelar</Link>
+                            <Link href={health.studies.index().url}>
+                                {t('health.common.cancel')}
+                            </Link>
                         </Button>
-                        <Button type="submit" disabled={processing} className="bg-primary text-primary-foreground font-bold">
-                            {isEditing ? 'Guardar cambios' : 'Crear estudio'}
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="bg-primary font-bold text-primary-foreground"
+                        >
+                            {isEditing
+                                ? t('health.common.saveChanges')
+                                : t('health.studies.createSubmit')}
                         </Button>
                     </div>
                 </form>

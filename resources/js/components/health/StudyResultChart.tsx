@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface EvolutionPoint {
     date: string;
@@ -25,6 +26,7 @@ const PAD_Y = 24;
  * polyline + guías de mín/máx + puntos resaltados.
  */
 export function StudyResultChart({ points, analyte }: StudyResultChartProps) {
+    const { t } = useTranslation();
     const geometry = useMemo(() => {
         if (points.length === 0) return null;
 
@@ -42,7 +44,8 @@ export function StudyResultChart({ points, analyte }: StudyResultChartProps) {
                 ? WIDTH / 2
                 : PAD_X + (i / (points.length - 1)) * (WIDTH - PAD_X * 2);
         const y = (v: number) =>
-            PAD_Y + ((chartMax - v) / (chartMax - chartMin)) * (HEIGHT - PAD_Y * 2);
+            PAD_Y +
+            ((chartMax - v) / (chartMax - chartMin)) * (HEIGHT - PAD_Y * 2);
 
         return {
             min,
@@ -57,8 +60,10 @@ export function StudyResultChart({ points, analyte }: StudyResultChartProps) {
 
     if (!geometry) {
         return (
-            <p className="py-8 text-center text-sm italic text-muted-foreground">
-                Sin puntos para graficar {analyte || 'este analito'}.
+            <p className="py-8 text-center text-sm text-muted-foreground italic">
+                {t('health.measurements.noPoints', {
+                    type: analyte || t('health.measurements.thisAnalyte'),
+                })}
             </p>
         );
     }
@@ -67,17 +72,29 @@ export function StudyResultChart({ points, analyte }: StudyResultChartProps) {
 
     return (
         <div className="w-full overflow-x-auto">
-            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                <span>Evolución · {analyte}</span>
+            <div className="flex items-center justify-between text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                 <span>
-                    {geometry.points.length} puntos · último {geometry.last.date}
+                    {t('health.measurements.chartTitle', { type: analyte })}
+                </span>
+                <span>
+                    {geometry.points.length === 1
+                        ? t('health.measurements.chartPointsOne', {
+                              count: geometry.points.length,
+                              date: geometry.last.date,
+                          })
+                        : t('health.measurements.chartPointsOther', {
+                              count: geometry.points.length,
+                              date: geometry.last.date,
+                          })}
                 </span>
             </div>
             <svg
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 className="h-auto w-full text-primary"
                 role="img"
-                aria-label={`Evolución de ${analyte}`}
+                aria-label={t('health.measurements.chartAria', {
+                    type: analyte,
+                })}
             >
                 {showGuides && (
                     <>
@@ -101,11 +118,25 @@ export function StudyResultChart({ points, analyte }: StudyResultChartProps) {
                         />
                     </>
                 )}
-                <text x={WIDTH - PAD_X} y={geometry.maxY - 6} textAnchor="end" className="fill-muted-foreground text-[10px]">
-                    Máx {geometry.max}
+                <text
+                    x={WIDTH - PAD_X}
+                    y={geometry.maxY - 6}
+                    textAnchor="end"
+                    className="fill-muted-foreground text-[10px]"
+                >
+                    {t('health.measurements.chartMax', {
+                        value: geometry.max,
+                    })}
                 </text>
-                <text x={WIDTH - PAD_X} y={geometry.minY + 14} textAnchor="end" className="fill-muted-foreground text-[10px]">
-                    Mín {geometry.min}
+                <text
+                    x={WIDTH - PAD_X}
+                    y={geometry.minY + 14}
+                    textAnchor="end"
+                    className="fill-muted-foreground text-[10px]"
+                >
+                    {t('health.measurements.chartMin', {
+                        value: geometry.min,
+                    })}
                 </text>
                 <polyline
                     points={geometry.polyline}

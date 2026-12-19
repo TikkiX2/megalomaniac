@@ -1,17 +1,22 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Calendar, Download, Paperclip, Trash2 } from 'lucide-react';
+import { translateLabel } from '@/components/health/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { TranslationKey } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import health from '@/routes/health';
 
-const STATUS_LABELS: Record<string, string> = {
-    scheduled: 'Programada',
-    completed: 'Completada',
-    cancelled: 'Cancelada',
-    no_show: 'No show',
+const STATUS_KEYS: Record<string, TranslationKey> = {
+    scheduled: 'health.appointmentStatus.scheduled',
+    completed: 'health.appointmentStatus.completed',
+    cancelled: 'health.appointmentStatus.cancelled',
+    no_show: 'health.appointmentStatus.no_show',
 };
 
 export default function AppointmentShow({ appointment: appointmentProp }: any) {
+    const { t, locale } = useTranslation();
+    const intlLocale = locale === 'en' ? 'en-US' : 'es-AR';
     const appointment = appointmentProp ?? {};
     const media = appointment.media ?? [];
 
@@ -25,55 +30,99 @@ export default function AppointmentShow({ appointment: appointmentProp }: any) {
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{appointment.title}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                        {appointment.title}
+                    </h1>
                 </div>
 
-                <Card className="bg-card border-border">
+                <Card className="border-border bg-card">
                     <CardHeader>
-                        <CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Detalles</CardTitle>
+                        <CardTitle className="text-sm font-black tracking-widest text-muted-foreground uppercase">
+                            {t('health.common.details')}
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-4 md:grid-cols-2">
                         <div>
-                            <p className="text-xs uppercase text-muted-foreground">Fecha y hora</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                                {t('health.common.dateTime')}
+                            </p>
                             <p className="flex items-center gap-2 font-semibold text-foreground">
                                 <Calendar className="h-4 w-4 text-primary" />
-                                {appointment.scheduled_at ? new Date(appointment.scheduled_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                                {appointment.scheduled_at
+                                    ? new Date(
+                                          appointment.scheduled_at,
+                                      ).toLocaleString(intlLocale, {
+                                          dateStyle: 'short',
+                                          timeStyle: 'short',
+                                      })
+                                    : '—'}
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs uppercase text-muted-foreground">Estado</p>
-                            <p className="font-semibold text-foreground">{STATUS_LABELS[appointment.status] ?? appointment.status}</p>
-                        </div>
-                        <div>
-                            <p className="text-xs uppercase text-muted-foreground">Persona</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                                {t('health.common.status')}
+                            </p>
                             <p className="font-semibold text-foreground">
-                                {appointment.person ? `${appointment.person.first_name ?? ''} ${appointment.person.last_name ?? ''}`.trim() : '—'}
+                                {translateLabel(
+                                    STATUS_KEYS,
+                                    appointment.status,
+                                    t,
+                                )}
                             </p>
                         </div>
                         <div>
-                            <p className="text-xs uppercase text-muted-foreground">Profesional</p>
-                            <p className="font-semibold text-foreground">{appointment.provider?.name ?? '—'}</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                                {t('health.common.person')}
+                            </p>
+                            <p className="font-semibold text-foreground">
+                                {appointment.person
+                                    ? `${appointment.person.first_name ?? ''} ${appointment.person.last_name ?? ''}`.trim()
+                                    : '—'}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground uppercase">
+                                {t('health.common.professional')}
+                            </p>
+                            <p className="font-semibold text-foreground">
+                                {appointment.provider?.name ?? '—'}
+                            </p>
                         </div>
                         <div className="md:col-span-2">
-                            <p className="text-xs uppercase text-muted-foreground">Notas</p>
-                            <p className="text-foreground/80 whitespace-pre-wrap">{appointment.notes ?? '—'}</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                                {t('health.common.notes')}
+                            </p>
+                            <p className="whitespace-pre-wrap text-foreground/80">
+                                {appointment.notes ?? '—'}
+                            </p>
                         </div>
                     </CardContent>
                 </Card>
 
                 {media.length > 0 ? (
-                    <Card className="bg-card border-border">
+                    <Card className="border-border bg-card">
                         <CardHeader>
-                            <CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Adjuntos</CardTitle>
+                            <CardTitle className="text-sm font-black tracking-widest text-muted-foreground uppercase">
+                                {t('health.common.attachments')}
+                            </CardTitle>
                         </CardHeader>
                         <CardContent>
                             <ul className="flex flex-col gap-2">
                                 {media.map((m: any) => (
-                                    <li key={m.id} className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2">
+                                    <li
+                                        key={m.id}
+                                        className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2"
+                                    >
                                         <Paperclip className="h-4 w-4 shrink-0 text-primary" />
-                                        <span className="min-w-0 flex-1 truncate text-sm text-foreground/90">{m.file_name}</span>
+                                        <span className="min-w-0 flex-1 truncate text-sm text-foreground/90">
+                                            {m.file_name}
+                                        </span>
                                         <a
-                                            href={health.appointments.attachments.download([appointment.id, m.id]).url}
+                                            href={
+                                                health.appointments.attachments.download(
+                                                    [appointment.id, m.id],
+                                                ).url
+                                            }
                                             className="text-primary hover:underline"
                                             target="_blank"
                                             rel="noreferrer"
@@ -83,8 +132,21 @@ export default function AppointmentShow({ appointment: appointmentProp }: any) {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                if (confirm('¿Eliminar este adjunto?')) {
-                                                    router.delete(health.appointments.attachments.destroy([appointment.id, m.id]).url);
+                                                if (
+                                                    confirm(
+                                                        t(
+                                                            'health.common.deleteAttachmentConfirm',
+                                                        ),
+                                                    )
+                                                ) {
+                                                    router.delete(
+                                                        health.appointments.attachments.destroy(
+                                                            [
+                                                                appointment.id,
+                                                                m.id,
+                                                            ],
+                                                        ).url,
+                                                    );
                                                 }
                                             }}
                                             className="text-destructive hover:underline"
@@ -97,12 +159,18 @@ export default function AppointmentShow({ appointment: appointmentProp }: any) {
                         </CardContent>
                     </Card>
                 ) : (
-                    <p className="text-sm italic text-muted-foreground">Sin adjuntos.</p>
+                    <p className="text-sm text-muted-foreground italic">
+                        {t('health.common.noAttachments')}
+                    </p>
                 )}
 
                 <div className="flex justify-end gap-2">
                     <Button variant="outline" asChild>
-                        <Link href={health.appointments.edit(appointment.id).url}>Editar</Link>
+                        <Link
+                            href={health.appointments.edit(appointment.id).url}
+                        >
+                            {t('health.common.edit')}
+                        </Link>
                     </Button>
                 </div>
             </div>
