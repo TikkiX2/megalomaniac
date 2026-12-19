@@ -1,4 +1,10 @@
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
 import type { ApprovalPayload, Citation, ChatTurnMeta } from '@/types/chat';
+
+type Translator = (
+    key: TranslationKey,
+    replacements?: TranslationReplacements,
+) => string;
 
 export interface ChatStreamHandlers {
     onThread?: (threadId: string) => void;
@@ -6,7 +12,11 @@ export interface ChatStreamHandlers {
     onReasoningDelta?: (delta: string) => void;
     onCitation?: (citation: Citation) => void;
     onToolCall?: (tool: { id: string; name: string }) => void;
-    onToolResult?: (tool: { id: string; name: string; successful: boolean }) => void;
+    onToolResult?: (tool: {
+        id: string;
+        name: string;
+        successful: boolean;
+    }) => void;
     onTools?: (groups: string[], mode: string) => void;
     onApprovalRequest?: (approvals: ApprovalPayload[]) => void;
     /** Qué proveedor respondió el turno, y si hubo que saltar al de respaldo. */
@@ -33,17 +43,28 @@ interface StreamEvent {
 }
 
 function readCookie(name: string): string {
-    const match = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${name}=`));
+    const match = document.cookie
+        .split('; ')
+        .find((cookie) => cookie.startsWith(`${name}=`));
 
     return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : '';
 }
 
-function dispatch(event: StreamEvent, handlers: ChatStreamHandlers): void {
+function dispatch(
+    event: StreamEvent,
+    handlers: ChatStreamHandlers,
+    t: Translator,
+): void {
     const isProviderError =
-        event.type === 'error' || (typeof event.message === 'string' && typeof event.recoverable === 'boolean');
+        event.type === 'error' ||
+        (typeof event.message === 'string' &&
+            typeof event.recoverable === 'boolean');
 
     if (isProviderError) {
-        handlers.onError?.(event.message ?? 'La generación falló.', event.recoverable === true);
+        handlers.onError?.(
+            event.message ?? t('ai.stream.generationFailed'),
+            event.recoverable === true,
+        );
 
         return;
     }
@@ -67,7 +88,11 @@ function dispatch(event: StreamEvent, handlers: ChatStreamHandlers): void {
             }
             break;
         case 'tool_call':
-            if (event.tool_id) handlers.onToolCall?.({ id: event.tool_id, name: event.tool_name ?? 'tool' });
+            if (event.tool_id)
+                handlers.onToolCall?.({
+                    id: event.tool_id,
+                    name: event.tool_name ?? 'tool',
+                });
             break;
         case 'tools':
             handlers.onTools?.(event.groups ?? [], event.mode ?? 'auto');
@@ -82,7 +107,8 @@ function dispatch(event: StreamEvent, handlers: ChatStreamHandlers): void {
             }
             break;
         case 'tool_approval_request':
-            if (Array.isArray(event.approvals)) handlers.onApprovalRequest?.(event.approvals);
+            if (Array.isArray(event.approvals))
+                handlers.onApprovalRequest?.(event.approvals);
             break;
         case 'meta':
             // Se emite al cerrar el turno, antes del [DONE]: permite pintar el
@@ -101,7 +127,8 @@ export async function streamChatRequest(
     url: string,
     body: Record<string, unknown>,
     handlers: ChatStreamHandlers,
-    signal?: AbortSignal,
+    signal: AbortSignal | undefined,
+    t: Translator,
 ): Promise<void> {
     const response = await fetch(url, {
         method: 'POST',
@@ -116,7 +143,7 @@ export async function streamChatRequest(
     });
 
     if (!response.ok) {
-        let message = 'No se pudo iniciar la respuesta.';
+        let message = t('ai.stream.startFailed');
 
         try {
             const payload = await response.json();
@@ -131,7 +158,7 @@ export async function streamChatRequest(
     const reader = response.body?.getReader();
 
     if (!reader) {
-        throw new Error('Tu navegador no soporta streaming.');
+        throw new Error(t('ai.stream.unsupported'));
     }
 
     const decoder = new TextDecoder();
@@ -165,7 +192,7 @@ export async function streamChatRequest(
                 }
 
                 try {
-                    dispatch(JSON.parse(payload) as StreamEvent, handlers);
+                    dispatch(JSON.parse(payload) as StreamEvent, handlers, t);
                 } catch {
                     // línea no JSON
                 }
@@ -176,10 +203,10 @@ export async function streamChatRequest(
             throw caught;
         }
 
-        throw new Error('La conexión con la IA se interrumpió antes de terminar. Reinténtalo.');
+        throw new Error(t('ai.stream.interrupted'));
     }
 
     if (!finished) {
-        throw new Error('La conexión con la IA se interrumpió antes de terminar. Reinténtalo.');
+        throw new Error(t('ai.stream.interrupted'));
     }
 }

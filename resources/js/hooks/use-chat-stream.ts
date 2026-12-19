@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { streamChatRequest } from '@/lib/chat-sse';
+import { useTranslation } from '@/lib/i18n';
 import type {
     ApprovalPayload,
     Citation,
@@ -66,6 +67,7 @@ export interface UseChatStreamResult {
 export function useChatStream(
     options: UseChatStreamOptions = {},
 ): UseChatStreamResult {
+    const { t } = useTranslation();
     const [status, setStatus] = useState<ChatStreamStatus>('idle');
     const [text, setText] = useState('');
     const [reasoning, setReasoning] = useState('');
@@ -280,6 +282,7 @@ export function useChatStream(
                         },
                     },
                     controller.signal,
+                    t,
                 );
 
                 if (abortRef.current !== controller) return;
@@ -331,7 +334,7 @@ export function useChatStream(
                 const message =
                     caught instanceof Error
                         ? caught.message
-                        : 'La generación falló.';
+                        : t('ai.stream.generationFailed');
 
                 restoreApprovals();
                 setError(message);
@@ -339,7 +342,7 @@ export function useChatStream(
                 optionsRef.current.onError?.(message, false);
             }
         },
-        [applyApprovals, restoreApprovals, settleReasoning],
+        [applyApprovals, restoreApprovals, settleReasoning, t],
     );
 
     return {

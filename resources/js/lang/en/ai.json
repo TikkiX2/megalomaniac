@@ -279,5 +279,17 @@
     "ai.sources.deleteImageDescription": "“:name” will be deleted from your library. This cannot be undone.",
     "ai.sources.deleteDocumentDescriptionNoThreads": "“:name” will be deleted from your library. Threads will stop using this document as context. This cannot be undone.",
     "ai.sources.deleteDocumentDescriptionWithThreads": "“:name” will be deleted from your library and from the :count threads where it is attached. Threads will stop using this document as context. This cannot be undone.",
-    "ai.sources.deleting": "Deleting…"
+    "ai.sources.deleting": "Deleting…",
+    "ai.stream.generationFailed": "Generation failed.",
+    "ai.stream.startFailed": "Could not start the response.",
+    "ai.stream.unsupported": "Your browser does not support streaming.",
+    "ai.stream.interrupted": "The connection to AI was interrupted before finishing. Try again.",
+    "ai.attachments.errors.deleteFailed": "Could not delete the file.",
+    "ai.attachments.errors.uploadFailed": "Could not upload the file.",
+    "ai.attachments.errors.unexpectedResponse": "Unexpected server response.",
+    "ai.attachments.errors.tooManyFiles": "You can attach up to :max files per message.",
+    "ai.attachments.errors.unsupported": "“:name” is not supported. Use images, .txt, .md, .docx, .pdf or .json.",
+    "ai.attachments.errors.imageTooLarge": "“:name” exceeds the 10 MB limit for images.",
+    "ai.attachments.errors.documentTooLarge": "“:name” exceeds the 25 MB limit for documents.",
+    "ai.attachments.errors.reattach": "Reattach the file to retry."
 }

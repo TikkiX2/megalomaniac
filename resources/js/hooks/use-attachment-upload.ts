@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatAttachmentController from '@/actions/App/Http/Controllers/Ai/ChatAttachmentController';
+import type { TranslationKey, TranslationReplacements } from '@/lib/i18n';
+import { useTranslation } from '@/lib/i18n';
 import type { ChatAttachment } from '@/types/chat';
+
+type Translator = (
+    key: TranslationKey,
+    replacements?: TranslationReplacements,
+) => string;
 
 const MAX_FILES = 50;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -27,7 +34,9 @@ export interface UseAttachmentUploadResult {
 }
 
 function readCookie(name: string): string {
-    const match = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${name}=`));
+    const match = document.cookie
+        .split('; ')
+        .find((cookie) => cookie.startsWith(`${name}=`));
 
     return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : '';
 }
@@ -45,7 +54,7 @@ function requestHeaders(): HeadersInit {
  * preserves the DELETE method and hits a 405, so the redirect is not followed:
  * a manual redirect (status 0 / opaqueredirect) means the delete already ran.
  */
-async function deleteAttachment(id: string): Promise<void> {
+async function deleteAttachment(id: string, t: Translator): Promise<void> {
     const response = await fetch(ChatAttachmentController.destroy.url(id), {
         method: 'DELETE',
         headers: requestHeaders(),
@@ -53,12 +62,15 @@ async function deleteAttachment(id: string): Promise<void> {
     });
 
     if (!response.ok && response.type !== 'opaqueredirect') {
-        throw new Error('No se pudo eliminar el archivo.');
+        throw new Error(t('ai.attachments.errors.deleteFailed'));
     }
 }
 
 function newLocalId(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    if (
+        typeof crypto !== 'undefined' &&
+        typeof crypto.randomUUID === 'function'
+    ) {
         return `${LOCAL_ID_PREFIX}${crypto.randomUUID()}`;
     }
 
@@ -69,8 +81,13 @@ function isPersisted(id: string): boolean {
     return !id.startsWith(LOCAL_ID_PREFIX);
 }
 
-function mergeDocuments(previous: ChatAttachment[], documents: ChatAttachment[]): ChatAttachment[] {
-    const byId = new Map(previous.map((attachment) => [attachment.id, attachment]));
+function mergeDocuments(
+    previous: ChatAttachment[],
+    documents: ChatAttachment[],
+): ChatAttachment[] {
+    const byId = new Map(
+        previous.map((attachment) => [attachment.id, attachment]),
+    );
     let changed = false;
 
     for (const document of documents) {
@@ -83,7 +100,10 @@ function mergeDocuments(previous: ChatAttachment[], documents: ChatAttachment[])
             continue;
         }
 
-        if (existing.status !== document.status || existing.error !== document.error) {
+        if (
+            existing.status !== document.status ||
+            existing.error !== document.error
+        ) {
             byId.set(document.id, { ...existing, ...document });
             changed = true;
         }
@@ -102,17 +122,23 @@ function isDocumentFile(file: File): boolean {
     return DOCUMENT_EXTENSIONS.some((extension) => name.endsWith(extension));
 }
 
-function validationErrorFor(file: File): string | null {
+function validationErrorFor(file: File, t: Translator): string | null {
     if (!isImageFile(file) && !isDocumentFile(file)) {
-        return `“${file.name}” no es compatible. Usa imágenes, .txt, .md, .docx, .pdf o .json.`;
+        return t('ai.attachments.errors.unsupported', {
+            name: file.name,
+        });
     }
 
     if (isImageFile(file) && file.size > MAX_IMAGE_BYTES) {
-        return `“${file.name}” supera los 10 MB permitidos para imágenes.`;
+        return t('ai.attachments.errors.imageTooLarge', {
+            name: file.name,
+        });
     }
 
     if (!isImageFile(file) && file.size > MAX_DOCUMENT_BYTES) {
-        return `“${file.name}” supera los 25 MB permitidos para documentos.`;
+        return t('ai.attachments.errors.documentTooLarge', {
+            name: file.name,
+        });
     }
 
     return null;
@@ -123,7 +149,10 @@ export function errorMessageFromPayload(payload: unknown): string | null {
         return null;
     }
 
-    const record = payload as { message?: unknown; errors?: Record<string, unknown> };
+    const record = payload as {
+        message?: unknown;
+        errors?: Record<string, unknown>;
+    };
 
     if (record.errors !== null && typeof record.errors === 'object') {
         const first = Object.values(record.errors)
@@ -161,26 +190,37 @@ function normalizeAttachment(payload: unknown): ChatAttachment | null {
 function normalizeAttachmentList(payload: unknown): ChatAttachment[] {
     const data = Array.isArray(payload)
         ? payload
-        : payload !== null && typeof payload === 'object' && Array.isArray((payload as { data?: unknown }).data)
-          ? ((payload as { data: unknown[] }).data)
+        : payload !== null &&
+            typeof payload === 'object' &&
+            Array.isArray((payload as { data?: unknown }).data)
+          ? (payload as { data: unknown[] }).data
           : [];
 
     return data
         .map((entry) => normalizeAttachment(entry))
-        .filter((attachment): attachment is ChatAttachment => attachment !== null);
+        .filter(
+            (attachment): attachment is ChatAttachment => attachment !== null,
+        );
 }
 
 export function useAttachmentUpload(
     threadId?: string | null,
     documents: ChatAttachment[] = NO_DOCUMENTS,
 ): UseAttachmentUploadResult {
-    const [attachments, setAttachments] = useState<ChatAttachment[]>(() => documents);
+    const { t } = useTranslation();
+    const [attachments, setAttachments] = useState<ChatAttachment[]>(
+        () => documents,
+    );
     const [error, setError] = useState<string | null>(null);
-    const [seededDocuments, setSeededDocuments] = useState<ChatAttachment[]>(documents);
+    const [seededDocuments, setSeededDocuments] =
+        useState<ChatAttachment[]>(documents);
 
     // Seeded (prop-originated) ids never count toward the client upload cap:
     // they already live in the thread and are not uploads from this session.
-    const seededIds = useMemo(() => new Set(documents.map((document) => document.id)), [documents]);
+    const seededIds = useMemo(
+        () => new Set(documents.map((document) => document.id)),
+        [documents],
+    );
 
     const attachmentsRef = useRef<ChatAttachment[]>([]);
     const filesRef = useRef(new Map<string, File>());
@@ -222,7 +262,11 @@ export function useAttachmentUpload(
             setAttachments((previous) =>
                 replaceId === undefined
                     ? [...previous, placeholder]
-                    : previous.map((attachment) => (attachment.id === replaceId ? placeholder : attachment)),
+                    : previous.map((attachment) =>
+                          attachment.id === replaceId
+                              ? placeholder
+                              : attachment,
+                      ),
             );
 
             const form = new FormData();
@@ -233,27 +277,39 @@ export function useAttachmentUpload(
             }
 
             try {
-                const response = await fetch(ChatAttachmentController.store.url(), {
-                    method: 'POST',
-                    headers: requestHeaders(),
-                    body: form,
-                });
+                const response = await fetch(
+                    ChatAttachmentController.store.url(),
+                    {
+                        method: 'POST',
+                        headers: requestHeaders(),
+                        body: form,
+                    },
+                );
 
                 if (!response.ok) {
-                    const payload: unknown = await response.json().catch(() => null);
+                    const payload: unknown = await response
+                        .json()
+                        .catch(() => null);
 
-                    throw new Error(errorMessageFromPayload(payload) ?? 'No se pudo subir el archivo.');
+                    throw new Error(
+                        errorMessageFromPayload(payload) ??
+                            t('ai.attachments.errors.uploadFailed'),
+                    );
                 }
 
                 const attachment = normalizeAttachment(await response.json());
 
                 if (attachment === null) {
-                    throw new Error('Respuesta inesperada del servidor.');
+                    throw new Error(
+                        t('ai.attachments.errors.unexpectedResponse'),
+                    );
                 }
 
                 if (removedRef.current.delete(localId)) {
                     // The chip was removed while the upload was in flight.
-                    void deleteAttachment(attachment.id).catch(() => undefined);
+                    void deleteAttachment(attachment.id, t).catch(
+                        () => undefined,
+                    );
 
                     return;
                 }
@@ -262,20 +318,27 @@ export function useAttachmentUpload(
                 filesRef.current.set(attachment.id, file);
 
                 setAttachments((previous) =>
-                    previous.map((entry) => (entry.id === localId ? attachment : entry)),
+                    previous.map((entry) =>
+                        entry.id === localId ? attachment : entry,
+                    ),
                 );
             } catch (caught) {
-                const message = caught instanceof Error ? caught.message : 'No se pudo subir el archivo.';
+                const message =
+                    caught instanceof Error
+                        ? caught.message
+                        : t('ai.attachments.errors.uploadFailed');
 
                 setError(message);
                 setAttachments((previous) =>
                     previous.map((entry) =>
-                        entry.id === localId ? { ...entry, status: 'failed', error: message } : entry,
+                        entry.id === localId
+                            ? { ...entry, status: 'failed', error: message }
+                            : entry,
                     ),
                 );
             }
         },
-        [threadId],
+        [threadId, t],
     );
 
     const addFiles = useCallback(
@@ -289,17 +352,23 @@ export function useAttachmentUpload(
             setError(null);
 
             const uploadableCount = attachmentsRef.current.filter(
-                (attachment) => attachment.kind === 'image' || !seededIds.has(attachment.id),
+                (attachment) =>
+                    attachment.kind === 'image' ||
+                    !seededIds.has(attachment.id),
             ).length;
 
             if (uploadableCount + files.length > MAX_FILES) {
-                setError(`Puedes adjuntar hasta ${MAX_FILES} archivos por mensaje.`);
+                setError(
+                    t('ai.attachments.errors.tooManyFiles', {
+                        max: MAX_FILES,
+                    }),
+                );
 
                 return;
             }
 
             for (const file of files) {
-                const validationError = validationErrorFor(file);
+                const validationError = validationErrorFor(file, t);
 
                 if (validationError !== null) {
                     setError(validationError);
@@ -310,39 +379,52 @@ export function useAttachmentUpload(
 
             await Promise.all(files.map((file) => uploadOne(file)));
         },
-        [uploadOne, seededIds],
+        [uploadOne, seededIds, t],
     );
 
-    const remove = useCallback(async (id: string): Promise<void> => {
-        setError(null);
+    const remove = useCallback(
+        async (id: string): Promise<void> => {
+            setError(null);
 
-        if (stagedRef.current.delete(id)) {
-            // A library image staged for the next message: only unstage it.
+            if (stagedRef.current.delete(id)) {
+                // A library image staged for the next message: only unstage it.
+                filesRef.current.delete(id);
+                setAttachments((previous) =>
+                    previous.filter((attachment) => attachment.id !== id),
+                );
+
+                return;
+            }
+
+            if (!isPersisted(id)) {
+                removedRef.current.add(id);
+                filesRef.current.delete(id);
+                setAttachments((previous) =>
+                    previous.filter((attachment) => attachment.id !== id),
+                );
+
+                return;
+            }
+
+            try {
+                await deleteAttachment(id, t);
+            } catch (caught) {
+                setError(
+                    caught instanceof Error
+                        ? caught.message
+                        : t('ai.attachments.errors.deleteFailed'),
+                );
+
+                return;
+            }
+
             filesRef.current.delete(id);
-            setAttachments((previous) => previous.filter((attachment) => attachment.id !== id));
-
-            return;
-        }
-
-        if (!isPersisted(id)) {
-            removedRef.current.add(id);
-            filesRef.current.delete(id);
-            setAttachments((previous) => previous.filter((attachment) => attachment.id !== id));
-
-            return;
-        }
-
-        try {
-            await deleteAttachment(id);
-        } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'No se pudo eliminar el archivo.');
-
-            return;
-        }
-
-        filesRef.current.delete(id);
-        setAttachments((previous) => previous.filter((attachment) => attachment.id !== id));
-    }, []);
+            setAttachments((previous) =>
+                previous.filter((attachment) => attachment.id !== id),
+            );
+        },
+        [t],
+    );
 
     /**
      * A server-seeded document was detached from the thread: drop it from the
@@ -353,7 +435,9 @@ export function useAttachmentUpload(
     const removeSource = useCallback((id: string): void => {
         filesRef.current.delete(id);
         removedRef.current.delete(id);
-        setAttachments((previous) => previous.filter((attachment) => attachment.id !== id));
+        setAttachments((previous) =>
+            previous.filter((attachment) => attachment.id !== id),
+        );
     }, []);
 
     const retry = useCallback(
@@ -361,7 +445,7 @@ export function useAttachmentUpload(
             const file = filesRef.current.get(id);
 
             if (file === undefined) {
-                setError('Vuelve a adjuntar el archivo para reintentarlo.');
+                setError(t('ai.attachments.errors.reattach'));
 
                 return;
             }
@@ -371,12 +455,12 @@ export function useAttachmentUpload(
 
             if (isPersisted(id)) {
                 // The failed record is replaced by a fresh upload.
-                void deleteAttachment(id).catch(() => undefined);
+                void deleteAttachment(id, t).catch(() => undefined);
             }
 
             await uploadOne(file, id);
         },
-        [uploadOne],
+        [uploadOne, t],
     );
 
     const clearImages = useCallback((): void => {
@@ -392,7 +476,9 @@ export function useAttachmentUpload(
             filesRef.current.delete(attachment.id);
         }
 
-        setAttachments((previous) => previous.filter((attachment) => attachment.kind !== 'image'));
+        setAttachments((previous) =>
+            previous.filter((attachment) => attachment.kind !== 'image'),
+        );
     }, []);
 
     /**
@@ -405,7 +491,9 @@ export function useAttachmentUpload(
             return;
         }
 
-        if (attachmentsRef.current.some((entry) => entry.id === attachment.id)) {
+        if (
+            attachmentsRef.current.some((entry) => entry.id === attachment.id)
+        ) {
             return;
         }
 
@@ -432,8 +520,10 @@ export function useAttachmentUpload(
                 .filter(
                     (attachment) =>
                         isPersisted(attachment.id) &&
-                        ((attachment.kind === 'image' && attachment.status === 'ready') ||
-                            (attachment.kind === 'document' && attachment.status === 'indexed')),
+                        ((attachment.kind === 'image' &&
+                            attachment.status === 'ready') ||
+                            (attachment.kind === 'document' &&
+                                attachment.status === 'indexed')),
                 )
                 .map((attachment) => attachment.id)
                 .slice(0, MAX_FILES),
@@ -441,7 +531,10 @@ export function useAttachmentUpload(
     );
 
     const pendingKey = attachments
-        .filter((attachment) => attachment.status === 'pending' && isPersisted(attachment.id))
+        .filter(
+            (attachment) =>
+                attachment.status === 'pending' && isPersisted(attachment.id),
+        )
         .map((attachment) => attachment.id)
         .join(',');
 
@@ -454,9 +547,12 @@ export function useAttachmentUpload(
 
         const poll = async (): Promise<void> => {
             try {
-                const response = await fetch(ChatAttachmentController.index.url({ query: { ids } }), {
-                    headers: requestHeaders(),
-                });
+                const response = await fetch(
+                    ChatAttachmentController.index.url({ query: { ids } }),
+                    {
+                        headers: requestHeaders(),
+                    },
+                );
 
                 if (!response.ok) {
                     return;
@@ -468,7 +564,9 @@ export function useAttachmentUpload(
                     return;
                 }
 
-                const byId = new Map(fresh.map((attachment) => [attachment.id, attachment]));
+                const byId = new Map(
+                    fresh.map((attachment) => [attachment.id, attachment]),
+                );
 
                 setAttachments((previous) => {
                     let changed = false;
@@ -476,7 +574,10 @@ export function useAttachmentUpload(
                     const next = previous.map((attachment) => {
                         const update = byId.get(attachment.id);
 
-                        if (update === undefined || update.status === attachment.status) {
+                        if (
+                            update === undefined ||
+                            update.status === attachment.status
+                        ) {
                             return attachment;
                         }
 
@@ -499,8 +600,12 @@ export function useAttachmentUpload(
         return () => window.clearInterval(interval);
     }, [pendingKey]);
 
-    const uploading = attachments.some((attachment) => attachment.status === 'pending');
-    const hasFailed = attachments.some((attachment) => attachment.status === 'failed');
+    const uploading = attachments.some(
+        (attachment) => attachment.status === 'pending',
+    );
+    const hasFailed = attachments.some(
+        (attachment) => attachment.status === 'failed',
+    );
 
     return {
         attachments,

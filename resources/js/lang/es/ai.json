@@ -279,5 +279,17 @@
     "ai.sources.deleteImageDescription": "Se eliminará “:name” de tu biblioteca. No se puede deshacer.",
     "ai.sources.deleteDocumentDescriptionNoThreads": "Se eliminará “:name” de tu biblioteca. Los hilos dejarán de usar este documento como contexto. No se puede deshacer.",
     "ai.sources.deleteDocumentDescriptionWithThreads": "Se eliminará “:name” de tu biblioteca y de los :count hilos donde está adjunta. Los hilos dejarán de usar este documento como contexto. No se puede deshacer.",
-    "ai.sources.deleting": "Eliminando…"
+    "ai.sources.deleting": "Eliminando…",
+    "ai.stream.generationFailed": "La generación falló.",
+    "ai.stream.startFailed": "No se pudo iniciar la respuesta.",
+    "ai.stream.unsupported": "Tu navegador no soporta streaming.",
+    "ai.stream.interrupted": "La conexión con la IA se interrumpió antes de terminar. Reinténtalo.",
+    "ai.attachments.errors.deleteFailed": "No se pudo eliminar el archivo.",
+    "ai.attachments.errors.uploadFailed": "No se pudo subir el archivo.",
+    "ai.attachments.errors.unexpectedResponse": "Respuesta inesperada del servidor.",
+    "ai.attachments.errors.tooManyFiles": "Puedes adjuntar hasta :max archivos por mensaje.",
+    "ai.attachments.errors.unsupported": "“:name” no es compatible. Usa imágenes, .txt, .md, .docx, .pdf o .json.",
+    "ai.attachments.errors.imageTooLarge": "“:name” supera los 10 MB permitidos para imágenes.",
+    "ai.attachments.errors.documentTooLarge": "“:name” supera los 25 MB permitidos para documentos.",
+    "ai.attachments.errors.reattach": "Vuelve a adjuntar el archivo para reintentarlo."
 }
