@@ -27,6 +27,8 @@ it('has a github actions workflow that builds the debug apk artifact', function 
         ->toContain('workflow_dispatch')
         ->toContain('node-version: \'24\'')
         ->toContain('java-version: \'21\'')
+        ->toContain('sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"')
+        ->not->toContain('android-actions/setup-android')
         ->toContain('npx cap sync android')
         ->toContain('./gradlew assembleDebug')
         ->toContain('mobile/android/app/build/outputs/apk/debug/app-debug.apk')
